@@ -169,3 +169,4 @@ export { importKanjivg, importKanjivgFile, serialiseKanjivg } from './kanjivg.ts
 export type { KanjivgImportResult } from './kanjivg.ts';
 export { bzLines, importTatoeba, importTatoebaFiles, serialiseSentences } from './tatoeba.ts';
 export type { TatoebaFiles, TatoebaImportResult, TatoebaInput } from './tatoeba.ts';
+export { provenanceFor } from './provenance.ts';
