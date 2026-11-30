@@ -10,7 +10,7 @@ Light: 🟢 green at session 18 start (week 8%, 5h 24%). Run /budget with /usage
 - W03 Tier A WPs (W03-1, W03-4): one per session, each in its own 5h window.
 - W03-5 gives W02-6 enrichment its full-file run.
 - Owner: confirm W02-3 D7 (ち/つ → じ/ず is rendaku); triage content/review/queue.yaml (O-7, 4,552 items); re-verify source licences (O-6) before the release.
-- Owner: send /usage figures at the end of every session (none for W02-4, W02-5, W02-6, W03-3).
+- Owner: send /usage figures at the end of every session (none for W02-4, W02-5, W02-6).
 
 ## Active WPs
 - W03-3 overrides and provenance: done, PR #27 open. Not wired into the build yet (W03-5).
