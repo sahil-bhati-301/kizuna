@@ -1,10 +1,10 @@
 # STATUS
 
-Phase 0 · Week W03 (Pipeline III and release 0.1) · planned, awaiting owner approval · Updated: /plan-week W03
+Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: /plan-week W03
 Light: 🟢 green at session 18 start (week 8%, 5h 24%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- Owner: approve docs/plan/weeks/W03.md and answer its 12 OPEN-Qs in one pass. Then /wp W03-3, W03-2, W03-6 (day 1).
+- Day 1: /wp W03-3, /wp W03-2, /wp W03-6, one per session.
 - W03 plan: 7 WPs, 5.5 M-eq (limit 7.2), ≈17.5%. The §7 W03-5 is split into W03-5 (build, DB load, determinism) and W03-7 (publish).
 - W03 Tier A WPs (W03-1, W03-4): one per session, each in its own 5h window.
 - W03-5 gives W02-6 enrichment its full-file run.
@@ -39,9 +39,10 @@ Light: 🟢 green at session 18 start (week 8%, 5h 24%). Run /budget with /usage
 - (none)
 
 ## OPEN-Q
-- W03: 12 open (W03-1 Q1–Q4, W03-3 Q1, W03-4 Q1–Q4, W03-5 Q1–Q2, W03-7 Q1); see weeks/W03.md
+- (none open; all 12 W03 OPEN-Qs answered at approval)
 
 ## Last decisions
+- W03 plan approved: all 12 OPEN-Q recommendations taken (keyword placeholders from KANJIDIC2 pass in 0.1; CI blocks on dangling references and rule regressions; one release in the DB; per-kanji chunks).
 - W02 retro: calibration ≈3% per M-eq over three measured WPs (range 3–4); pooled with W01 ≈2.4; capacity ≈20 M-eq (15–25). Schedule kept; plan W03 at 8 M-eq. Weekly allowance reset on 30 Nov.
 - W02-6: counted rows name a reading and are not irregular or jukujikun (ateji counts); per position; denominator includes non-Jōyō readings; nanori never primary; missing-core report covers on and kun.
 - W02-3: okurigana matches on the conjugation stem (D2); JMdict version of JmdictFurigana is unknown (D6); rendaku only after a preceding element. D7 awaits confirmation.
