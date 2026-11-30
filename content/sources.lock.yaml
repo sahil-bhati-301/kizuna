@@ -82,3 +82,16 @@ bundled:
     file: kanjivg.xml.gz
     sha256: '48793634c3d93f2808556d64f37f719bea6ec78ea3aa277ac540ee5d8bd84776'
     license: CC BY-SA 3.0
+# Owner uploads from release pages the session cannot reach (W02 Q-G). Not fetched or re-pinned by
+# sources:fetch / sources:pin. The sha256 is of the committed file (gzip -9 -n of the upload), the
+# upstream_sha256 of the file as downloaded. jmdict_version: the JMdict the upload was built from.
+uploaded:
+  - id: jmdict-furigana
+    url: https://github.com/Doublevil/JmdictFurigana/releases
+    version: release 2026-11-25
+    fetched: '2026-11-27'
+    file: JmdictFurigana.txt.gz
+    sha256: '537c91ae19ca78b7ae53c030fc571f0be4f1d17b3ca9f232929e4b9dcd86763e'
+    upstream_sha256: '7a9f4e1416b3b6f458f6c43a17e312ac466afb55d008f9861508eddb1d850e2e'
+    jmdict_version: JMdict used by release 2026-11-25 (file date not stated in the upload)
+    license: CC BY-SA 4.0 (derived from JMdict, EDRDG licence)

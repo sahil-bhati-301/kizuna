@@ -83,3 +83,41 @@ export function validateBundled(doc: unknown): BundledEntry[] {
 export function parseBundled(text: string): BundledEntry[] {
   return validateBundled(parse(text));
 }
+
+/**
+ * A file the owner uploaded from a release page the session cannot reach (W02 Q-G), listed under
+ * `uploaded:` and never fetched or re-pinned by code. The sha256 is of the committed (gzipped)
+ * file; `upstream_sha256` is of the file as downloaded; `jmdict_version` names the JMdict the
+ * upload was built from.
+ */
+export interface UploadedEntry extends SourceEntry {
+  upstream_sha256: string;
+  jmdict_version: string;
+}
+
+/** Validates the `uploaded:` list (may be absent); throws LockSchemaError naming entry and field. */
+export function validateUploaded(doc: unknown): UploadedEntry[] {
+  const uploaded = (doc as { uploaded?: unknown } | null)?.uploaded;
+  if (uploaded === undefined || uploaded === null) return [];
+  if (!Array.isArray(uploaded)) {
+    throw new LockSchemaError('sources.lock.yaml: "uploaded" must be a list');
+  }
+  validateLock({ sources: uploaded });
+  for (const raw of uploaded as Record<string, unknown>[]) {
+    if (typeof raw.upstream_sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(raw.upstream_sha256)) {
+      throw new LockSchemaError(
+        `sources.lock.yaml: entry ${String(raw.id)} has an invalid upstream_sha256`,
+      );
+    }
+    if (typeof raw.jmdict_version !== 'string' || raw.jmdict_version.trim() === '') {
+      throw new LockSchemaError(
+        `sources.lock.yaml: entry ${String(raw.id)} is missing "jmdict_version"`,
+      );
+    }
+  }
+  return uploaded as UploadedEntry[];
+}
+
+export function parseUploaded(text: string): UploadedEntry[] {
+  return validateUploaded(parse(text));
+}
