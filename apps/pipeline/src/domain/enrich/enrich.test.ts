@@ -47,6 +47,30 @@ describe('usage_weight (Q1 a)', () => {
   });
 });
 
+describe('counting rules', () => {
+  it('counts rows per position: 人人 adds 2', () => {
+    const res = run(
+      [r('人:on:じん'), r('人:on:にん')],
+      [row(1, '人:on:じん'), row(1, '人:on:じん'), row(2, '人:on:にん')],
+      [],
+    );
+    expect(by(res, '人:on:じん').usageWeight).toBeCloseTo(2 / 3);
+  });
+  it('includes non-Jōyō readings in the denominator', () => {
+    const res = run(
+      [r('生:on:せい'), r('生:on:じょう', false)],
+      [row(1, '生:on:せい'), row(2, '生:on:じょう')],
+      [],
+    );
+    expect(by(res, '生:on:せい').usageWeight).toBe(0.5);
+  });
+  it('counts an ateji row that names a reading, and it can make the reading core', () => {
+    const res = run([r('生:on:せい')], [row(1, '生:on:せい', 'ateji')], [1]);
+    expect(res.readings[0]!.usageWeight).toBe(1);
+    expect(res.readings[0]!.isCore).toBe(true);
+  });
+});
+
 describe('is_core', () => {
   const readings = [r('生:on:せい'), r('生:on:しょう'), r('生:on:じょう', false)];
   const rows = [row(1, '生:on:せい'), row(2, '生:on:しょう'), row(3, '生:on:じょう')];
