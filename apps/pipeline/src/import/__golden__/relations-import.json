@@ -1,0 +1,790 @@
+{
+  "rows": [
+    {
+      "fromType": "kanji",
+      "fromId": "土",
+      "toType": "kanji",
+      "toId": "士",
+      "kind": "visual_similar",
+      "weight": 1,
+      "directed": false,
+      "origin": "curated",
+      "evidence": {
+        "score": 0.5,
+        "jaccard": 0,
+        "sameLayout": 1,
+        "strokeCloseness": 1,
+        "shared": [],
+        "curated": [
+          {
+            "author": "fixture",
+            "reason": "classic visual confusable"
+          }
+        ]
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "寺",
+      "toType": "kanji",
+      "toId": "待",
+      "kind": "phonetic_series",
+      "weight": 0.25,
+      "directed": true,
+      "origin": "computed",
+      "evidence": {
+        "component": "寺",
+        "headReadings": ["じ"],
+        "memberReadings": ["たい"],
+        "exception": true
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "寺",
+      "toType": "kanji",
+      "toId": "待",
+      "kind": "shares_component",
+      "weight": 0.2733993185928433,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["土", "寸"],
+        "sharedIdf": 2.643511679964639,
+        "unionIdf": 9.66904999460316
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "寺",
+      "toType": "kanji",
+      "toId": "持",
+      "kind": "phonetic_series",
+      "weight": 1,
+      "directed": true,
+      "origin": "computed",
+      "evidence": {
+        "component": "寺",
+        "matchedReading": "じ",
+        "memberReading": "じ",
+        "exception": false
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "寺",
+      "toType": "kanji",
+      "toId": "持",
+      "kind": "shares_component",
+      "weight": 0.379760344546012,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["土", "寸"],
+        "sharedIdf": 2.643511679964639,
+        "unionIdf": 6.9609997935009496
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "寺",
+      "toType": "kanji",
+      "toId": "特",
+      "kind": "phonetic_series",
+      "weight": 0.25,
+      "directed": true,
+      "origin": "computed",
+      "evidence": {
+        "component": "寺",
+        "headReadings": ["じ"],
+        "memberReadings": ["とく"],
+        "exception": true
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "寺",
+      "toType": "kanji",
+      "toId": "特",
+      "kind": "shares_component",
+      "weight": 0.379760344546012,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["土", "寸"],
+        "sharedIdf": 2.643511679964639,
+        "unionIdf": 6.9609997935009496
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "待",
+      "toType": "kanji",
+      "toId": "持",
+      "kind": "shares_component",
+      "weight": 0.3436143785823464,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["土", "寸", "寺"],
+        "sharedIdf": 4.252949592398739,
+        "unionIdf": 12.37710019570537
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "待",
+      "toType": "kanji",
+      "toId": "持",
+      "kind": "visual_similar",
+      "weight": 0.6666666666666667,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "score": 0.6666666666666667,
+        "jaccard": 0.3333333333333333,
+        "sameLayout": 1,
+        "strokeCloseness": 1,
+        "shared": ["寺 tsukuri"]
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "待",
+      "toType": "kanji",
+      "toId": "特",
+      "kind": "shares_component",
+      "weight": 0.3436143785823464,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["土", "寸", "寺"],
+        "sharedIdf": 4.252949592398739,
+        "unionIdf": 12.37710019570537
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "待",
+      "toType": "kanji",
+      "toId": "特",
+      "kind": "visual_similar",
+      "weight": 0.6466666666666667,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "score": 0.6466666666666667,
+        "jaccard": 0.3333333333333333,
+        "sameLayout": 1,
+        "strokeCloseness": 0.9,
+        "shared": ["寺 tsukuri"]
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "持",
+      "toType": "kanji",
+      "toId": "特",
+      "kind": "shares_component",
+      "weight": 0.4398518566738769,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["土", "寸", "寺"],
+        "sharedIdf": 4.252949592398739,
+        "unionIdf": 9.66904999460316
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "持",
+      "toType": "kanji",
+      "toId": "特",
+      "kind": "visual_similar",
+      "weight": 0.6466666666666667,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "score": 0.6466666666666667,
+        "jaccard": 0.3333333333333333,
+        "sameLayout": 1,
+        "strokeCloseness": 0.9,
+        "shared": ["寺 tsukuri"]
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "晴",
+      "toType": "kanji",
+      "toId": "清",
+      "kind": "shares_component",
+      "weight": 0.3511549608915829,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["月", "青", "龶"],
+        "sharedIdf": 2.9311937524164198,
+        "unionIdf": 8.34729415462084
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "晴",
+      "toType": "kanji",
+      "toId": "清",
+      "kind": "visual_similar",
+      "weight": 0.65,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "score": 0.65,
+        "jaccard": 0.3333333333333333,
+        "sameLayout": 1,
+        "strokeCloseness": 0.9166666666666666,
+        "shared": ["青 tsukuri"]
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "晴",
+      "toType": "kanji",
+      "toId": "精",
+      "kind": "shares_component",
+      "weight": 0.3511549608915829,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["月", "青", "龶"],
+        "sharedIdf": 2.9311937524164198,
+        "unionIdf": 8.34729415462084
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "晴",
+      "toType": "kanji",
+      "toId": "精",
+      "kind": "visual_similar",
+      "weight": 0.6380952380952382,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "score": 0.6380952380952382,
+        "jaccard": 0.3333333333333333,
+        "sameLayout": 1,
+        "strokeCloseness": 0.8571428571428572,
+        "shared": ["青 tsukuri"]
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "晴",
+      "toType": "kanji",
+      "toId": "請",
+      "kind": "shares_component",
+      "weight": 0.26513816830129044,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["月", "青", "龶"],
+        "sharedIdf": 2.9311937524164198,
+        "unionIdf": 11.05534435572305
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "晴",
+      "toType": "kanji",
+      "toId": "請",
+      "kind": "visual_similar",
+      "weight": 0.6266666666666667,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "score": 0.6266666666666667,
+        "jaccard": 0.3333333333333333,
+        "sameLayout": 1,
+        "strokeCloseness": 0.8,
+        "shared": ["青 tsukuri"]
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "晴",
+      "toType": "kanji",
+      "toId": "青",
+      "kind": "shares_component",
+      "weight": 0.3249693538448294,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["月", "龶"],
+        "sharedIdf": 1.8325814637483102,
+        "unionIdf": 5.63924395351863
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "晴",
+      "toType": "kanji",
+      "toId": "静",
+      "kind": "shares_component",
+      "weight": 0.3511549608915829,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["月", "青", "龶"],
+        "sharedIdf": 2.9311937524164198,
+        "unionIdf": 8.34729415462084
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "未",
+      "toType": "kanji",
+      "toId": "末",
+      "kind": "shares_component",
+      "weight": 1,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["丿", "木"],
+        "sharedIdf": 4.029806041084529,
+        "unionIdf": 4.029806041084529
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "未",
+      "toType": "kanji",
+      "toId": "末",
+      "kind": "visual_similar",
+      "weight": 1,
+      "directed": false,
+      "origin": "curated",
+      "evidence": {
+        "score": 1,
+        "jaccard": 1,
+        "sameLayout": 1,
+        "strokeCloseness": 1,
+        "shared": ["木 none"],
+        "curated": [
+          {
+            "author": "fixture",
+            "reason": "classic visual confusable"
+          }
+        ]
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "清",
+      "toType": "kanji",
+      "toId": "精",
+      "kind": "shares_component",
+      "weight": 0.3511549608915829,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["月", "青", "龶"],
+        "sharedIdf": 2.9311937524164198,
+        "unionIdf": 8.34729415462084
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "清",
+      "toType": "kanji",
+      "toId": "精",
+      "kind": "visual_similar",
+      "weight": 0.6238095238095238,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "score": 0.6238095238095238,
+        "jaccard": 0.3333333333333333,
+        "sameLayout": 1,
+        "strokeCloseness": 0.7857142857142857,
+        "shared": ["青 tsukuri"]
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "清",
+      "toType": "kanji",
+      "toId": "請",
+      "kind": "shares_component",
+      "weight": 0.26513816830129044,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["月", "青", "龶"],
+        "sharedIdf": 2.9311937524164198,
+        "unionIdf": 11.05534435572305
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "清",
+      "toType": "kanji",
+      "toId": "請",
+      "kind": "visual_similar",
+      "weight": 0.6133333333333334,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "score": 0.6133333333333334,
+        "jaccard": 0.3333333333333333,
+        "sameLayout": 1,
+        "strokeCloseness": 0.7333333333333334,
+        "shared": ["青 tsukuri"]
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "清",
+      "toType": "kanji",
+      "toId": "青",
+      "kind": "shares_component",
+      "weight": 0.3249693538448294,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["月", "龶"],
+        "sharedIdf": 1.8325814637483102,
+        "unionIdf": 5.63924395351863
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "清",
+      "toType": "kanji",
+      "toId": "静",
+      "kind": "shares_component",
+      "weight": 0.3511549608915829,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["月", "青", "龶"],
+        "sharedIdf": 2.9311937524164198,
+        "unionIdf": 8.34729415462084
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "精",
+      "toType": "kanji",
+      "toId": "請",
+      "kind": "shares_component",
+      "weight": 0.26513816830129044,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["月", "青", "龶"],
+        "sharedIdf": 2.9311937524164198,
+        "unionIdf": 11.05534435572305
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "精",
+      "toType": "kanji",
+      "toId": "請",
+      "kind": "visual_similar",
+      "weight": 0.6533333333333333,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "score": 0.6533333333333333,
+        "jaccard": 0.3333333333333333,
+        "sameLayout": 1,
+        "strokeCloseness": 0.9333333333333333,
+        "shared": ["青 tsukuri"]
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "精",
+      "toType": "kanji",
+      "toId": "青",
+      "kind": "shares_component",
+      "weight": 0.3249693538448294,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["月", "龶"],
+        "sharedIdf": 1.8325814637483102,
+        "unionIdf": 5.63924395351863
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "精",
+      "toType": "kanji",
+      "toId": "静",
+      "kind": "shares_component",
+      "weight": 0.3511549608915829,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["月", "青", "龶"],
+        "sharedIdf": 2.9311937524164198,
+        "unionIdf": 8.34729415462084
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "請",
+      "toType": "kanji",
+      "toId": "青",
+      "kind": "shares_component",
+      "weight": 0.2195419772925867,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["月", "龶"],
+        "sharedIdf": 1.8325814637483102,
+        "unionIdf": 8.34729415462084
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "請",
+      "toType": "kanji",
+      "toId": "静",
+      "kind": "shares_component",
+      "weight": 0.26513816830129044,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["月", "青", "龶"],
+        "sharedIdf": 2.9311937524164198,
+        "unionIdf": 11.05534435572305
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "青",
+      "toType": "kanji",
+      "toId": "晴",
+      "kind": "phonetic_series",
+      "weight": 1,
+      "directed": true,
+      "origin": "computed",
+      "evidence": {
+        "component": "青",
+        "matchedReading": "せい",
+        "memberReading": "せい",
+        "exception": false
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "青",
+      "toType": "kanji",
+      "toId": "清",
+      "kind": "phonetic_series",
+      "weight": 1,
+      "directed": true,
+      "origin": "computed",
+      "evidence": {
+        "component": "青",
+        "matchedReading": "せい",
+        "memberReading": "せい",
+        "exception": false
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "青",
+      "toType": "kanji",
+      "toId": "精",
+      "kind": "phonetic_series",
+      "weight": 1,
+      "directed": true,
+      "origin": "computed",
+      "evidence": {
+        "component": "青",
+        "matchedReading": "せい",
+        "memberReading": "せい",
+        "exception": false
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "青",
+      "toType": "kanji",
+      "toId": "請",
+      "kind": "phonetic_series",
+      "weight": 1,
+      "directed": true,
+      "origin": "computed",
+      "evidence": {
+        "component": "青",
+        "matchedReading": "せい",
+        "memberReading": "せい",
+        "exception": false
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "青",
+      "toType": "kanji",
+      "toId": "静",
+      "kind": "phonetic_series",
+      "weight": 1,
+      "directed": true,
+      "origin": "computed",
+      "evidence": {
+        "component": "青",
+        "matchedReading": "せい",
+        "memberReading": "せい",
+        "exception": false
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "fromType": "kanji",
+      "fromId": "青",
+      "toType": "kanji",
+      "toId": "静",
+      "kind": "shares_component",
+      "weight": 0.3249693538448294,
+      "directed": false,
+      "origin": "computed",
+      "evidence": {
+        "shared": ["月", "龶"],
+        "sharedIdf": 1.8325814637483102,
+        "unionIdf": 5.63924395351863
+      },
+      "source": "kizuna-pipeline",
+      "sourceVersion": "relations@1",
+      "license": "CC BY-SA 4.0"
+    }
+  ],
+  "report": {
+    "curatedSkippedOutsideTeachSet": 3,
+    "curatedSkippedSelf": 0,
+    "phoneticHeads": 2,
+    "phoneticExceptions": 2
+  }
+}

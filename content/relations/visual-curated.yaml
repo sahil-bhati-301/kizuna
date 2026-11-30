@@ -1,0 +1,26 @@
+# Curated visual_similar pairs (W03-1; content.md §3.2). Hand-edited.
+# Each pair becomes an undirected visual_similar edge with origin curated and weight 1.0, whatever
+# the computed score says (the score is kept in evidence). A pair with an endpoint outside the teach
+# set is skipped at build time and counted in the summary (己 ↔ 已 ↔ 巳: 已 and 巳 are not Jōyō).
+# Fields: a, b (one kanji each, a ≠ b), reason, author. Order does not matter.
+pairs:
+  - a: 未
+    b: 末
+    reason: Same strokes; only the length of the top horizontal differs (short in 未, long in 末).
+    author: claude (W03-1 seed)
+  - a: 土
+    b: 士
+    reason: Same strokes; only the length of the bottom horizontal differs (long in 土, short in 士).
+    author: claude (W03-1 seed)
+  - a: 己
+    b: 已
+    reason: The final stroke is open in 己 and half-closed in 已.
+    author: claude (W03-1 seed)
+  - a: 已
+    b: 巳
+    reason: The final stroke is half-closed in 已 and fully closed in 巳.
+    author: claude (W03-1 seed)
+  - a: 己
+    b: 巳
+    reason: The final stroke is open in 己 and fully closed in 巳.
+    author: claude (W03-1 seed)
