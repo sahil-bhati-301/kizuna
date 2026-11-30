@@ -32,7 +32,6 @@ Light: 🟢 green at session 18 start (week 8%, 5h 24%). Run /budget with /usage
 - O-3, O-4, O-5: done.
 - O-6: re-verify licences at source (KANJIDIC2, KRADFILE, KanjiVG, JMdict, JmdictFurigana, Tatoeba, Unihan). Open; before the W03 release.
 - O-7: triage the review queue. Open.
-- O-8 (W03): Anthropic API key with a spend limit, for Batch drafting.
 - Hosts: Tatoeba and Unicode allowed. GitHub release files stay refused in cloud sessions: owner uploads (JmdictFurigana) or we bundle from a pinned commit (KanjiVG).
 
 ## Blockers
@@ -42,6 +41,7 @@ Light: 🟢 green at session 18 start (week 8%, 5h 24%). Run /budget with /usage
 - (none open; all 12 W03 OPEN-Qs answered at approval)
 
 ## Last decisions
+- Keywords (after W03 approval): no Anthropic API key (O-8 dropped). Keywords are drafted in Claude Code sessions, one `/draft-keywords` session per 120-kanji packet, using plan budget instead of the Batch API (deviation from development-plan §2.5). W03-6 builds the tooling and drafts packet 001.
 - W03 plan approved: all 12 OPEN-Q recommendations taken (keyword placeholders from KANJIDIC2 pass in 0.1; CI blocks on dangling references and rule regressions; one release in the DB; per-kanji chunks).
 - W02 retro: calibration ≈3% per M-eq over three measured WPs (range 3–4); pooled with W01 ≈2.4; capacity ≈20 M-eq (15–25). Schedule kept; plan W03 at 8 M-eq. Weekly allowance reset on 30 Nov.
 - W02-6: counted rows name a reading and are not irregular or jukujikun (ateji counts); per position; denominator includes non-Jōyō readings; nanori never primary; missing-core report covers on and kun.
