@@ -19,6 +19,7 @@ Content pipeline CLI (pipeline.md §8.2): import → normalise → enrich → va
   - D2 (revised, session 17): a reading with okurigana matches if the headword text after the kanji starts with the okurigana minus its last kana (しむ → し), so 楽しみ, 生き物 and 食べ物 match and a one-kana okurigana always matches. A full okurigana match is Q5 step 1. Otherwise `irregular`, reason `okurigana-mismatch`.
   - Q2 a / D5 spans: every kanji `jukujikun` (`ateji` in an ateji form), reading null, the first row holds the span kana. Q3 a: in an ateji form, unmatched kanji are `ateji`. Q4 a: 々 takes the preceding kanji. D3: a word missing from JmdictFurigana is version skew, all rows `irregular` with null kana. D4: a kanji not in the `kanji` rows is `irregular`, reason `missing-kanji`.
   - Surface kana are hiragana. `WordRow.headwordInfo` carries the headword's ke_inf codes (D1).
+- Enrichment (W02-6): `domain/enrich` (`enrichReadings`, pure) fills `usage_weight`, `is_core`, `is_primary_of_kind`; `import/enrich.ts` wires it (no CLI yet). Q1 a/Q2 a; counted rows = named reading and phenomenon not `irregular`/`jukujikun`; `is_core` = Jōyō + a counted row from an `is_common` word; nanori never primary; the report lists `missingCore` (on/kun only) and `tieBreaks`.
 - CLI files run under Node type stripping: no parameter properties, no enums, `.ts` import suffixes.
 
 ## Rules
