@@ -1,24 +1,26 @@
 # STATUS
 
-Phase 0 · Week W02 (Pipeline II: components, words, alignment) · planned and approved · Updated: session 18 (/wp W02-6)
+Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: /plan-week W03
 Light: 🟢 green at session 18 start (week 8%, 5h 24%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W02-6 PR #25 open: owner review and merge. Then the W02 retro.
-- W02-3 D7 (ち/つ → じ/ず is rendaku) still awaits owner confirmation (PR #24 merged).
-- O-7: triage content/review/queue.yaml into content/review/decisions.yaml.
-- W01 retro done: measured ≈2% per M-eq, capacity ≈30 M-eq (coarse). Schedule kept; W02 is planned at 8 M-eq (§2.7), the surplus is reserve.
-- Need from the owner: /usage figures at the end of session 16 (W02-5), session 15 (W02-4), session 14 (W02-1) and session 11.
+- Day 1: /wp W03-3, /wp W03-2, /wp W03-6, one per session.
+- W03 plan: 7 WPs, 5.5 M-eq (limit 7.2), ≈17.5%. The §7 W03-5 is split into W03-5 (build, DB load, determinism) and W03-7 (publish).
+- W03 Tier A WPs (W03-1, W03-4): one per session, each in its own 5h window.
+- W03-5 gives W02-6 enrichment its full-file run.
+- Owner: confirm W02-3 D7 (ち/つ → じ/ず is rendaku); triage content/review/queue.yaml (O-7, 4,552 items); re-verify source licences (O-6) before the release.
+- Owner: send /usage figures at the end of every session (none for W02-4, W02-5, W02-6).
 
 ## Active WPs
-- W02-6 reading enrichment: done, PR #25 open. No full-file run yet (W03 wiring).
+- (none)
 
-## Merged in W02
-- W02-3 alignment → word_kanji (PR #24): 51,598 rows; 580 irregular (172 version skew).
-- W02-5 cross-checks → review queue (PR #23): 4,552 items (2496 + 1827 decomposition, 4 no-data, 225 strokes). Unihan pinned.
-- W02-4 Tatoeba → sentence (PR #22): 145,873 sentences kept
-- W02-1 KanjiVG parser (PR #21)
-- W02-2 JMdict common subset → word (PR #19)
+## Merged in W02 (all 6 WPs)
+- W02-2 JMdict common subset → word (PR #19): 30,188 words
+- W02-1 KanjiVG parser (PR #21): 6,728 kanji, 6,766 components, 42,567 kanji_component rows
+- W02-4 Tatoeba → sentence (PR #22): 145,873 sentences, 838,146 word links
+- W02-5 cross-checks → review queue (PR #23): 4,552 items
+- W02-3 alignment → word_kanji (PR #24): 51,598 rows; 580 irregular (172 version skew)
+- W02-6 reading enrichment (PR #25): `usage_weight`, `is_core`, `is_primary_of_kind`; no full-file run yet
 
 ## Merged in W01 (all 7 WPs)
 - W01-1 Pipeline app, sources lock, fetcher (PR #9) · W01-6 kernel domain/ (PR #10)
@@ -28,32 +30,28 @@ Light: 🟢 green at session 18 start (week 8%, 5h 24%). Run /budget with /usage
 
 ## Owner tasks
 - O-3, O-4, O-5: done.
-- O-6 (W01): re-verify the KANJIDIC2 and KRADFILE licences at source. Open; needed before the W03 release.
-- W02 hosts: allowed by the owner in session 12. Tatoeba and Unicode download; GitHub release files (KanjiVG, JmdictFurigana) are still refused by the session's git proxy (W02 Q-G).
-- O-7 (W02 day 5): triage the first review queue.
-- W02 Q-G: done (session 12). The owner uploaded content/sources/JmdictFurigana.txt (12.2 MB, uncompressed, UTF-8 with BOM, 237,062 lines, all `text|reading|furigana`). Release dated 2026-11-25. KanjiVG is bundled by W02-1 from a pinned commit.
+- O-6: re-verify licences at source (KANJIDIC2, KRADFILE, KanjiVG, JMdict, JmdictFurigana, Tatoeba, Unihan). Open; before the W03 release.
+- O-7: triage the review queue. Open.
+- Hosts: Tatoeba and Unicode allowed. GitHub release files stay refused in cloud sessions: owner uploads (JmdictFurigana) or we bundle from a pinned commit (KanjiVG).
 
 ## Blockers
 - (none)
 
 ## OPEN-Q
-- (none open; W02 Q-G answered in session 12)
+- (none open; all 12 W03 OPEN-Qs answered at approval)
 
 ## Last decisions
-- W02-6 (session 18): Q1 a and Q2 a. Counted rows name a reading and are not irregular or jukujikun (ateji counts); per position; the denominator includes non-Jōyō readings; nanori never primary; the missing-core report covers on and kun.
-- W02-3 (session 17): owner revised D2 (okurigana matches on the conjugation stem) and D6 (JMdict version of JmdictFurigana recorded as unknown). D7 (ち/つ → じ/ず is rendaku) awaits confirmation. Rendaku only after a preceding element. JmdictFurigana sits in a new `uploaded:` lock section.
-- W02-5 (session 16): Unihan.zip pinned whole and read in Node; stroke items keyed by kanji, decisions record their evidence and are re-listed when it changes; a Unihan multi-value entry matches if any value equals KANJIDIC2.
-- W02-4 (session 15): `(#entSeq)` index items link JMdict directly; when there are several English meaning IDs, the lowest linked ID wins; ambiguous items stay in the `quality` denominator (backlog item on particles); Tatoeba .bz2 files are committed whole.
-- W02-1 (Q4–Q7, session 14): `ord` is the pre-order index per kanji (PK unique, tree rebuilds from depth + ord); only kvg:radical general/tradit count as semantic; a merged split element takes part 1's place; code-point-less components get glyph 〓; `middle` → `unknown`. KanjiVG bundle = the 6,984 base files at commit 9d7220df, in a `bundled:` lock section.
-- W02-2: headword skips search-only and irregular (iK, io, sK) kanji forms; 37 all-irregular entries take a reading as headword; senses without pos inherit the previous one; glosses without xml:lang are eng; stagk/stagr not parsed yet (backlog, for W02-3).
-- W02 plan (session 12): all recommendations taken. Sources: commit compressed files under content/sources/; a file over 50 MB gets a filtered subset with the upstream checksum pinned. JMdict: all-language JMdict.gz, entries with any priority tag. W02-5 is M (adds Unihan); W02-6 added.
-- W01 retro: calibration factor 0.24 (≈2.0% per M-eq against the planned 7.5%). Keep the schedule; do not pull work forward in the first month.
-- W01-7: actions on checkout@v7, setup-node@v7, cache@v6, pnpm/action-setup@v6. Node comes from `.nvmrc` (22); `engines.node` stays `>=22`.
-- W01-5: plain 月 stays 月 (radical null); KRADFILE has no ⺼, so W02 must not assume ⺼ from it. Provenance comes from the caller (W03-5).
-- W01-3: reading IDs keep okurigana and affix markers (`食:kun:た.べる`, `生:kun:なま-`). Jōyō matching tries the exact form, then the bare kana; ambiguous fallbacks flag nothing and are reported. The Jōyō TSV comes from the official 2010 PDF.
-- W01-2: content migrations live in packages/persistence/drizzle/; keywords are a separate `item_keyword` table (owner may revert to a column).
-- W01-4: 月 as 肉 is keyed ⺼; ヴ/ヵ/ヶ convert by offset; a trailing `-` marks a prefix.
-- Sources are committed under content/sources/; the Jōyō table is a checked-in TSV.
+- Keywords (after W03 approval): no Anthropic API key (O-8 dropped). Keywords are drafted in Claude Code sessions, one `/draft-keywords` session per 120-kanji packet, using plan budget instead of the Batch API (deviation from development-plan §2.5). W03-6 builds the tooling and drafts packet 001.
+- W03 plan approved: all 12 OPEN-Q recommendations taken (keyword placeholders from KANJIDIC2 pass in 0.1; CI blocks on dangling references and rule regressions; one release in the DB; per-kanji chunks).
+- W02 retro: calibration ≈3% per M-eq over three measured WPs (range 3–4); pooled with W01 ≈2.4; capacity ≈20 M-eq (15–25). Schedule kept; plan W03 at 8 M-eq. Weekly allowance reset on 30 Nov.
+- W02-6: counted rows name a reading and are not irregular or jukujikun (ateji counts); per position; denominator includes non-Jōyō readings; nanori never primary; missing-core report covers on and kun.
+- W02-3: okurigana matches on the conjugation stem (D2); JMdict version of JmdictFurigana is unknown (D6); rendaku only after a preceding element. D7 awaits confirmation.
+- W02-5: Unihan.zip pinned whole; stroke items keyed by kanji; decisions record their evidence and are re-listed when it changes.
+- W02-4: `(#entSeq)` index items link JMdict directly; lowest linked English meaning ID wins; Tatoeba .bz2 files committed whole.
+- W02-1: `ord` is the pre-order index per kanji; KanjiVG bundle = 6,984 base files at commit 9d7220df, in a `bundled:` lock section.
+- W02-2: headword skips search-only and irregular (iK, io, sK) forms; stagk/stagr not parsed (backlog).
+- Sources are committed under content/sources/; a file over 50 MB gets a filtered subset with the upstream checksum pinned.
+- W01-3: reading IDs keep okurigana and affix markers. W01-5: plain 月 stays 月; KRADFILE has no ⺼.
 - Plan: docs/development-plan.md is the source for workflow; docs/architecture-design.md wins design conflicts.
 - Cloud sessions cannot push wp/ branches: each WP works on its session branch.
 - Local DB: `pnpm db:up`, `pnpm db:migrate`, `pnpm db:down`. In a cloud session, start Docker with `dockerd &` before the harness test.

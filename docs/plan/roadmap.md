@@ -5,8 +5,8 @@ Legend: 🔄 in progress · ⏸ paused · [x] done · [ ] not started. One line 
 ## Phase 0 (W00–W04)
 - [x] W00 Setup and calibration: The agent-ready repository (all 7 WPs merged; owner tasks O-3, O-4 carried over)
 - [x] W01 Pipeline I: Parse and normalise the core sources (all 7 WPs merged; calibration ≈2% per M-eq, schedule kept; owner task O-6 carried over)
-- 🔄 W02 Pipeline II: Components, words, alignment (plan approved session 12)
-- [ ] W03 Pipeline III and release 0.1: A deterministic, validated release
+- [x] W02 Pipeline II: Components, words, alignment (all 6 WPs merged; calibration ≈3% per M-eq, capacity ≈20 M-eq, schedule kept; carry-overs: owner tasks O-6 and O-7, W02-3 D7 confirmation, W02-6 full-file run in W03)
+- 🔄 W03 Pipeline III and release 0.1: A deterministic, validated release (plan approved)
 - [ ] W04 Scheduler core and simulation · Gate 0: Decide the launch facet set with evidence
 
 ## Phase 1 (W05–W18)
