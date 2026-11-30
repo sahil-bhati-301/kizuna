@@ -1,18 +1,19 @@
 # STATUS
 
-Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: /plan-week W03
+Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: session 19 (/wp W03-3)
 Light: 🟢 green at session 18 start (week 8%, 5h 24%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- Day 1: /wp W03-3, /wp W03-2, /wp W03-6, one per session.
+- W03-3 PR #27 open: owner review and merge.
+- Day 1 next: /wp W03-2, then /wp W03-6, one per session.
 - W03 plan: 7 WPs, 5.5 M-eq (limit 7.2), ≈17.5%. The §7 W03-5 is split into W03-5 (build, DB load, determinism) and W03-7 (publish).
 - W03 Tier A WPs (W03-1, W03-4): one per session, each in its own 5h window.
 - W03-5 gives W02-6 enrichment its full-file run.
 - Owner: confirm W02-3 D7 (ち/つ → じ/ず is rendaku); triage content/review/queue.yaml (O-7, 4,552 items); re-verify source licences (O-6) before the release.
-- Owner: send /usage figures at the end of every session (none for W02-4, W02-5, W02-6).
+- Owner: send /usage figures at the end of every session (none for W02-4, W02-5, W02-6, W03-3).
 
 ## Active WPs
-- (none)
+- W03-3 overrides and provenance: done, PR #27 open. Not wired into the build yet (W03-5).
 
 ## Merged in W02 (all 6 WPs)
 - W02-2 JMdict common subset → word (PR #19): 30,188 words
@@ -41,6 +42,7 @@ Light: 🟢 green at session 18 start (week 8%, 5h 24%). Run /budget with /usage
 - (none open; all 12 W03 OPEN-Qs answered at approval)
 
 ## Last decisions
+- W03-3 Q2 (session 19): strict stale. A `remove` of a missing row and an `add` onto a different existing row fail the build. Idempotence = determinism on the same upstream.
 - Keywords (after W03 approval): no Anthropic API key (O-8 dropped). Keywords are drafted in Claude Code sessions, one `/draft-keywords` session per 120-kanji packet, using plan budget instead of the Batch API (deviation from development-plan §2.5). W03-6 builds the tooling and drafts packet 001.
 - W03 plan approved: all 12 OPEN-Q recommendations taken (keyword placeholders from KANJIDIC2 pass in 0.1; CI blocks on dangling references and rule regressions; one release in the DB; per-kanji chunks).
 - W02 retro: calibration ≈3% per M-eq over three measured WPs (range 3–4); pooled with W01 ≈2.4; capacity ≈20 M-eq (15–25). Schedule kept; plan W03 at 8 M-eq. Weekly allowance reset on 30 Nov.
