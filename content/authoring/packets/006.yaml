@@ -1,0 +1,2478 @@
+packet: "006"
+count: 120
+kanji:
+  - literal: 従
+    meanings:
+      - accompany
+      - obey
+      - submit to
+      - comply
+      - follow
+      - secondary
+      - incidental
+      - subordinate
+    components:
+      - char: 丷
+      - char: 疋
+      - char: 彳
+    words:
+      - word: 従来
+        reading: じゅうらい
+        gloss: up to now; so far
+      - word: 従業員
+        reading: じゅうぎょういん
+        gloss: employee; worker
+      - word: 従軍
+        reading: じゅうぐん
+        gloss: military service; serving in a war
+  - literal: 右
+    meanings:
+      - right
+    components:
+      - char: ノ
+      - char: 一
+      - char: 口
+    words:
+      - word: 右
+        reading: みぎ
+        gloss: right; right-hand side
+      - word: 右翼
+        reading: うよく
+        gloss: right wing; right wing (of a bird or aircraft)
+      - word: 左右
+        reading: さゆう
+        gloss: left and right; right and left
+  - literal: 修
+    meanings:
+      - discipline
+      - conduct oneself well
+      - study
+      - master
+    components:
+      - char: ｜
+      - char: 亻
+      - char: 彡
+      - char: 攵
+      - char: 𠂉
+    words:
+      - word: 修正
+        reading: しゅうせい
+        gloss: amendment; correction
+      - word: 研修
+        reading: けんしゅう
+        gloss: training (esp. in-service); induction course
+      - word: 修理
+        reading: しゅうり
+        gloss: repair; mending
+  - literal: 捕
+    meanings:
+      - catch
+      - capture
+    components:
+      - char: 十
+      - char: 用
+      - char: 丶
+      - char: 扌
+    words:
+      - word: 逮捕
+        reading: たいほ
+        gloss: arrest; apprehension
+      - word: 捕虜
+        reading: ほりょ
+        gloss: prisoner (of war); POW
+      - word: 捕鯨
+        reading: ほげい
+        gloss: whaling; whale hunting
+  - literal: 隊
+    meanings:
+      - regiment
+      - party
+      - company
+      - squad
+    components:
+      - char: 丷
+      - char: 豕
+      - char: 阝
+    words:
+      - word: 自衛隊
+        reading: じえいたい
+        gloss: Japan Self-Defense Forces; JSDF
+      - word: 部隊
+        reading: ぶたい
+        gloss: force; unit
+      - word: 隊員
+        reading: たいいん
+        gloss: troops; group members
+  - literal: 危
+    meanings:
+      - dangerous
+      - fear
+      - uneasy
+    components:
+      - char: 勹
+      - char: 厂
+      - char: 卩
+    words:
+      - word: 危機
+        reading: きき
+        gloss: crisis; critical situation
+      - word: 危険
+        reading: きけん
+        gloss: danger; peril
+      - word: 危うい
+        reading: あやうい
+        gloss: dangerous; in danger
+  - literal: 採
+    meanings:
+      - pick
+      - take
+      - fetch
+      - take up
+    components:
+      - char: 爪
+      - char: 木
+      - char: 扌
+    words:
+      - word: 採用
+        reading: さいよう
+        gloss: use; adoption
+      - word: 採決
+        reading: さいけつ
+        gloss: vote; ballot
+      - word: 採択
+        reading: さいたく
+        gloss: adoption; selection
+  - literal: 織
+    meanings:
+      - weave
+      - fabric
+    components:
+      - char: 音
+      - char: 糸
+      - char: 幺
+      - char: 小
+      - char: 日
+      - char: 立
+      - char: 戈
+    words:
+      - word: 組織
+        reading: そしき
+        gloss: organization; organisation
+      - word: 組織的
+        reading: そしきてき
+        gloss: systematic; organized
+      - word: 織物
+        reading: おりもの
+        gloss: textile; fabric
+  - literal: 森
+    meanings:
+      - forest
+      - woods
+    components:
+      - char: 木
+    words:
+      - word: 森
+        reading: もり
+        gloss: forest; shrine grove
+      - word: 森林
+        reading: しんりん
+        gloss: forest; woods
+  - literal: 競
+    meanings:
+      - emulate
+      - compete with
+      - bid
+      - sell at auction
+      - bout
+      - contest
+      - race
+    components:
+      - char: 口
+      - char: 立
+      - char: 儿
+    words:
+      - word: 競技
+        reading: きょうぎ
+        gloss: game; match
+      - word: 競争
+        reading: きょうそう
+        gloss: competition; contest
+      - word: 競馬
+        reading: けいば
+        gloss: horse racing
+  - literal: 拡
+    meanings:
+      - broaden
+      - extend
+      - expand
+      - enlarge
+    components:
+      - char: 厶
+      - char: 广
+      - char: 扌
+    words:
+      - word: 拡大
+        reading: かくだい
+        gloss: expansion; extension
+      - word: 拡散
+        reading: かくさん
+        gloss: spreading; disseminating
+      - word: 拡充
+        reading: かくじゅう
+        gloss: expansion
+  - literal: 故
+    meanings:
+      - happenstance
+      - especially
+      - intentionally
+      - reason
+      - cause
+      - circumstances
+      - the late
+      - therefore
+      - consequently
+    components:
+      - char: 口
+      - char: 十
+      - char: 攵
+      - char: 𠂉
+    words:
+      - word: 事故
+        reading: じこ
+        gloss: accident; incident
+      - word: 故障
+        reading: こしょう
+        gloss: fault; trouble
+      - word: 故郷
+        reading: ふるさと
+        gloss: hometown; birthplace
+  - literal: 館
+    meanings:
+      - building
+      - mansion
+      - large building
+      - palace
+    components:
+      - char: 口
+      - char: 食
+      - char: 宀
+      - char: ｜
+    words:
+      - word: 会館
+        reading: かいかん
+        gloss: meeting hall; assembly hall
+      - word: 大使館
+        reading: たいしかん
+        gloss: embassy
+      - word: 美術館
+        reading: びじゅつかん
+        gloss: art museum; art gallery
+  - literal: 振
+    meanings:
+      - shake
+      - wave
+      - wag
+      - swing
+    components:
+      - char: 衣
+      - char: 辰
+      - char: 厂
+      - char: 扌
+    words:
+      - word: 振興
+        reading: しんこう
+        gloss: promotion; encouragement
+      - word: 不振
+        reading: ふしん
+        gloss: dullness; slump
+      - word: 三振
+        reading: さんしん
+        gloss: strikeout
+  - literal: 給
+    meanings:
+      - salary
+      - wage
+      - gift
+      - allow
+      - grant
+      - bestow on
+    components:
+      - char: 口
+      - char: 糸
+      - char: 幺
+      - char: 小
+      - char: 𠆢
+      - char: 一
+    words:
+      - word: 供給
+        reading: きょうきゅう
+        gloss: supply; provision
+      - word: 給与
+        reading: きゅうよ
+        gloss: pay; salary
+      - word: 支給
+        reading: しきゅう
+        gloss: provision; supply
+  - literal: 屋
+    meanings:
+      - roof
+      - house
+      - shop
+      - dealer
+      - seller
+    components:
+      - char: 至
+      - char: 土
+      - char: 厶
+      - char: 尸
+    words:
+      - word: 部屋
+        reading: へや
+        gloss: room; chamber
+      - word: 屋根
+        reading: やね
+        gloss: roof
+      - word: 総会屋
+        reading: そうかいや
+        gloss: extortionist that threatens to disrupt stock-holder meetings; sokaiya
+  - literal: 介
+    meanings:
+      - jammed in
+      - shellfish
+      - mediate
+      - concern oneself with
+    components:
+      - char: ハ
+      - char: 𠆢
+    words:
+      - word: 介入
+        reading: かいにゅう
+        gloss: intervention
+      - word: 紹介
+        reading: しょうかい
+        gloss: introduction; presentation
+      - word: 仲介
+        reading: ちゅうかい
+        gloss: agency; intermediation
+  - literal: 読
+    meanings:
+      - read
+    components:
+      - char: 言
+      - char: 士
+      - char: 儿
+      - char: 冖
+    words:
+      - word: 読者
+        reading: どくしゃ
+        gloss: reader
+      - word: 読書
+        reading: どくしょ
+        gloss: reading (books)
+      - word: 積ん読
+        reading: つんどく
+        gloss: buying books and not reading them; stockpiling books
+  - literal: 弁
+    meanings:
+      - valve
+      - petal
+      - braid
+      - speech
+      - dialect
+      - discrimination
+      - dispose of
+      - distinguish
+      - conical cap
+    components:
+      - char: 厶
+      - char: 廾
+    words:
+      - word: 弁護士
+        reading: べんごし
+        gloss: lawyer; attorney
+      - word: 答弁
+        reading: とうべん
+        gloss: response; reply
+      - word: 弁護
+        reading: べんご
+        gloss: advocacy; defense
+  - literal: 根
+    meanings:
+      - root
+      - radical
+      - head (pimple)
+    components:
+      - char: 艮
+      - char: 木
+    words:
+      - word: 根拠
+        reading: こんきょ
+        gloss: basis; grounds
+      - word: 根
+        reading: ね
+        gloss: root (of a plant); root (of a tooth, hair, etc.)
+      - word: 屋根
+        reading: やね
+        gloss: roof
+  - literal: 色
+    meanings:
+      - color
+    components:
+      - char: 巴
+      - char: 勹
+    words:
+      - word: 色
+        reading: いろ
+        gloss: colour; color
+      - word: 色彩
+        reading: しきさい
+        gloss: colour; color
+      - word: 特色
+        reading: とくしょく
+        gloss: characteristic; (distinctive) feature
+  - literal: 友
+    meanings:
+      - friend
+    components:
+      - char: ノ
+      - char: 一
+      - char: 又
+    words:
+      - word: 友人
+        reading: ゆうじん
+        gloss: friend
+      - word: 友好
+        reading: ゆうこう
+        gloss: friendship
+      - word: 友
+        reading: とも
+        gloss: friend; companion
+  - literal: 苦
+    meanings:
+      - suffering
+      - trial
+      - worry
+      - hardship
+      - feel bitter
+      - scowl
+    components:
+      - char: 口
+      - char: 十
+      - char: 艹
+    words:
+      - word: 苦労
+        reading: くろう
+        gloss: trouble; hardship
+      - word: 苦情
+        reading: くじょう
+        gloss: complaint; troubles
+      - word: 苦しみ
+        reading: くるしみ
+        gloss: pain; anguish
+  - literal: 就
+    meanings:
+      - concerning
+      - settle
+      - take position
+      - depart
+      - study
+      - per
+    components:
+      - char: 口
+      - char: 小
+      - char: 丶
+      - char: 亠
+      - char: 尤
+      - char: 尢
+    words:
+      - word: 就任
+        reading: しゅうにん
+        gloss: assumption (of office); taking up (a post)
+      - word: 就職
+        reading: しゅうしょく
+        gloss: finding employment; getting a job
+      - word: 就労
+        reading: しゅうろう
+        gloss: working; being employed
+  - literal: 迎
+    meanings:
+      - welcome
+      - meet
+      - greet
+    components:
+      - char: 辶
+      - char: 卩
+    words:
+      - word: 歓迎
+        reading: かんげい
+        gloss: welcome; (warm) reception
+      - word: 迎賓館
+        reading: げいひんかん
+        gloss: reception hall (esp. for visiting state dignitaries); guest house
+      - word: 迎え
+        reading: むかえ
+        gloss: meeting; greeting
+  - literal: 走
+    meanings:
+      - run
+    components:
+      - char: 土
+    words:
+      - word: 走者
+        reading: そうしゃ
+        gloss: runner; base runner
+      - word: 走行
+        reading: そうこう
+        gloss: running (of a car, bus, etc.); traveling
+      - word: 滑走
+        reading: かっそう
+        gloss: gliding; sliding
+  - literal: 販
+    meanings:
+      - marketing
+      - sell
+      - trade
+    components:
+      - char: 貝
+      - char: 目
+      - char: ハ
+      - char: 又
+      - char: 厂
+    words:
+      - word: 販売
+        reading: はんばい
+        gloss: sale; sales
+      - word: 市販
+        reading: しはん
+        gloss: putting on the market; putting on sale
+      - word: 自販
+        reading: じはん
+        gloss: automatic selling; car sales
+  - literal: 園
+    meanings:
+      - park
+      - garden
+      - yard
+      - farm
+    components:
+      - char: 衣
+      - char: 口
+      - char: 土
+      - char: 囗
+    words:
+      - word: 公園
+        reading: こうえん
+        gloss: (public) park
+      - word: 学園
+        reading: がくえん
+        gloss: educational institution; school
+      - word: 動物園
+        reading: どうぶつえん
+        gloss: zoo; zoological gardens
+  - literal: 具
+    meanings:
+      - tool
+      - utensil
+      - means
+      - possess
+      - ingredients
+      - counter for armor, suits, sets of furniture
+    components:
+      - char: 一
+      - char: ハ
+      - char: 目
+    words:
+      - word: 具体的
+        reading: ぐたいてき
+        gloss: concrete; definite
+      - word: 具体
+        reading: ぐたい
+        gloss: concreteness; embodiment
+      - word: 道具
+        reading: どうぐ
+        gloss: tool; implement
+  - literal: 左
+    meanings:
+      - left
+    components:
+      - char: ノ
+      - char: 一
+      - char: 工
+    words:
+      - word: 左
+        reading: ひだり
+        gloss: left; left-hand side
+      - word: 向かって左
+        reading: むかってひだり
+        gloss: on the left as one faces (it)
+      - word: 左翼
+        reading: さよく
+        gloss: left wing; left wing (of a bird or aircraft)
+  - literal: 異
+    meanings:
+      - uncommon
+      - different
+      - queerness
+      - strangeness
+      - wonderful
+      - curious
+      - unusual
+    components:
+      - char: 一
+      - char: 田
+      - char: ハ
+      - char: 井
+    words:
+      - word: 異例
+        reading: いれい
+        gloss: exceptional; unusual
+      - word: 異常
+        reading: いじょう
+        gloss: abnormal; unusual
+      - word: 異論
+        reading: いろん
+        gloss: different opinion; objection
+  - literal: 歴
+    meanings:
+      - curriculum
+      - continuation
+      - passage of time
+    components:
+      - char: 止
+      - char: 麻
+      - char: 木
+      - char: 厂
+      - char: 广
+    words:
+      - word: 歴史
+        reading: れきし
+        gloss: history
+      - word: 歴史的
+        reading: れきしてき
+        gloss: historical; traditional
+      - word: 歴代
+        reading: れきだい
+        gloss: successive generations; successive emperors
+  - literal: 辞
+    meanings:
+      - resign
+      - word
+      - term
+      - expression
+    components:
+      - char: 口
+      - char: 十
+      - char: 辛
+      - char: 舌
+      - char: 立
+    words:
+      - word: 辞任
+        reading: じにん
+        gloss: resignation (from a position)
+      - word: 辞職
+        reading: じしょく
+        gloss: resignation
+      - word: 辞表
+        reading: じひょう
+        gloss: letter of resignation
+  - literal: 将
+    meanings:
+      - leader
+      - commander
+      - general
+      - admiral
+      - or
+      - and again
+      - soon
+      - from now on
+      - just about
+    components:
+      - char: 寸
+      - char: 爪
+      - char: 爿
+    words:
+      - word: 将来
+        reading: しょうらい
+        gloss: future; (future) prospects
+      - word: 将棋
+        reading: しょうぎ
+        gloss: shogi; Japanese chess
+      - word: 将軍
+        reading: しょうぐん
+        gloss: general; shogun
+  - literal: 秋
+    meanings:
+      - autumn
+    components:
+      - char: 火
+      - char: 禾
+    words:
+      - word: 秋
+        reading: あき
+        gloss: autumn; fall
+      - word: 今秋
+        reading: こんしゅう
+        gloss: this autumn; this fall
+      - word: 昨秋
+        reading: さくしゅう
+        gloss: autumn of last year; fall of last year
+  - literal: 因
+    meanings:
+      - cause
+      - factor
+      - be associated with
+      - depend on
+      - be limited to
+    components:
+      - char: 大
+      - char: 囗
+    words:
+      - word: 原因
+        reading: げんいん
+        gloss: cause; origin
+      - word: 要因
+        reading: よういん
+        gloss: main cause; primary factor
+      - word: 本因坊
+        reading: ほんいんぼう
+        gloss: Hon'inbō; Honinbo
+  - literal: 献
+    meanings:
+      - offering
+      - counter for drinks
+      - present
+      - offer
+    components:
+      - char: 干
+      - char: 犬
+      - char: 十
+      - char: 丷
+      - char: 冂
+    words:
+      - word: 献金
+        reading: けんきん
+        gloss: donation; contribution
+      - word: 貢献
+        reading: こうけん
+        gloss: contribution (furthering a goal or cause); services (to a cause)
+      - word: 文献
+        reading: ぶんけん
+        gloss: literature; books (reference)
+  - literal: 厳
+    meanings:
+      - stern
+      - strictness
+      - severity
+      - rigidity
+    components:
+      - char: 耳
+      - char: ⺌
+      - char: 厂
+      - char: 攵
+      - char: 𠂉
+    words:
+      - word: 厳しさ
+        reading: きびしさ
+        gloss: severity; strictness
+      - word: 厳重
+        reading: げんじゅう
+        gloss: strict; severe
+      - word: 尊厳
+        reading: そんげん
+        gloss: dignity; majesty
+  - literal: 馬
+    meanings:
+      - horse
+    components:
+      - char: 灬
+    words:
+      - word: 馬
+        reading: うま
+        gloss: horse; horse racing
+      - word: 出馬
+        reading: しゅつば
+        gloss: running (for election); coming forward as a candidate
+      - word: 競馬
+        reading: けいば
+        gloss: horse racing
+  - literal: 愛
+    meanings:
+      - love
+      - affection
+      - favourite
+    components:
+      - char: 心
+      - char: 爪
+      - char: 冖
+      - char: 夂
+    words:
+      - word: 愛
+        reading: あい
+        gloss: love; affection
+      - word: 愛情
+        reading: あいじょう
+        gloss: love; affection
+      - word: 恋愛
+        reading: れんあい
+        gloss: love; romance
+  - literal: 幅
+    meanings:
+      - hanging scroll
+      - width
+    components:
+      - char: 一
+      - char: 巾
+      - char: 口
+      - char: 田
+    words:
+      - word: 大幅
+        reading: おおはば
+        gloss: big; large
+      - word: 幅
+        reading: はば
+        gloss: width; breadth
+      - word: 幅広い
+        reading: はばひろい
+        gloss: extensive; wide
+  - literal: 休
+    meanings:
+      - rest
+      - day off
+      - retire
+      - sleep
+    components:
+      - char: 亻
+      - char: 木
+    words:
+      - word: 夏休み
+        reading: なつやすみ
+        gloss: summer vacation; summer holiday
+      - word: 休み
+        reading: やすみ
+        gloss: rest; recess
+      - word: 休暇
+        reading: きゅうか
+        gloss: holiday; vacation
+  - literal: 維
+    meanings:
+      - fiber
+      - tie
+      - rope
+    components:
+      - char: 糸
+      - char: 幺
+      - char: 小
+      - char: 隹
+    words:
+      - word: 維持
+        reading: いじ
+        gloss: maintenance; preservation
+      - word: 繊維
+        reading: せんい
+        gloss: fibre; fiber
+      - word: 維新
+        reading: いしん
+        gloss: reformation; revolution
+  - literal: 富
+    meanings:
+      - wealth
+      - enrich
+      - abundant
+    components:
+      - char: 口
+      - char: 田
+      - char: 宀
+      - char: 一
+    words:
+      - word: 豊富
+        reading: ほうふ
+        gloss: abundant; plentiful
+      - word: 富
+        reading: とみ
+        gloss: riches; wealth
+      - word: 富士山
+        reading: ふじさん
+        gloss: Mount Fuji; Mt. Fuji
+  - literal: 浜
+    meanings:
+      - seacoast
+      - beach
+      - seashore
+    components:
+      - char: 斤
+      - char: 氵
+      - char: ハ
+      - char: 一
+    words:
+      - word: 浜
+        reading: はま
+        gloss: beach; seashore
+      - word: 砂浜
+        reading: すなはま
+        gloss: sandy beach
+      - word: 浜辺
+        reading: はまべ
+        gloss: beach; foreshore
+  - literal: 父
+    meanings:
+      - father
+    components: []
+    words:
+      - word: 父
+        reading: ちち
+        gloss: father; father (e.g. of a discipline)
+      - word: 父親
+        reading: ちちおや
+        gloss: father
+      - word: 父母
+        reading: ふぼ
+        gloss: father and mother; parents
+  - literal: 遺
+    meanings:
+      - bequeath
+      - leave behind
+      - reserve
+    components:
+      - char: 一
+      - char: 貝
+      - char: 目
+      - char: ハ
+      - char: 辶
+      - char: 口
+      - char: ｜
+    words:
+      - word: 遺体
+        reading: いたい
+        gloss: (dead) body; corpse
+      - word: 遺族
+        reading: いぞく
+        gloss: bereaved family; surviving family
+      - word: 遺跡
+        reading: いせき
+        gloss: (archeological) remains; ruins
+  - literal: 彼
+    meanings:
+      - he
+      - that
+      - the
+    components:
+      - char: 皮
+      - char: 又
+      - char: 彳
+    words:
+      - word: 彼ら
+        reading: かれら
+        gloss: they; them
+      - word: 彼女
+        reading: かのじょ
+        gloss: she; her
+      - word: 彼岸
+        reading: ひがん
+        gloss: equinoctial week (when Buddhist services are held); Buddhist services during the equinoctial week
+  - literal: 般
+    meanings:
+      - carrier
+      - carry
+      - all
+      - general
+      - sort
+      - kind
+    components:
+      - char: 舟
+      - char: 殳
+      - char: 几
+      - char: 又
+    words:
+      - word: 一般
+        reading: いっぱん
+        gloss: general; universal
+      - word: 一般的
+        reading: いっぱんてき
+        gloss: general; popular
+      - word: 全般
+        reading: ぜんぱん
+        gloss: (the) whole; as a whole
+  - literal: 未
+    meanings:
+      - un-
+      - not yet
+      - hitherto
+      - still
+      - even now
+      - sign of the ram
+      - 1-3PM
+      - eighth sign of Chinese zodiac
+    components:
+      - char: ｜
+      - char: 二
+      - char: ハ
+      - char: 木
+      - char: 亠
+    words:
+      - word: 未明
+        reading: みめい
+        gloss: early dawn; grey of morning
+      - word: 未来
+        reading: みらい
+        gloss: (distant) future; future existence
+      - word: 未満
+        reading: みまん
+        gloss: less than; under
+  - literal: 塁
+    meanings:
+      - bases
+      - fort
+      - rampart
+      - walls
+      - base(ball)
+    components:
+      - char: 田
+      - char: 土
+      - char: 冫
+    words:
+      - word: 本塁打
+        reading: ほんるいだ
+        gloss: home run
+      - word: 三塁
+        reading: さんるい
+        gloss: third base
+      - word: 二塁
+        reading: にるい
+        gloss: second base
+  - literal: 貿
+    meanings:
+      - trade
+      - exchange
+    components:
+      - char: 貝
+      - char: 目
+      - char: ハ
+      - char: 刀
+      - char: 厶
+    words:
+      - word: 貿易
+        reading: ぼうえき
+        gloss: (foreign) trade; (international) commerce
+  - literal: 講
+    meanings:
+      - lecture
+      - club
+      - association
+    components:
+      - char: 言
+      - char: 冂
+      - char: 一
+      - char: 十
+    words:
+      - word: 講演
+        reading: こうえん
+        gloss: lecture; address
+      - word: 講師
+        reading: こうし
+        gloss: speaker; lecturer
+      - word: 講座
+        reading: こうざ
+        gloss: course (e.g. of lectures); academic university unit (professor, lecturers, etc.)
+  - literal: 邦
+    meanings:
+      - home country
+      - country
+      - Japan
+    components:
+      - char: ノ
+      - char: 二
+      - char: 阝
+    words:
+      - word: 連邦
+        reading: れんぽう
+        gloss: federation (of states); confederation
+      - word: 邦人
+        reading: ほうじん
+        gloss: Japanese national (esp. abroad); fellow countryman
+      - word: 邦楽
+        reading: ほうがく
+        gloss: Japanese music (esp. traditional Japanese music)
+  - literal: 舞
+    meanings:
+      - dance
+      - flit
+      - circle
+      - wheel
+    components:
+      - char: ｜
+      - char: ノ
+      - char: 一
+      - char: 舛
+      - char: 二
+      - char: 夕
+      - char: 無
+      - char: 𠂉
+    words:
+      - word: 舞台
+        reading: ぶたい
+        gloss: stage (of a theatre, concert hall, etc.); stage performance
+      - word: 歌舞伎
+        reading: かぶき
+        gloss: kabuki; traditional form of drama and music performed by male actors wearing makeup mainly in white and red
+      - word: 舞踊
+        reading: ぶよう
+        gloss: dancing; dance
+  - literal: 林
+    meanings:
+      - grove
+      - forest
+    components:
+      - char: 木
+    words:
+      - word: 林
+        reading: はやし
+        gloss: wood; woods
+      - word: 森林
+        reading: しんりん
+        gloss: forest; woods
+      - word: 農林
+        reading: のうりん
+        gloss: agriculture and forestry
+  - literal: 装
+    meanings:
+      - attire
+      - dress
+      - pretend
+      - disguise
+      - profess
+    components:
+      - char: 衣
+      - char: 士
+      - char: 爿
+      - char: 亠
+    words:
+      - word: 装置
+        reading: そうち
+        gloss: equipment; device
+      - word: 武装
+        reading: ぶそう
+        gloss: arms; armament
+      - word: 装備
+        reading: そうび
+        gloss: equipment
+  - literal: 諸
+    meanings:
+      - various
+      - many
+      - several
+      - together
+    components:
+      - char: 言
+      - char: 日
+      - char: ⺹
+    words:
+      - word: 諸君
+        reading: しょくん
+        gloss: you (people); gentlemen
+      - word: 諸
+        reading: しょ
+        gloss: various; many
+      - word: 諸国
+        reading: しょこく
+        gloss: various countries; various regions
+  - literal: 夏
+    meanings:
+      - summer
+    components:
+      - char: 一
+      - char: 自
+      - char: 夂
+      - char: 目
+    words:
+      - word: 夏
+        reading: なつ
+        gloss: summer
+      - word: 夏休み
+        reading: なつやすみ
+        gloss: summer vacation; summer holiday
+      - word: 今夏
+        reading: こんか
+        gloss: this summer; next summer
+  - literal: 素
+    meanings:
+      - elementary
+      - principle
+      - naked
+      - uncovered
+    components:
+      - char: 糸
+      - char: 幺
+      - char: 小
+      - char: 土
+      - char: 亠
+      - char: 二
+    words:
+      - word: 素材
+        reading: そざい
+        gloss: ingredient; (raw) material
+      - word: 要素
+        reading: ようそ
+        gloss: element; component
+      - word: 素直
+        reading: すなお
+        gloss: obedient; meek
+  - literal: 亡
+    meanings:
+      - deceased
+      - the late
+      - dying
+      - perish
+    components:
+      - char: 亠
+    words:
+      - word: 死亡
+        reading: しぼう
+        gloss: death; dying
+      - word: 亡命
+        reading: ぼうめい
+        gloss: fleeing from one's country; seeking asylum
+      - word: 死亡率
+        reading: しぼうりつ
+        gloss: death rate; mortality rate
+  - literal: 劇
+    meanings:
+      - drama
+      - play
+    components:
+      - char: 刂
+      - char: 卜
+      - char: 匕
+      - char: 厂
+      - char: 虍
+      - char: 豕
+    words:
+      - word: 劇場
+        reading: げきじょう
+        gloss: theatre; theater
+      - word: 劇
+        reading: げき
+        gloss: drama; play
+      - word: 演劇
+        reading: えんげき
+        gloss: drama; theatre
+  - literal: 河
+    meanings:
+      - river
+    components:
+      - char: 口
+      - char: 氵
+      - char: 亅
+      - char: 一
+    words:
+      - word: 河川
+        reading: かせん
+        gloss: rivers
+      - word: 河口
+        reading: かこう
+        gloss: mouth of river; estuary
+      - word: 大河
+        reading: たいが
+        gloss: large river; epic (of a novel, drama, etc.)
+  - literal: 遣
+    meanings:
+      - dispatch
+      - despatch
+      - send
+      - give
+      - donate
+      - do
+      - undertake
+    components:
+      - char: ｜
+      - char: 一
+      - char: 口
+      - char: 辶
+    words:
+      - word: 派遣
+        reading: はけん
+        gloss: dispatch; despatch
+      - word: 小遣い
+        reading: こづかい
+        gloss: pocket money; spending money
+      - word: 先遣
+        reading: せんけん
+        gloss: sending ahead
+  - literal: 航
+    meanings:
+      - navigate
+      - sail
+      - cruise
+      - fly
+    components:
+      - char: 舟
+      - char: 亠
+      - char: 几
+    words:
+      - word: 航空
+        reading: こうくう
+        gloss: aviation; flying
+      - word: 航空機
+        reading: こうくうき
+        gloss: aircraft
+      - word: 航海
+        reading: こうかい
+        gloss: (sea) voyage; navigation
+  - literal: 抗
+    meanings:
+      - confront
+      - resist
+      - defy
+      - oppose
+    components:
+      - char: 亠
+      - char: 几
+      - char: 扌
+    words:
+      - word: 抵抗
+        reading: ていこう
+        gloss: resistance; opposition
+      - word: 抗議
+        reading: こうぎ
+        gloss: protest; objection
+      - word: 対抗
+        reading: たいこう
+        gloss: opposition; rivalry
+  - literal: 冷
+    meanings:
+      - cool
+      - cold (beer, person)
+      - chill
+    components:
+      - char: 𠆢
+      - char: 冫
+      - char: 卩
+      - char: 一
+    words:
+      - word: 冷戦
+        reading: れいせん
+        gloss: cold war; the Cold War
+      - word: 冷静
+        reading: れいせい
+        gloss: calmness; composure
+      - word: 冷蔵庫
+        reading: れいぞうこ
+        gloss: refrigerator; fridge
+  - literal: 模
+    meanings:
+      - imitation
+      - copy
+      - mock
+    components:
+      - char: 大
+      - char: 日
+      - char: 木
+      - char: 艹
+    words:
+      - word: 規模
+        reading: きぼ
+        gloss: scale; scope
+      - word: 模様
+        reading: もよう
+        gloss: pattern; figure
+      - word: 大規模
+        reading: だいきぼ
+        gloss: large-scale
+  - literal: 雄
+    meanings:
+      - masculine
+      - male
+      - hero
+      - leader
+      - superiority
+      - excellence
+    components:
+      - char: ノ
+      - char: 一
+      - char: 厶
+      - char: 隹
+    words:
+      - word: 雄
+        reading: おす
+        gloss: male (animal, plant); male (connector, part, etc.)
+      - word: 英雄
+        reading: えいゆう
+        gloss: hero; heroine
+      - word: 雄弁
+        reading: ゆうべん
+        gloss: eloquence; fluency (of speech)
+  - literal: 適
+    meanings:
+      - suitable
+      - occasional
+      - rare
+      - qualified
+      - capable
+    components:
+      - char: 口
+      - char: 辶
+      - char: 十
+      - char: 丷
+      - char: 立
+      - char: 亠
+      - char: 冂
+      - char: 啇
+    words:
+      - word: 適切
+        reading: てきせつ
+        gloss: appropriate; suitable
+      - word: 適用
+        reading: てきよう
+        gloss: application (of a rule, law, method, etc.)
+      - word: 適時
+        reading: てきじ
+        gloss: timely; opportune
+  - literal: 婦
+    meanings:
+      - lady
+      - woman
+      - wife
+      - bride
+    components:
+      - char: ヨ
+      - char: 巾
+      - char: 女
+      - char: 冖
+    words:
+      - word: 主婦
+        reading: しゅふ
+        gloss: housewife; mistress (of the house)
+      - word: 夫婦
+        reading: ふうふ
+        gloss: married couple; husband and wife
+      - word: 看護婦
+        reading: かんごふ
+        gloss: (female) nurse
+  - literal: 鉄
+    meanings:
+      - iron
+    components:
+      - char: ノ
+      - char: 金
+      - char: 二
+      - char: 矢
+      - char: 大
+      - char: 𠂉
+    words:
+      - word: 鉄道
+        reading: てつどう
+        gloss: railroad; railway
+      - word: 鉄
+        reading: てつ
+        gloss: iron (Fe); steel
+      - word: 鉄鋼
+        reading: てっこう
+        gloss: iron and steel
+  - literal: 寄
+    meanings:
+      - draw near
+      - stop in
+      - bring near
+      - gather
+      - collect
+      - send
+      - forward
+    components:
+      - char: 一
+      - char: 口
+      - char: 大
+      - char: 亅
+      - char: 宀
+    words:
+      - word: 寄付
+        reading: きふ
+        gloss: contribution; donation
+      - word: 年寄り
+        reading: としより
+        gloss: old person; elderly person
+      - word: 寄せる
+        reading: よせる
+        gloss: to come near; to let someone approach
+  - literal: 益
+    meanings:
+      - benefit
+      - gain
+      - profit
+      - advantage
+    components:
+      - char: 一
+      - char: 皿
+      - char: ハ
+      - char: 丷
+    words:
+      - word: 利益
+        reading: りえき
+        gloss: profit; gains
+      - word: 収益
+        reading: しゅうえき
+        gloss: earnings; proceeds
+      - word: 経常利益
+        reading: けいじょうりえき
+        gloss: current profits; ordinary profit
+  - literal: 込
+    meanings:
+      - crowded
+      - mixture
+      - in bulk
+      - included
+      - (kokuji)
+    components:
+      - char: 辶
+      - char: 入
+    words:
+      - word: 見込み
+        reading: みこみ
+        gloss: hope; promise
+      - word: 申し込み
+        reading: もうしこみ
+        gloss: application; entry
+      - word: 盛り込む
+        reading: もりこむ
+        gloss: to incorporate; to include
+  - literal: 顔
+    meanings:
+      - face
+      - expression
+    components:
+      - char: 貝
+      - char: 目
+      - char: ハ
+      - char: 頁
+      - char: 立
+      - char: 亠
+      - char: 厂
+      - char: 彡
+    words:
+      - word: 顔
+        reading: かお
+        gloss: face; visage
+      - word: 知らん顔
+        reading: しらんかお
+        gloss: feigned ignorance; pretending not to know
+      - word: 笑顔
+        reading: えがお
+        gloss: smiling face; smile
+  - literal: 緊
+    meanings:
+      - tense
+      - solid
+      - hard
+      - reliable
+      - tight
+    components:
+      - char: 糸
+      - char: 幺
+      - char: 小
+      - char: 臣
+      - char: 又
+    words:
+      - word: 緊急
+        reading: きんきゅう
+        gloss: urgency; emergency
+      - word: 緊張
+        reading: きんちょう
+        gloss: tension; strain
+      - word: 緊密
+        reading: きんみつ
+        gloss: rigour; rigor
+  - literal: 類
+    meanings:
+      - sort
+      - kind
+      - variety
+      - class
+      - genus
+    components:
+      - char: 貝
+      - char: 目
+      - char: ハ
+      - char: 大
+      - char: 米
+      - char: 頁
+    words:
+      - word: 人類
+        reading: じんるい
+        gloss: mankind; humanity
+      - word: 種類
+        reading: しゅるい
+        gloss: variety; kind
+      - word: 書類
+        reading: しょるい
+        gloss: document; papers
+  - literal: 児
+    meanings:
+      - newborn babe
+      - child
+      - young of animals
+    components:
+      - char: ｜
+      - char: 日
+      - char: 儿
+    words:
+      - word: 児童
+        reading: じどう
+        gloss: children; juvenile
+      - word: 育児
+        reading: いくじ
+        gloss: childcare; child-rearing
+      - word: 孤児
+        reading: こじ
+        gloss: orphan; person without friends
+  - literal: 余
+    meanings:
+      - too much
+      - myself
+      - surplus
+      - other
+      - remainder
+    components:
+      - char: 一
+      - char: 二
+      - char: ハ
+      - char: 𠆢
+      - char: 亅
+      - char: 示
+      - char: 小
+    words:
+      - word: 余裕
+        reading: よゆう
+        gloss: surplus; margin
+      - word: 余地
+        reading: よち
+        gloss: space; room
+      - word: 余儀ない
+        reading: よぎない
+        gloss: unavoidable; inevitable
+  - literal: 禁
+    meanings:
+      - prohibition
+      - ban
+      - forbid
+    components:
+      - char: 示
+      - char: 二
+      - char: 小
+      - char: 木
+    words:
+      - word: 禁止
+        reading: きんし
+        gloss: prohibition; inhibition
+      - word: 禁煙
+        reading: きんえん
+        gloss: abstaining from smoking; quitting smoking
+      - word: 解禁
+        reading: かいきん
+        gloss: lifting a ban; raising an embargo
+  - literal: 印
+    meanings:
+      - stamp
+      - seal
+      - mark
+      - imprint
+      - symbol
+      - emblem
+      - trademark
+      - evidence
+      - souvenir
+      - India
+    components:
+      - char: ｜
+      - char: 卩
+    words:
+      - word: 印象
+        reading: いんしょう
+        gloss: impression
+      - word: 調印
+        reading: ちょういん
+        gloss: signature; signing
+      - word: 印刷
+        reading: いんさつ
+        gloss: printing
+  - literal: 逆
+    meanings:
+      - inverted
+      - reverse
+      - opposite
+      - wicked
+    components:
+      - char: 辶
+      - char: 丷
+      - char: 屮
+    words:
+      - word: 逆転
+        reading: ぎゃくてん
+        gloss: reversal (of a situation); turnaround
+      - word: 逆
+        reading: ぎゃく
+        gloss: reverse; opposite
+      - word: 逆転勝ち
+        reading: ぎゃくてんがち
+        gloss: comeback victory; comeback
+  - literal: 王
+    meanings:
+      - king
+      - rule
+      - magnate
+    components: []
+    words:
+      - word: 王
+        reading: おう
+        gloss: king; ruler
+      - word: 国王
+        reading: こくおう
+        gloss: king; queen
+      - word: 女王
+        reading: じょおう
+        gloss: queen; female monarch
+  - literal: 返
+    meanings:
+      - return
+      - answer
+      - fade
+      - repay
+    components:
+      - char: 辶
+      - char: 又
+      - char: 厂
+    words:
+      - word: 返還
+        reading: へんかん
+        gloss: return; restoration
+      - word: 返済
+        reading: へんさい
+        gloss: repayment; reimbursement
+      - word: 返事
+        reading: へんじ
+        gloss: reply; answer
+  - literal: 標
+    meanings:
+      - signpost
+      - seal
+      - mark
+      - stamp
+      - imprint
+      - symbol
+      - emblem
+      - trademark
+      - evidence
+      - souvenir
+      - target
+    components:
+      - char: 示
+      - char: 二
+      - char: 小
+      - char: 西
+      - char: 木
+    words:
+      - word: 目標
+        reading: もくひょう
+        gloss: goal; target
+      - word: 標準
+        reading: ひょうじゅん
+        gloss: standard; criterion
+      - word: 指標
+        reading: しひょう
+        gloss: index; indices
+  - literal: 換
+    meanings:
+      - interchange
+      - period
+      - change
+      - convert
+      - replace
+      - renew
+    components:
+      - char: 大
+      - char: 儿
+      - char: 冂
+      - char: 勹
+      - char: 扌
+    words:
+      - word: 交換
+        reading: こうかん
+        gloss: exchange; interchange
+      - word: 転換
+        reading: てんかん
+        gloss: conversion; diversion
+      - word: 換算
+        reading: かんさん
+        gloss: conversion (e.g. yen to dollars); change
+  - literal: 久
+    meanings:
+      - long time
+      - old story
+    components:
+      - char: ノ
+      - char: 入
+    words:
+      - word: 久しぶり
+        reading: ひさしぶり
+        gloss: a long time (since the last time); first in a long time
+      - word: 久々
+        reading: ひさびさ
+        gloss: (in a) long time; long time (ago)
+      - word: 永久
+        reading: えいきゅう
+        gloss: eternity; permanence
+  - literal: 短
+    meanings:
+      - short
+      - brevity
+      - fault
+      - defect
+      - weak point
+    components:
+      - char: 口
+      - char: 豆
+      - char: 丷
+      - char: 矢
+      - char: 𠂉
+    words:
+      - word: 短期
+        reading: たんき
+        gloss: short-term
+      - word: 短大
+        reading: たんだい
+        gloss: junior college; vocationally oriented post-secondary institution offering two or three-year programs
+      - word: 短歌
+        reading: たんか
+        gloss: tanka; 31-mora Japanese poem
+  - literal: 油
+    meanings:
+      - oil
+      - fat
+    components:
+      - char: ｜
+      - char: 氵
+      - char: 日
+      - char: 田
+    words:
+      - word: 石油
+        reading: せきゆ
+        gloss: oil; petroleum
+      - word: 原油
+        reading: げんゆ
+        gloss: crude oil
+      - word: 油
+        reading: あぶら
+        gloss: oil; oil painting
+  - literal: 妻
+    meanings:
+      - wife
+      - spouse
+    components:
+      - char: ｜
+      - char: ヨ
+      - char: 一
+      - char: 女
+    words:
+      - word: 妻
+        reading: つま
+        gloss: wife; garnish (esp. one served with sashimi)
+      - word: 夫妻
+        reading: ふさい
+        gloss: husband and wife; married couple
+      - word: 妻子
+        reading: さいし
+        gloss: wife and children; wife
+  - literal: 暴
+    meanings:
+      - outburst
+      - rave
+      - fret
+      - force
+      - violence
+      - cruelty
+      - outrage
+    components:
+      - char: ｜
+      - char: 一
+      - char: 水
+      - char: 二
+      - char: 日
+      - char: ハ
+      - char: 井
+    words:
+      - word: 暴力団
+        reading: ぼうりょくだん
+        gloss: bōryokudan; gangster organization (organisation)
+      - word: 暴力
+        reading: ぼうりょく
+        gloss: violence; mayhem
+      - word: 暴動
+        reading: ぼうどう
+        gloss: insurrection; riot
+  - literal: 輪
+    meanings:
+      - wheel
+      - ring
+      - circle
+      - link
+      - loop
+      - counter for wheels and flowers
+    components:
+      - char: ｜
+      - char: 一
+      - char: 車
+      - char: 𠆢
+      - char: 冊
+      - char: 廾
+    words:
+      - word: 五輪
+        reading: ごりん
+        gloss: Olympic Games; Olympics
+      - word: 輪
+        reading: わ
+        gloss: ring; circle
+      - word: 競輪
+        reading: けいりん
+        gloss: keirin; cycle racing event, usu. 2 km with a paced start and sprint finish
+  - literal: 占
+    meanings:
+      - fortune-telling
+      - divining
+      - forecasting
+      - occupy
+      - hold
+      - have
+      - get
+      - take
+    components:
+      - char: 口
+      - char: 卜
+    words:
+      - word: 占領
+        reading: せんりょう
+        gloss: occupying; having (an area) all to oneself
+      - word: 独占
+        reading: どくせん
+        gloss: monopoly; monopolization
+      - word: 買い占め
+        reading: かいしめ
+        gloss: buying up of goods; cornering (market)
+  - literal: 宣
+    meanings:
+      - proclaim
+      - say
+      - announce
+    components:
+      - char: 一
+      - char: 日
+      - char: 宀
+    words:
+      - word: 宣言
+        reading: せんげん
+        gloss: declaration; proclamation
+      - word: 宣伝
+        reading: せんでん
+        gloss: publicity; advertisement
+      - word: 宣告
+        reading: せんこく
+        gloss: sentencing; pronouncement of a verdict
+  - literal: 背
+    meanings:
+      - stature
+      - height
+      - back
+      - behind
+      - disobey
+      - defy
+      - go back on
+      - rebel
+    components:
+      - char: 月
+      - char: 匕
+      - char: 爿
+    words:
+      - word: 背景
+        reading: はいけい
+        gloss: background; scenery
+      - word: 背中
+        reading: せなか
+        gloss: back (of the body)
+      - word: 背後
+        reading: はいご
+        gloss: back; rear
+  - literal: 昭
+    meanings:
+      - shining
+      - bright
+    components:
+      - char: 口
+      - char: 刀
+      - char: 日
+    words:
+      - word: 昭和
+        reading: しょうわ
+        gloss: Shōwa era (1926.12.25-1989.1.7); reminiscent of the Shōwa era
+  - literal: 廃
+    meanings:
+      - abolish
+      - obsolete
+      - cessation
+      - discarding
+      - abandon
+    components:
+      - char: 二
+      - char: 儿
+      - char: 广
+      - char: 癶
+    words:
+      - word: 廃止
+        reading: はいし
+        gloss: abolition; discontinuance
+      - word: 廃棄
+        reading: はいき
+        gloss: disposal; abandonment
+      - word: 廃案
+        reading: はいあん
+        gloss: rejected bill (project)
+  - literal: 植
+    meanings:
+      - plant
+    components:
+      - char: 十
+      - char: 木
+      - char: 目
+    words:
+      - word: 移植
+        reading: いしょく
+        gloss: transplanting (a plant); transplant
+      - word: 植物
+        reading: しょくぶつ
+        gloss: plant; vegetation
+      - word: 植民地
+        reading: しょくみんち
+        gloss: colony; (Japanese) settlement (in Brazil)
+  - literal: 熱
+    meanings:
+      - heat
+      - temperature
+      - fever
+      - mania
+      - passion
+    components:
+      - char: 土
+      - char: 九
+      - char: 丶
+      - char: 儿
+      - char: 灬
+    words:
+      - word: 熱
+        reading: ねつ
+        gloss: heat; fever
+      - word: 熱心
+        reading: ねっしん
+        gloss: zealous; enthusiastic
+      - word: 熱帯
+        reading: ねったい
+        gloss: tropics
+  - literal: 宿
+    meanings:
+      - inn
+      - lodging
+      - relay station
+      - dwell
+      - lodge
+      - be pregnant
+      - home
+      - dwelling
+    components:
+      - char: 亻
+      - char: 白
+      - char: 宀
+    words:
+      - word: 宿泊
+        reading: しゅくはく
+        gloss: accommodation; lodging
+      - word: 合宿
+        reading: がっしゅく
+        gloss: lodging together; training camp
+      - word: 宿
+        reading: やど
+        gloss: lodging; inn
+  - literal: 薬
+    meanings:
+      - medicine
+      - chemical
+      - enamel
+      - gunpowder
+      - benefit
+    components:
+      - char: 日
+      - char: 木
+      - char: 冫
+      - char: 艹
+    words:
+      - word: 麻薬
+        reading: まやく
+        gloss: narcotic; drug
+      - word: 薬
+        reading: くすり
+        gloss: medicine; pharmaceuticals
+      - word: 農薬
+        reading: のうやく
+        gloss: agricultural chemical; agrochemical
+  - literal: 江
+    meanings:
+      - creek
+      - inlet
+      - bay
+    components:
+      - char: 工
+      - char: 氵
+    words:
+      - word: 江戸
+        reading: えど
+        gloss: Edo (shogunate capital; former name of Tokyo); Yedo
+      - word: 江
+        reading: え
+        gloss: inlet; bay
+      - word: 堀江
+        reading: ほりえ
+        gloss: canal
+  - literal: 清
+    meanings:
+      - pure
+      - purify
+      - cleanse
+      - exorcise
+      - Manchu dynasty
+    components:
+      - char: 月
+      - char: 氵
+      - char: 青
+      - char: 土
+      - char: 二
+      - char: 亠
+    words:
+      - word: 清算
+        reading: せいさん
+        gloss: (financial) settlement; squaring accounts
+      - word: 清掃
+        reading: せいそう
+        gloss: cleaning; clean-up
+      - word: 清潔
+        reading: せいけつ
+        gloss: clean; hygienic
+  - literal: 習
+    meanings:
+      - learn
+    components:
+      - char: 羽
+      - char: 白
+      - char: 冫
+    words:
+      - word: 練習
+        reading: れんしゅう
+        gloss: practice; training
+      - word: 学習
+        reading: がくしゅう
+        gloss: learning; study
+      - word: 演習
+        reading: えんしゅう
+        gloss: practice; exercise
+  - literal: 険
+    meanings:
+      - precipitous
+      - inaccessible place
+      - impregnable position
+      - steep place
+      - sharp eyes
+    components:
+      - char: 口
+      - char: 人
+      - char: 𠆢
+      - char: 阝
+    words:
+      - word: 危険
+        reading: きけん
+        gloss: danger; peril
+      - word: 保険
+        reading: ほけん
+        gloss: insurance; guarantee
+      - word: 冒険
+        reading: ぼうけん
+        gloss: adventure; venture
+  - literal: 頼
+    meanings:
+      - trust
+      - request
+    components:
+      - char: ｜
+      - char: 貝
+      - char: 目
+      - char: 口
+      - char: ハ
+      - char: 頁
+      - char: 木
+    words:
+      - word: 信頼
+        reading: しんらい
+        gloss: trust (in); confidence
+      - word: 依頼
+        reading: いらい
+        gloss: request; commission
+      - word: 頼り
+        reading: たより
+        gloss: reliance; dependence
+  - literal: 僚
+    meanings:
+      - colleague
+      - official
+      - companion
+    components:
+      - char: 亻
+      - char: 小
+      - char: 日
+      - char: 大
+    words:
+      - word: 閣僚
+        reading: かくりょう
+        gloss: cabinet ministers
+      - word: 官僚
+        reading: かんりょう
+        gloss: bureaucrat; government official
+      - word: 同僚
+        reading: どうりょう
+        gloss: coworker; co-worker
+  - literal: 覚
+    meanings:
+      - memorize
+      - learn
+      - remember
+      - awake
+      - sober up
+    components:
+      - char: 見
+      - char: ⺌
+      - char: 冖
+    words:
+      - word: 感覚
+        reading: かんかく
+        gloss: sense; sensation
+      - word: 覚悟
+        reading: かくご
+        gloss: readiness; (mental) preparedness
+      - word: 覚醒剤
+        reading: かくせいざい
+        gloss: stimulant (e.g. psychoactive drugs like methamphetamine, ritalin, etc.)
+  - literal: 吉
+    meanings:
+      - good luck
+      - joy
+      - congratulations
+    components:
+      - char: 口
+      - char: 士
+    words:
+      - word: 吉兆
+        reading: きっちょう
+        gloss: lucky omen; good omen
+      - word: 不吉
+        reading: ふきつ
+        gloss: ominous; sinister
+      - word: 吉報
+        reading: きっぽう
+        gloss: good news
+  - literal: 盛
+    meanings:
+      - boom
+      - prosper
+      - copulate
+    components:
+      - char: ノ
+      - char: 皿
+      - char: 戈
+    words:
+      - word: 盛り込む
+        reading: もりこむ
+        gloss: to incorporate; to include
+      - word: 盛ん
+        reading: さかん
+        gloss: prosperous; flourishing
+      - word: 盛り
+        reading: さかり
+        gloss: height (e.g. of summer); peak (e.g. of cherry blossom season)
+  - literal: 船
+    meanings:
+      - ship
+      - boat
+    components:
+      - char: 口
+      - char: 舟
+      - char: ハ
+    words:
+      - word: 船
+        reading: ふね
+        gloss: ship; boat
+      - word: 漁船
+        reading: ぎょせん
+        gloss: fishing boat
+      - word: 船長
+        reading: せんちょう
+        gloss: ship's captain; skipper
+  - literal: 倍
+    meanings:
+      - double
+      - twice
+      - times
+      - fold
+    components:
+      - char: 亻
+      - char: 口
+      - char: 立
+    words:
+      - word: 倍
+        reading: ばい
+        gloss: double; twice (as much)
+      - word: 倍率
+        reading: ばいりつ
+        gloss: magnification; leverage
+      - word: 倍増
+        reading: ばいぞう
+        gloss: doubling; double
+  - literal: 均
+    meanings:
+      - level
+      - average
+    components:
+      - char: 土
+      - char: 冫
+      - char: 勹
+      - char: 二
+    words:
+      - word: 平均
+        reading: へいきん
+        gloss: average; mean
+      - word: 不均衡
+        reading: ふきんこう
+        gloss: imbalance; lack of balance
+      - word: 均衡
+        reading: きんこう
+        gloss: balance; equilibrium
+  - literal: 億
+    meanings:
+      - hundred million
+      - 10**8
+    components:
+      - char: 音
+      - char: 亻
+      - char: 心
+      - char: 日
+      - char: 立
+    words:
+      - word: 一億
+        reading: いちおく
+        gloss: 100,000,000; one hundred million
+      - word: １００億
+        reading: ひゃくおく
+        gloss: 10,000,000,000; ten billion
+      - word: 十億
+        reading: じゅうおく
+        gloss: 1,000,000,000; billion
+  - literal: 途
+    meanings:
+      - route
+      - way
+      - road
+    components:
+      - char: 辶
+      - char: ハ
+      - char: 𠆢
+      - char: 亅
+      - char: 木
+      - char: 一
+    words:
+      - word: 途中
+        reading: とちゅう
+        gloss: on the way; en route
+      - word: 途上国
+        reading: とじょうこく
+        gloss: developing country
+      - word: 使途
+        reading: しと
+        gloss: purpose for which money is spent; the way money is spent
+  - literal: 圧
+    meanings:
+      - pressure
+      - push
+      - overwhelm
+      - oppress
+      - dominate
+    components:
+      - char: 土
+      - char: 厂
+    words:
+      - word: 圧力
+        reading: あつりょく
+        gloss: pressure; pressure (e.g. political)
+      - word: 圧倒的
+        reading: あっとうてき
+        gloss: overwhelming
+      - word: 弾圧
+        reading: だんあつ
+        gloss: oppression; suppression
+  - literal: 芸
+    meanings:
+      - technique
+      - art
+      - craft
+      - performance
+      - acting
+      - trick
+      - stunt
+    components:
+      - char: 二
+      - char: 厶
+      - char: 艹
+    words:
+      - word: 芸術
+        reading: げいじゅつ
+        gloss: art; the arts
+      - word: 芸能
+        reading: げいのう
+        gloss: public entertainment; performing arts
+      - word: 芸
+        reading: げい
+        gloss: art; craft
+  - literal: 許
+    meanings:
+      - permit
+      - approve
+    components:
+      - char: ノ
+      - char: 干
+      - char: 言
+      - char: 十
+      - char: 𠂉
+    words:
+      - word: 許可
+        reading: きょか
+        gloss: permission; approval
+      - word: 許す
+        reading: ゆるす
+        gloss: to permit; to allow
+      - word: 免許
+        reading: めんきょ
+        gloss: license; licence
+  - literal: 皇
+    meanings:
+      - emperor
+    components:
+      - char: 王
+      - char: 白
+    words:
+      - word: 天皇
+        reading: てんのう
+        gloss: Emperor of Japan
+      - word: 皇太子
+        reading: こうたいし
+        gloss: crown prince
+      - word: 皇后
+        reading: こうごう
+        gloss: empress (consort)

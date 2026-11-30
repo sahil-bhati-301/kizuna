@@ -17,6 +17,9 @@
     "review:build": "node --experimental-strip-types src/review/cli.ts",
     "review:apply": "node --experimental-strip-types src/review/apply-cli.ts",
     "kanjivg:run": "node --experimental-strip-types src/import/kanjivg-cli.ts",
+    "authoring:packets": "node --experimental-strip-types src/authoring/packets-cli.ts",
+    "authoring:check": "node --experimental-strip-types src/authoring/check-cli.ts",
+    "authoring:sheet": "node --experimental-strip-types src/authoring/sheet-cli.ts",
     "alignment:run": "node --experimental-strip-types src/import/alignment-cli.ts"
   },
   "dependencies": {
