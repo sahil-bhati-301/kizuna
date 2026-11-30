@@ -1,0 +1,282 @@
+{
+  "readings": [
+    {
+      "id": "人:on:じん",
+      "kanjiLiteral": "人",
+      "kind": "on",
+      "kana": "じん",
+      "okurigana": null,
+      "isJoyo": true,
+      "isCore": true,
+      "isPrimaryOfKind": true,
+      "usageWeight": 0.5,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "人:on:にん",
+      "kanjiLiteral": "人",
+      "kind": "on",
+      "kana": "にん",
+      "okurigana": null,
+      "isJoyo": true,
+      "isCore": true,
+      "isPrimaryOfKind": false,
+      "usageWeight": 0.25,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "人:kun:ひと",
+      "kanjiLiteral": "人",
+      "kind": "kun",
+      "kana": "ひと",
+      "okurigana": null,
+      "isJoyo": true,
+      "isCore": false,
+      "isPrimaryOfKind": false,
+      "usageWeight": 0.25,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "日:on:じつ",
+      "kanjiLiteral": "日",
+      "kind": "on",
+      "kana": "じつ",
+      "okurigana": null,
+      "isJoyo": true,
+      "isCore": true,
+      "isPrimaryOfKind": true,
+      "usageWeight": 0.3333333333333333,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "日:on:にち",
+      "kanjiLiteral": "日",
+      "kind": "on",
+      "kana": "にち",
+      "okurigana": null,
+      "isJoyo": true,
+      "isCore": true,
+      "isPrimaryOfKind": false,
+      "usageWeight": 0.3333333333333333,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "日:kun:か",
+      "kanjiLiteral": "日",
+      "kind": "kun",
+      "kana": "か",
+      "okurigana": null,
+      "isJoyo": true,
+      "isCore": false,
+      "isPrimaryOfKind": false,
+      "usageWeight": 0,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "日:kun:ひ",
+      "kanjiLiteral": "日",
+      "kind": "kun",
+      "kana": "ひ",
+      "okurigana": null,
+      "isJoyo": true,
+      "isCore": true,
+      "isPrimaryOfKind": true,
+      "usageWeight": 0.3333333333333333,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "生:on:しょう",
+      "kanjiLiteral": "生",
+      "kind": "on",
+      "kana": "しょう",
+      "okurigana": null,
+      "isJoyo": true,
+      "isCore": false,
+      "isPrimaryOfKind": false,
+      "usageWeight": 0.2,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "生:on:せい",
+      "kanjiLiteral": "生",
+      "kind": "on",
+      "kana": "せい",
+      "okurigana": null,
+      "isJoyo": true,
+      "isCore": true,
+      "isPrimaryOfKind": true,
+      "usageWeight": 0.6,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "生:kun:い.きる",
+      "kanjiLiteral": "生",
+      "kind": "kun",
+      "kana": "い",
+      "okurigana": "きる",
+      "isJoyo": true,
+      "isCore": false,
+      "isPrimaryOfKind": false,
+      "usageWeight": 0,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "生:kun:なま",
+      "kanjiLiteral": "生",
+      "kind": "kun",
+      "kana": "なま",
+      "okurigana": null,
+      "isJoyo": true,
+      "isCore": false,
+      "isPrimaryOfKind": false,
+      "usageWeight": 0.2,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "生:kun:は.える",
+      "kanjiLiteral": "生",
+      "kind": "kun",
+      "kana": "は",
+      "okurigana": "える",
+      "isJoyo": true,
+      "isCore": false,
+      "isPrimaryOfKind": false,
+      "usageWeight": 0,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "生:nanori:お",
+      "kanjiLiteral": "生",
+      "kind": "nanori",
+      "kana": "お",
+      "okurigana": null,
+      "isJoyo": true,
+      "isCore": false,
+      "isPrimaryOfKind": false,
+      "usageWeight": 0,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "行:on:あん",
+      "kanjiLiteral": "行",
+      "kind": "on",
+      "kana": "あん",
+      "okurigana": null,
+      "isJoyo": true,
+      "isCore": true,
+      "isPrimaryOfKind": false,
+      "usageWeight": 0.16666666666666666,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "行:on:ぎょう",
+      "kanjiLiteral": "行",
+      "kind": "on",
+      "kana": "ぎょう",
+      "okurigana": null,
+      "isJoyo": true,
+      "isCore": false,
+      "isPrimaryOfKind": false,
+      "usageWeight": 0.16666666666666666,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "行:on:こう",
+      "kanjiLiteral": "行",
+      "kind": "on",
+      "kana": "こう",
+      "okurigana": null,
+      "isJoyo": true,
+      "isCore": true,
+      "isPrimaryOfKind": true,
+      "usageWeight": 0.3333333333333333,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "行:kun:い.く",
+      "kanjiLiteral": "行",
+      "kind": "kun",
+      "kana": "い",
+      "okurigana": "く",
+      "isJoyo": true,
+      "isCore": true,
+      "isPrimaryOfKind": true,
+      "usageWeight": 0.16666666666666666,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "id": "行:kun:おこな.う",
+      "kanjiLiteral": "行",
+      "kind": "kun",
+      "kana": "おこな",
+      "okurigana": "う",
+      "isJoyo": true,
+      "isCore": true,
+      "isPrimaryOfKind": false,
+      "usageWeight": 0.16666666666666666,
+      "source": "kanjidic2",
+      "sourceVersion": "2026-331",
+      "license": "CC BY-SA 4.0"
+    }
+  ],
+  "report": {
+    "missingCore": [
+      {
+        "kanjiLiteral": "人",
+        "kind": "kun"
+      },
+      {
+        "kanjiLiteral": "生",
+        "kind": "kun"
+      }
+    ],
+    "tieBreaks": [
+      {
+        "kanjiLiteral": "日",
+        "kind": "on",
+        "chosen": "日:on:じつ",
+        "candidates": ["日:on:じつ", "日:on:にち"]
+      },
+      {
+        "kanjiLiteral": "行",
+        "kind": "kun",
+        "chosen": "行:kun:い.く",
+        "candidates": ["行:kun:い.く", "行:kun:おこな.う"]
+      }
+    ]
+  }
+}

@@ -22,3 +22,5 @@ Written by the budget guard. "Ended by" is one of `done`, `wrap-up`, `checkpoint
 | 2026-11-27 | 5 | 05bfeb49 | main | ? | ? | ? | ? | ? | unknown | — |
 | 2026-11-30 | 1 | 46fbd608 | claude/jolly-shannon-l1sste | ? | ? | 6% | ? | 2% | unknown | — |
 | 2026-11-30 | 1 | 46fbd608 | claude/jolly-shannon-l1sste | ? | ? | 6% | ? | 2% | unknown | — |
+| 2026-11-27 | 5 | 05bfeb49 | main | ? | ? | ? | ? | ? | unknown | — |
+| 2026-11-30 | 1 | 1e0ca81d | claude/gallant-maxwell-blu5wq | ? | ? | 8% | ? | 24% | green | — |
