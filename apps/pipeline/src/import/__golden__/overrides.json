@@ -1,0 +1,80 @@
+{
+  "tables": {
+    "kanji": [
+      {
+        "literal": "持",
+        "codepoint": 25345,
+        "strokes": 9,
+        "grade": 3,
+        "source": "kanjidic2",
+        "sourceVersion": "2026-331",
+        "license": "CC BY-SA 4.0"
+      },
+      {
+        "literal": "井",
+        "codepoint": 20117,
+        "strokes": 4,
+        "grade": null,
+        "source": "kanjidic2",
+        "sourceVersion": "2026-331",
+        "license": "CC BY-SA 4.0"
+      },
+      {
+        "literal": "木",
+        "codepoint": 26408,
+        "strokes": 4,
+        "radicalNumber": 75,
+        "isJoyo": true,
+        "meanings": [],
+        "source": "manual",
+        "sourceVersion": "n/a",
+        "license": "CC0"
+      }
+    ],
+    "kradfile": [
+      {
+        "literal": "井",
+        "codepoint": 20117,
+        "components": [
+          {
+            "component": "田",
+            "radical": null
+          }
+        ],
+        "source": "kanjidic2",
+        "sourceVersion": "2026-331",
+        "license": "CC BY-SA 4.0"
+      }
+    ]
+  },
+  "applied": [
+    {
+      "id": "strokes:U+6301",
+      "file": "a-hand.yaml",
+      "author": "owner",
+      "table": "kanji",
+      "changed": true
+    },
+    {
+      "id": "add:U+6728",
+      "file": "a-hand.yaml",
+      "author": "owner",
+      "table": "kanji",
+      "changed": true
+    },
+    {
+      "id": "krad:U+4E95:remove",
+      "file": "b-review.yaml",
+      "author": "reviewer",
+      "table": "kradfile",
+      "changed": true
+    },
+    {
+      "id": "remove:U+98DF",
+      "file": "b-review.yaml",
+      "author": "reviewer",
+      "table": "kanji",
+      "changed": true
+    }
+  ]
+}
