@@ -1,10 +1,11 @@
 # STATUS
 
-Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: session 21 (/wp W03-6)
-Light: 🟢 green at session 21 end (week 13%, 5h 3%). Run /budget with /usage figures at the start and end of every session.
+Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: session 22 (/wp W03-1)
+Light: 🟡 amber at session 22 end (week 17% vs line 15% on day 1, 5h 31%): WRAP-UP. Apply amber rules until the weekly figure is back under the line. Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
 - W03-6 PR #29 open: owner review and merge.
+- W03-1 PR #30 open: owner review and merge.
 - Next: schedule /draft-keywords 002–018 (≈1% weekly and ≈3% of a 5h window each), then the next W03 WP.
 - W03 plan: 7 WPs, 5.5 M-eq (limit 7.2), ≈17.5%. The §7 W03-5 is split into W03-5 (build, DB load, determinism) and W03-7 (publish).
 - W03 Tier A WPs (W03-1, W03-4): one per session, each in its own 5h window.
@@ -13,6 +14,7 @@ Light: 🟢 green at session 21 end (week 13%, 5h 3%). Run /budget with /usage f
 - Owner: send /usage figures at the end of every session (none for W02-4, W02-5, W02-6).
 
 ## Active WPs
+- W03-1 relations v1: done, PR #30 open. 18,710 edges on the full Jōyō set in 0.21 s; owner answered Q5–Q8.
 - W03-3 overrides and provenance: PR #27 merged. Not wired into the build yet (W03-5).
 - W03-2 feature tags: PR #28 merged. Full-file count per tag family deferred to W03-5 (AC4 deviation).
 - W03-6 keyword drafting: done, PR #29 open. Packets 001–018 generated; packet 001 drafted (120 entries, 0 flags), cost +1% weekly, +3% 5h.
@@ -44,6 +46,7 @@ Light: 🟢 green at session 21 end (week 13%, 5h 3%). Run /budget with /usage f
 - (none open; all 12 W03 OPEN-Qs answered at approval)
 
 ## Last decisions
+- W03-1 (session 22): componentless kanji count as one component, themselves (Q5); curated `visual_similar` weight 1.0 (Q6); curated pairs outside the teach set are skipped and counted (Q7); top-k caps are mutual, and the summary reports isolated kanji per kind (Q8); 静 is in the 青 series.
 - W03-6 (session 21): authoring code in `apps/pipeline/src/authoring/`; `W_COPIED_MEANING` flag added; `authoring:sheet` writes one 120-row batch per run; packet component keywords come from the draft file, so later packets gain them only when regenerated after drafting.
 - W03-2 (session 20): `position:` emits `none` and skips `unknown`; only core on/kun readings are tagged; `okurigana:yes` if any word_kanji row has okurigana; `field:`, `visual_cluster:`, `jlpt:` go to backlog.
 - W03-3 Q2 (session 19): strict stale. A `remove` of a missing row and an `add` onto a different existing row fail the build. Idempotence = determinism on the same upstream.

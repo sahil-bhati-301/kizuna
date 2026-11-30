@@ -1,0 +1,746 @@
+{
+  "kanji": [
+    {
+      "literal": "持",
+      "strokes": 9,
+      "isJoyo": true
+    },
+    {
+      "literal": "待",
+      "strokes": 9,
+      "isJoyo": true
+    },
+    {
+      "literal": "特",
+      "strokes": 10,
+      "isJoyo": true
+    },
+    {
+      "literal": "寺",
+      "strokes": 6,
+      "isJoyo": true
+    },
+    {
+      "literal": "青",
+      "strokes": 8,
+      "isJoyo": true
+    },
+    {
+      "literal": "清",
+      "strokes": 11,
+      "isJoyo": true
+    },
+    {
+      "literal": "晴",
+      "strokes": 12,
+      "isJoyo": true
+    },
+    {
+      "literal": "精",
+      "strokes": 14,
+      "isJoyo": true
+    },
+    {
+      "literal": "請",
+      "strokes": 15,
+      "isJoyo": true
+    },
+    {
+      "literal": "静",
+      "strokes": 14,
+      "isJoyo": true
+    },
+    {
+      "literal": "未",
+      "strokes": 5,
+      "isJoyo": true
+    },
+    {
+      "literal": "末",
+      "strokes": 5,
+      "isJoyo": true
+    },
+    {
+      "literal": "土",
+      "strokes": 3,
+      "isJoyo": true
+    },
+    {
+      "literal": "士",
+      "strokes": 3,
+      "isJoyo": true
+    },
+    {
+      "literal": "己",
+      "strokes": 3,
+      "isJoyo": true
+    }
+  ],
+  "teachSet": [
+    "持",
+    "待",
+    "特",
+    "寺",
+    "青",
+    "清",
+    "晴",
+    "精",
+    "請",
+    "静",
+    "未",
+    "末",
+    "土",
+    "士",
+    "己"
+  ],
+  "components": [
+    {
+      "slug": "扌",
+      "kanjiLiteral": null
+    },
+    {
+      "slug": "寺",
+      "kanjiLiteral": "寺"
+    },
+    {
+      "slug": "土",
+      "kanjiLiteral": "土"
+    },
+    {
+      "slug": "寸",
+      "kanjiLiteral": null
+    },
+    {
+      "slug": "彳",
+      "kanjiLiteral": null
+    },
+    {
+      "slug": "亻",
+      "kanjiLiteral": null
+    },
+    {
+      "slug": "牛",
+      "kanjiLiteral": null
+    },
+    {
+      "slug": "龶",
+      "kanjiLiteral": null
+    },
+    {
+      "slug": "月",
+      "kanjiLiteral": null
+    },
+    {
+      "slug": "氵",
+      "kanjiLiteral": null
+    },
+    {
+      "slug": "青",
+      "kanjiLiteral": "青"
+    },
+    {
+      "slug": "日",
+      "kanjiLiteral": null
+    },
+    {
+      "slug": "米",
+      "kanjiLiteral": null
+    },
+    {
+      "slug": "言",
+      "kanjiLiteral": null
+    },
+    {
+      "slug": "口",
+      "kanjiLiteral": null
+    },
+    {
+      "slug": "争",
+      "kanjiLiteral": null
+    },
+    {
+      "slug": "木",
+      "kanjiLiteral": null
+    },
+    {
+      "slug": "丿",
+      "kanjiLiteral": null
+    }
+  ],
+  "kanjiComponents": [
+    {
+      "kanjiLiteral": "持",
+      "componentSlug": "扌",
+      "position": "hen",
+      "role": "semantic",
+      "depth": 1,
+      "ord": 1
+    },
+    {
+      "kanjiLiteral": "持",
+      "componentSlug": "寺",
+      "position": "tsukuri",
+      "role": "phonetic",
+      "depth": 1,
+      "ord": 2
+    },
+    {
+      "kanjiLiteral": "持",
+      "componentSlug": "土",
+      "position": "none",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 3
+    },
+    {
+      "kanjiLiteral": "持",
+      "componentSlug": "寸",
+      "position": "none",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 4
+    },
+    {
+      "kanjiLiteral": "待",
+      "componentSlug": "彳",
+      "position": "hen",
+      "role": "semantic",
+      "depth": 1,
+      "ord": 1
+    },
+    {
+      "kanjiLiteral": "待",
+      "componentSlug": "亻",
+      "position": "none",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 2
+    },
+    {
+      "kanjiLiteral": "待",
+      "componentSlug": "寺",
+      "position": "tsukuri",
+      "role": "phonetic",
+      "depth": 1,
+      "ord": 3
+    },
+    {
+      "kanjiLiteral": "待",
+      "componentSlug": "土",
+      "position": "kanmuri",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 4
+    },
+    {
+      "kanjiLiteral": "待",
+      "componentSlug": "寸",
+      "position": "ashi",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 5
+    },
+    {
+      "kanjiLiteral": "特",
+      "componentSlug": "牛",
+      "position": "hen",
+      "role": "semantic",
+      "depth": 1,
+      "ord": 1
+    },
+    {
+      "kanjiLiteral": "特",
+      "componentSlug": "寺",
+      "position": "tsukuri",
+      "role": "phonetic",
+      "depth": 1,
+      "ord": 2
+    },
+    {
+      "kanjiLiteral": "特",
+      "componentSlug": "土",
+      "position": "kanmuri",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 3
+    },
+    {
+      "kanjiLiteral": "特",
+      "componentSlug": "寸",
+      "position": "ashi",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 4
+    },
+    {
+      "kanjiLiteral": "寺",
+      "componentSlug": "土",
+      "position": "kanmuri",
+      "role": "unknown",
+      "depth": 1,
+      "ord": 1
+    },
+    {
+      "kanjiLiteral": "寺",
+      "componentSlug": "寸",
+      "position": "ashi",
+      "role": "unknown",
+      "depth": 1,
+      "ord": 2
+    },
+    {
+      "kanjiLiteral": "青",
+      "componentSlug": "龶",
+      "position": "kanmuri",
+      "role": "unknown",
+      "depth": 1,
+      "ord": 1
+    },
+    {
+      "kanjiLiteral": "青",
+      "componentSlug": "月",
+      "position": "ashi",
+      "role": "unknown",
+      "depth": 1,
+      "ord": 2
+    },
+    {
+      "kanjiLiteral": "清",
+      "componentSlug": "氵",
+      "position": "hen",
+      "role": "semantic",
+      "depth": 1,
+      "ord": 1
+    },
+    {
+      "kanjiLiteral": "清",
+      "componentSlug": "青",
+      "position": "tsukuri",
+      "role": "phonetic",
+      "depth": 1,
+      "ord": 2
+    },
+    {
+      "kanjiLiteral": "清",
+      "componentSlug": "龶",
+      "position": "kanmuri",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 3
+    },
+    {
+      "kanjiLiteral": "清",
+      "componentSlug": "月",
+      "position": "ashi",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 4
+    },
+    {
+      "kanjiLiteral": "晴",
+      "componentSlug": "日",
+      "position": "hen",
+      "role": "semantic",
+      "depth": 1,
+      "ord": 1
+    },
+    {
+      "kanjiLiteral": "晴",
+      "componentSlug": "青",
+      "position": "tsukuri",
+      "role": "phonetic",
+      "depth": 1,
+      "ord": 2
+    },
+    {
+      "kanjiLiteral": "晴",
+      "componentSlug": "龶",
+      "position": "none",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 3
+    },
+    {
+      "kanjiLiteral": "晴",
+      "componentSlug": "月",
+      "position": "none",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 4
+    },
+    {
+      "kanjiLiteral": "精",
+      "componentSlug": "米",
+      "position": "hen",
+      "role": "semantic",
+      "depth": 1,
+      "ord": 1
+    },
+    {
+      "kanjiLiteral": "精",
+      "componentSlug": "青",
+      "position": "tsukuri",
+      "role": "phonetic",
+      "depth": 1,
+      "ord": 2
+    },
+    {
+      "kanjiLiteral": "精",
+      "componentSlug": "龶",
+      "position": "kanmuri",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 3
+    },
+    {
+      "kanjiLiteral": "精",
+      "componentSlug": "月",
+      "position": "ashi",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 4
+    },
+    {
+      "kanjiLiteral": "請",
+      "componentSlug": "言",
+      "position": "hen",
+      "role": "semantic",
+      "depth": 1,
+      "ord": 1
+    },
+    {
+      "kanjiLiteral": "請",
+      "componentSlug": "口",
+      "position": "none",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 2
+    },
+    {
+      "kanjiLiteral": "請",
+      "componentSlug": "青",
+      "position": "tsukuri",
+      "role": "phonetic",
+      "depth": 1,
+      "ord": 3
+    },
+    {
+      "kanjiLiteral": "請",
+      "componentSlug": "龶",
+      "position": "kanmuri",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 4
+    },
+    {
+      "kanjiLiteral": "請",
+      "componentSlug": "月",
+      "position": "ashi",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 5
+    },
+    {
+      "kanjiLiteral": "静",
+      "componentSlug": "青",
+      "position": "hen",
+      "role": "phonetic",
+      "depth": 1,
+      "ord": 1
+    },
+    {
+      "kanjiLiteral": "静",
+      "componentSlug": "龶",
+      "position": "kanmuri",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 2
+    },
+    {
+      "kanjiLiteral": "静",
+      "componentSlug": "月",
+      "position": "ashi",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 3
+    },
+    {
+      "kanjiLiteral": "静",
+      "componentSlug": "争",
+      "position": "tsukuri",
+      "role": "unknown",
+      "depth": 1,
+      "ord": 4
+    },
+    {
+      "kanjiLiteral": "未",
+      "componentSlug": "木",
+      "position": "none",
+      "role": "unknown",
+      "depth": 1,
+      "ord": 1
+    },
+    {
+      "kanjiLiteral": "未",
+      "componentSlug": "丿",
+      "position": "none",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 2
+    },
+    {
+      "kanjiLiteral": "末",
+      "componentSlug": "木",
+      "position": "none",
+      "role": "unknown",
+      "depth": 1,
+      "ord": 1
+    },
+    {
+      "kanjiLiteral": "末",
+      "componentSlug": "丿",
+      "position": "none",
+      "role": "unknown",
+      "depth": 2,
+      "ord": 2
+    }
+  ],
+  "readings": [
+    {
+      "kanjiLiteral": "持",
+      "kind": "on",
+      "kana": "じ",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "持",
+      "kind": "kun",
+      "kana": "も",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "待",
+      "kind": "on",
+      "kana": "たい",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "待",
+      "kind": "kun",
+      "kana": "ま",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "特",
+      "kind": "on",
+      "kana": "とく",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "寺",
+      "kind": "on",
+      "kana": "じ",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "寺",
+      "kind": "kun",
+      "kana": "てら",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "青",
+      "kind": "on",
+      "kana": "せい",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "青",
+      "kind": "on",
+      "kana": "しょう",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "青",
+      "kind": "kun",
+      "kana": "あお",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "清",
+      "kind": "on",
+      "kana": "せい",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "清",
+      "kind": "on",
+      "kana": "しょう",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "清",
+      "kind": "kun",
+      "kana": "きよ",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "晴",
+      "kind": "on",
+      "kana": "せい",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "晴",
+      "kind": "kun",
+      "kana": "は",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "精",
+      "kind": "on",
+      "kana": "せい",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "精",
+      "kind": "on",
+      "kana": "しょう",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "請",
+      "kind": "on",
+      "kana": "せい",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "請",
+      "kind": "on",
+      "kana": "しん",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "請",
+      "kind": "kun",
+      "kana": "こ",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "静",
+      "kind": "on",
+      "kana": "せい",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "静",
+      "kind": "on",
+      "kana": "じょう",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "静",
+      "kind": "kun",
+      "kana": "しず",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "未",
+      "kind": "on",
+      "kana": "み",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "末",
+      "kind": "on",
+      "kana": "まつ",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "末",
+      "kind": "on",
+      "kana": "ばつ",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "末",
+      "kind": "kun",
+      "kana": "すえ",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "土",
+      "kind": "on",
+      "kana": "ど",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "土",
+      "kind": "on",
+      "kana": "と",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "土",
+      "kind": "kun",
+      "kana": "つち",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "士",
+      "kind": "on",
+      "kana": "し",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "己",
+      "kind": "on",
+      "kana": "こ",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "己",
+      "kind": "on",
+      "kana": "き",
+      "isJoyo": true
+    },
+    {
+      "kanjiLiteral": "己",
+      "kind": "kun",
+      "kana": "おのれ",
+      "isJoyo": true
+    }
+  ],
+  "curatedVisual": [
+    {
+      "a": "未",
+      "b": "末",
+      "reason": "classic visual confusable",
+      "author": "fixture"
+    },
+    {
+      "a": "土",
+      "b": "士",
+      "reason": "classic visual confusable",
+      "author": "fixture"
+    },
+    {
+      "a": "己",
+      "b": "已",
+      "reason": "classic visual confusable",
+      "author": "fixture"
+    },
+    {
+      "a": "已",
+      "b": "巳",
+      "reason": "classic visual confusable",
+      "author": "fixture"
+    },
+    {
+      "a": "己",
+      "b": "巳",
+      "reason": "classic visual confusable",
+      "author": "fixture"
+    }
+  ]
+}
