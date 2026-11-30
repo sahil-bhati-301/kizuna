@@ -18,7 +18,8 @@ export const CURATED_WEIGHT = 1;
 /** Q5: a kanji with no depth-1 components counts as one component, itself, at this position. */
 export const WHOLE_POSITION = 'whole';
 
-export type RelationKind = 'shares_component' | 'visual_similar' | 'phonetic_series';
+export const RELATION_KINDS = ['shares_component', 'visual_similar', 'phonetic_series'] as const;
+export type RelationKind = (typeof RELATION_KINDS)[number];
 
 export interface RelKanji {
   readonly literal: string;
@@ -87,6 +88,8 @@ export interface RelationReport {
   readonly phoneticHeads: number;
   /** `phonetic_series` edges flagged `exception: true` (Q3 a). */
   readonly phoneticExceptions: number;
+  /** Teach-set kanji with no edge of each kind (Q8: mutual top-k can leave a kanji isolated). */
+  readonly isolated: Readonly<Record<RelationKind, number>>;
 }
 
 export interface RelationResult {

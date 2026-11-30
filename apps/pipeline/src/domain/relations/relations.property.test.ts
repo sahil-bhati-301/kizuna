@@ -159,16 +159,23 @@ describe('relations properties (W03-1)', () => {
   });
 
   it('output does not depend on input order', () => {
+    // A random permutation of every input list (fast-check shuffles, not just reversal).
+    const perm = <T>(xs: readonly T[]) =>
+      fc.shuffledSubarray([...xs], { minLength: xs.length, maxLength: xs.length });
+    const pairArb = inputArb.chain((input) =>
+      fc
+        .record({
+          kanji: perm(input.kanji),
+          teachSet: perm(input.teachSet),
+          kanjiComponents: perm(input.kanjiComponents),
+          readings: perm(input.readings),
+          components: perm(input.components),
+          curatedVisual: perm(input.curatedVisual),
+        })
+        .map((shuffled): [RelationInput, RelationInput] => [input, { ...input, ...shuffled }]),
+    );
     fc.assert(
-      fc.property(inputArb, (input) => {
-        const shuffled = {
-          ...input,
-          kanji: [...input.kanji].reverse(),
-          kanjiComponents: [...input.kanjiComponents].reverse(),
-          readings: [...input.readings].reverse(),
-          components: [...input.components].reverse(),
-          curatedVisual: [...input.curatedVisual].reverse(),
-        };
+      fc.property(pairArb, ([input, shuffled]) => {
         expect(JSON.stringify(computeRelations(shuffled))).toBe(
           JSON.stringify(computeRelations(input)),
         );

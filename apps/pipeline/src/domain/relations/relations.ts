@@ -7,7 +7,8 @@
 import { compareCodePoints } from '../enrich/index.ts';
 import { phoneticSeries } from './phonetic.ts';
 import { sharesComponent } from './shares-component.ts';
-import type { RelationInput, RelationResult, RelationRow } from './types.ts';
+import { RELATION_KINDS } from './types.ts';
+import type { RelationInput, RelationKind, RelationResult, RelationRow } from './types.ts';
 import { visualSimilar } from './visual.ts';
 
 function compareRows(a: RelationRow, b: RelationRow): number {
@@ -38,6 +39,11 @@ export function buildRelations(input: RelationInput): RelationResult {
     input.readings,
   );
   const rows = [...shares, ...visual.rows, ...phonetic.rows].sort(compareRows);
+  const linked = new Map<RelationKind, Set<string>>(RELATION_KINDS.map((k) => [k, new Set()]));
+  for (const r of rows) linked.get(r.kind)!.add(r.fromId).add(r.toId);
+  const isolated = Object.fromEntries(
+    RELATION_KINDS.map((k) => [k, teach.filter((t) => !linked.get(k)!.has(t)).length]),
+  ) as Record<RelationKind, number>;
   return {
     rows,
     report: {
@@ -45,6 +51,7 @@ export function buildRelations(input: RelationInput): RelationResult {
       curatedSkippedSelf: visual.curatedSkippedSelf,
       phoneticHeads: phonetic.heads,
       phoneticExceptions: phonetic.exceptions,
+      isolated,
     },
   };
 }

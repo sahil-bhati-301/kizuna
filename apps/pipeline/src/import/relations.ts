@@ -3,13 +3,8 @@
  * byte-stable serialisation. Reading files is the caller's job; DB load and CLI wiring are W03-5.
  */
 import { parse } from 'yaml';
-import { buildRelations } from '../domain/relations/index.ts';
-import type {
-  CuratedPair,
-  RelationInput,
-  RelationKind,
-  RelationResult,
-} from '../domain/relations/index.ts';
+import { RELATION_KINDS, buildRelations } from '../domain/relations/index.ts';
+import type { CuratedPair, RelationInput, RelationResult } from '../domain/relations/index.ts';
 import { stringify } from './json.ts';
 
 export type RelationsImportResult = RelationResult;
@@ -44,19 +39,18 @@ export function parseVisualCurated(text: string): CuratedPair[] {
   });
 }
 
-const KINDS: readonly RelationKind[] = ['shares_component', 'visual_similar', 'phonetic_series'];
 const BUCKETS = [0.25, 0.5, 0.75] as const;
 
 const fmt = (x: number) => (Math.round(x * 1000) / 1000).toString();
 
 /**
- * Run summary (AC 5): edges per kind with the weight distribution (min, median, max and counts in
- * [0, 0.25), [0.25, 0.5), [0.5, 0.75), [0.75, 1]), the total, phonetic exceptions and skipped
- * curated pairs (Q7).
+ * Run summary (AC 5, Q8): edges per kind with the isolated teach-set kanji (no edge of that kind)
+ * and the weight distribution (min, median, max and counts in [0, 0.25), [0.25, 0.5), [0.5, 0.75),
+ * [0.75, 1]), then the total, phonetic exceptions and skipped curated pairs (Q7).
  */
 export function relationSummaryLines(result: RelationsImportResult): readonly string[] {
   const lines: string[] = [];
-  for (const kind of KINDS) {
+  for (const kind of RELATION_KINDS) {
     const rows = result.rows.filter((r) => r.kind === kind);
     const w = rows.map((r) => r.weight).sort((a, b) => a - b);
     const buckets = [0, 0, 0, 0];
@@ -64,8 +58,8 @@ export function relationSummaryLines(result: RelationsImportResult): readonly st
     const curated = rows.filter((r) => r.origin === 'curated').length;
     const dist =
       w.length === 0
-        ? 'no weights'
-        : `weight min ${fmt(w[0]!)} median ${fmt(w[Math.floor((w.length - 1) / 2)]!)} max ${fmt(w[w.length - 1]!)}; buckets <0.25: ${buckets[0]}, <0.5: ${buckets[1]}, <0.75: ${buckets[2]}, ≤1: ${buckets[3]}`;
+        ? `isolated kanji ${result.report.isolated[kind]}; no weights`
+        : `isolated kanji ${result.report.isolated[kind]}; weight min ${fmt(w[0]!)} median ${fmt(w[Math.floor((w.length - 1) / 2)]!)} max ${fmt(w[w.length - 1]!)}; buckets <0.25: ${buckets[0]}, <0.5: ${buckets[1]}, <0.75: ${buckets[2]}, ≤1: ${buckets[3]}`;
     lines.push(
       `relations ${kind}: ${rows.length} edges${kind === 'visual_similar' ? ` (curated ${curated})` : ''}; ${dist}`,
     );

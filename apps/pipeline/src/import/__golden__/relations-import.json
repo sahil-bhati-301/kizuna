@@ -785,6 +785,11 @@
     "curatedSkippedOutsideTeachSet": 3,
     "curatedSkippedSelf": 0,
     "phoneticHeads": 2,
-    "phoneticExceptions": 2
+    "phoneticExceptions": 2,
+    "isolated": {
+      "shares_component": 3,
+      "visual_similar": 4,
+      "phonetic_series": 5
+    }
   }
 }
