@@ -1,11 +1,11 @@
 # STATUS
 
-Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: session 19 (/wp W03-3)
-Light: 🟢 green at session 18 start (week 8%, 5h 24%). Run /budget with /usage figures at the start and end of every session.
+Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: session 20 (/wp W03-2)
+Light: 🟢 green at session 20 start (week 11%, 5h 45%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W03-3 PR #27 open: owner review and merge.
-- Day 1 next: /wp W03-2, then /wp W03-6, one per session.
+- W03-2 PR #28 open: owner review and merge.
+- Next: /wp W03-6.
 - W03 plan: 7 WPs, 5.5 M-eq (limit 7.2), ≈17.5%. The §7 W03-5 is split into W03-5 (build, DB load, determinism) and W03-7 (publish).
 - W03 Tier A WPs (W03-1, W03-4): one per session, each in its own 5h window.
 - W03-5 gives W02-6 enrichment its full-file run.
@@ -13,7 +13,8 @@ Light: 🟢 green at session 18 start (week 8%, 5h 24%). Run /budget with /usage
 - Owner: send /usage figures at the end of every session (none for W02-4, W02-5, W02-6).
 
 ## Active WPs
-- W03-3 overrides and provenance: done, PR #27 open. Not wired into the build yet (W03-5).
+- W03-3 overrides and provenance: PR #27 merged. Not wired into the build yet (W03-5).
+- W03-2 feature tags: done, PR #28 open. Full-file count per tag family deferred to W03-5 (AC4 deviation).
 
 ## Merged in W02 (all 6 WPs)
 - W02-2 JMdict common subset → word (PR #19): 30,188 words
@@ -42,6 +43,7 @@ Light: 🟢 green at session 18 start (week 8%, 5h 24%). Run /budget with /usage
 - (none open; all 12 W03 OPEN-Qs answered at approval)
 
 ## Last decisions
+- W03-2 (session 20): `position:` emits `none` and skips `unknown`; only core on/kun readings are tagged; `okurigana:yes` if any word_kanji row has okurigana; `field:`, `visual_cluster:`, `jlpt:` go to backlog.
 - W03-3 Q2 (session 19): strict stale. A `remove` of a missing row and an `add` onto a different existing row fail the build. Idempotence = determinism on the same upstream.
 - Keywords (after W03 approval): no Anthropic API key (O-8 dropped). Keywords are drafted in Claude Code sessions, one `/draft-keywords` session per 120-kanji packet, using plan budget instead of the Batch API (deviation from development-plan §2.5). W03-6 builds the tooling and drafts packet 001.
 - W03 plan approved: all 12 OPEN-Q recommendations taken (keyword placeholders from KANJIDIC2 pass in 0.1; CI blocks on dangling references and rule regressions; one release in the DB; per-kanji chunks).

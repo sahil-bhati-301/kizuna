@@ -1,0 +1,624 @@
+{
+  "rows": [
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "component:土",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "component:寸",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "component:寺",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "component:彳",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "grade:3",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "phonetic:寺",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "position:ashi",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "position:hen",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "position:kanmuri",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "position:tsukuri",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "radical:彳",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "reading:待:kun:ま.つ",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "reading:待:on:たい",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "reading_kind:kun",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "reading_kind:on",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "待",
+      "tag": "strokes:6-10",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "component:土",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "component:寸",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "component:寺",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "component:扌",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "grade:3",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "phonetic:寺",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "position:ashi",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "position:hen",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "position:kanmuri",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "position:tsukuri",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "radical:手",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "reading:持:kun:も.つ",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "reading:持:on:じ",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "reading_kind:kun",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "reading_kind:on",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "持",
+      "tag": "strokes:6-10",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "日",
+      "tag": "component:日",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "日",
+      "tag": "grade:1",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "日",
+      "tag": "position:none",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "日",
+      "tag": "radical:日",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "日",
+      "tag": "reading:日:kun:ひ",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "日",
+      "tag": "reading:日:on:じつ",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "日",
+      "tag": "reading:日:on:にち",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "日",
+      "tag": "reading_kind:kun",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "日",
+      "tag": "reading_kind:on",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "日",
+      "tag": "strokes:1-5",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "特",
+      "tag": "component:土",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "特",
+      "tag": "component:寸",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "特",
+      "tag": "component:寺",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "特",
+      "tag": "component:牛",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "特",
+      "tag": "grade:4",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "特",
+      "tag": "phonetic:寺",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "特",
+      "tag": "position:ashi",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "特",
+      "tag": "position:hen",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "特",
+      "tag": "position:kanmuri",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "特",
+      "tag": "position:tsukuri",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "特",
+      "tag": "radical:牛",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "特",
+      "tag": "reading:特:on:とく",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "特",
+      "tag": "reading_kind:on",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "特",
+      "tag": "strokes:6-10",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "生",
+      "tag": "component:土",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "生",
+      "tag": "component:生",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "生",
+      "tag": "grade:1",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "生",
+      "tag": "position:none",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "生",
+      "tag": "radical:生",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "生",
+      "tag": "reading:生:kun:い.きる",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "生",
+      "tag": "reading:生:on:しょう",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "生",
+      "tag": "reading:生:on:せい",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "生",
+      "tag": "reading_kind:kun",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "生",
+      "tag": "reading_kind:on",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "生",
+      "tag": "strokes:1-5",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "word",
+      "itemId": "1380100",
+      "tag": "okurigana:no",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "word",
+      "itemId": "1380100",
+      "tag": "phenomenon:irregular",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "word",
+      "itemId": "1380100",
+      "tag": "phenomenon:regular",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "word",
+      "itemId": "1464530",
+      "tag": "okurigana:no",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "word",
+      "itemId": "1464530",
+      "tag": "phenomenon:irregular",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "word",
+      "itemId": "1464530",
+      "tag": "phenomenon:regular",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "word",
+      "itemId": "1464550",
+      "tag": "okurigana:yes",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "word",
+      "itemId": "1464550",
+      "tag": "phenomenon:regular",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "itemType": "word",
+      "itemId": "1464550",
+      "tag": "phenomenon:rendaku",
+      "source": "kizuna-pipeline",
+      "sourceVersion": "tags@1",
+      "license": "CC BY-SA 4.0"
+    }
+  ],
+  "families": {
+    "component": 15,
+    "grade": 5,
+    "okurigana": 3,
+    "phenomenon": 6,
+    "phonetic": 3,
+    "position": 14,
+    "radical": 5,
+    "reading": 11,
+    "reading_kind": 9,
+    "strokes": 5
+  }
+}
