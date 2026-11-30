@@ -374,8 +374,20 @@ describe('AC 3: rendaku and sokuon link the underlying reading', () => {
       'rendaku',
     ]);
     expect(one('北極', 'ぽっきょく', '北極|ぽっきょく|0:ぽっ;1:きょく')).toEqual([
-      [0, '北', '北:on:ほく', 'ぽっ', 'rendaku'],
+      [0, '北', null, 'ぽっ', 'irregular'],
       [1, '極', '極:on:きょく', 'きょく', 'regular'],
+    ]);
+  });
+
+  it('rendaku needs a preceding element: a word-initial voiced segment is irregular (synthetic)', () => {
+    const result = align([W(8, '紙', 'がみ')], ['紙|がみ|0:がみ']);
+    expect(rowsOf(result, 8)).toEqual([[0, '紙', null, 'がみ', 'irregular']]);
+    expect(result.report.irregular).toEqual([
+      { wordEntSeq: 8, headword: '紙', kana: 'がみ', reason: 'no-matching-reading' },
+    ]);
+    expect(one('発', 'ぱつ', '発|ぱつ|0:ぱつ')).toEqual([[0, '発', null, 'ぱつ', 'irregular']]);
+    expect(one('学', 'がっ', '学|がっ|0:がっ')).toEqual([
+      [0, '学', '学:on:がく', 'がっ', 'sokuon'],
     ]);
   });
 });

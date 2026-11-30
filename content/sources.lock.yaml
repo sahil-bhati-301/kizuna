@@ -93,5 +93,6 @@ uploaded:
     file: JmdictFurigana.txt.gz
     sha256: '537c91ae19ca78b7ae53c030fc571f0be4f1d17b3ca9f232929e4b9dcd86763e'
     upstream_sha256: '7a9f4e1416b3b6f458f6c43a17e312ac466afb55d008f9861508eddb1d850e2e'
-    jmdict_version: JMdict used by release 2026-11-25 (file date not stated in the upload)
+    # D6: the upload does not state which JMdict file it was built from.
+    jmdict_version: unknown
     license: CC BY-SA 4.0 (derived from JMdict, EDRDG licence)

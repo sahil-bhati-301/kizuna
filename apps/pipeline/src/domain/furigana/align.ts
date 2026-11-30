@@ -146,12 +146,15 @@ interface Variant {
   readonly phenomenon: Phenomenon;
 }
 
-/** The surface forms a reading stem can take, with their phenomenon. */
-function variants(stem: string): Variant[] {
+/**
+ * The surface forms a reading stem can take, with their phenomenon. Rendaku needs a preceding
+ * element, so a word-initial segment (`initial`) gets no voiced variants; sokuon still applies.
+ */
+function variants(stem: string, initial: boolean): Variant[] {
   const out: Variant[] = [{ kana: stem, level: 0, phenomenon: 'regular' }];
   const chars = Array.from(stem);
   const first = chars[0];
-  const voiced = first === undefined ? [] : (VOICED[first] ?? []);
+  const voiced = initial || first === undefined ? [] : (VOICED[first] ?? []);
   const rest = chars.slice(1).join('');
   for (const v of voiced) out.push({ kana: v + rest, level: 1, phenomenon: 'rendaku' });
   if (chars.length >= 2 && SOKUON_FINAL.has(chars.at(-1) as string)) {
@@ -204,15 +207,23 @@ type Match =
   | { readonly kind: 'match'; readonly best: Candidate; readonly tieBreak: boolean }
   | { readonly kind: 'none'; readonly reason: 'no-matching-reading' | 'okurigana-mismatch' };
 
-/** Matches one kanji's segment kana against its readings (AC 2, AC 3, D2, Q5). */
-function matchSegment(kana: string, following: string, readings: readonly AlignReading[]): Match {
+/**
+ * Matches one kanji's segment kana against its readings (AC 2, AC 3, D2, Q5). `initial`: the
+ * segment starts the headword, so rendaku does not apply.
+ */
+function matchSegment(
+  kana: string,
+  following: string,
+  initial: boolean,
+  readings: readonly AlignReading[],
+): Match {
   const candidates: Candidate[] = [];
   let stemOnly = false;
   for (const reading of readings) {
     const oku = reading.okurigana === null ? null : toHiragana(reading.okurigana);
     const hasOku = oku !== null && oku !== '';
     const okOk = !hasOku || following.startsWith(okuriganaStem(oku));
-    for (const v of variants(toHiragana(reading.kana))) {
+    for (const v of variants(toHiragana(reading.kana), initial)) {
       if (v.kana !== kana) continue;
       if (!okOk) {
         stemOnly = true;
@@ -354,7 +365,7 @@ export function alignWords(input: AlignInput): AlignResult {
         continue;
       }
       const following = toHiragana(chars.slice(seg.end + 1).join(''));
-      const m = matchSegment(kana, following, byKanji.get(literal) ?? []);
+      const m = matchSegment(kana, following, seg.start === 0, byKanji.get(literal) ?? []);
       if (m.kind === 'match') {
         if (m.tieBreak) tieBreaks++;
         row(position, literal, m.best.reading.id, kana, m.best.phenomenon);
