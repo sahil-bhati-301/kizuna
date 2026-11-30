@@ -36,3 +36,7 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W02-6) enrichment has no full-file run: `importAlignmentFiles` drops the words and readings, so the W03 wiring must pass them through to `importEnrichment`. W03-4 validation reads `is_core`.
 - (W03 planning) feature tags `field:` (needs the semantic-field taxonomy), `visual_cluster:` (needs a clustering rule over W03-1 edges) and `jlpt:` (needs a licensed community list) are not in W03-2.
 - (W03 planning) release reload: W03-5 replaces content rows; before learner data exists (W07), reloads must deprecate and redirect removed IDs through `id_redirect`.
+- (W03-2) feature tag `field:` is not computed: it needs the semantic-field taxonomy (~60 fields).
+- (W03-2) feature tag `visual_cluster:` is not computed: it needs W03-1 output and a clustering rule.
+- (W03-2) feature tag `jlpt:` is not computed: it needs a licensed community list.
+- (W03-2) decision: `position:` tags use the W02-1 schema vocabulary (including `none`) and skip `unknown`; `okurigana:` is read from the readings named by a word's word_kanji rows.
