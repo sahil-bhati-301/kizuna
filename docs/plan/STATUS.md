@@ -4,14 +4,14 @@ Phase 0 · Week W02 (Pipeline II: components, words, alignment) · planned and a
 Light: 🟢 green at session 18 start (week 8%, 5h 24%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W02-6 PR open: owner review and merge. Then the W02 retro.
+- W02-6 PR #25 open: owner review and merge. Then the W02 retro.
 - W02-3 D7 (ち/つ → じ/ず is rendaku) still awaits owner confirmation (PR #24 merged).
 - O-7: triage content/review/queue.yaml into content/review/decisions.yaml.
 - W01 retro done: measured ≈2% per M-eq, capacity ≈30 M-eq (coarse). Schedule kept; W02 is planned at 8 M-eq (§2.7), the surplus is reserve.
 - Need from the owner: /usage figures at the end of session 16 (W02-5), session 15 (W02-4), session 14 (W02-1) and session 11.
 
 ## Active WPs
-- W02-6 reading enrichment: done, PR open. No full-file run yet (W03 wiring).
+- W02-6 reading enrichment: done, PR #25 open. No full-file run yet (W03 wiring).
 
 ## Merged in W02
 - W02-3 alignment → word_kanji (PR #24): 51,598 rows; 580 irregular (172 version skew).
