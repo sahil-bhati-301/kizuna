@@ -4,7 +4,7 @@ Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Up
 Light: 🟢 green at session 21 end (week 13%, 5h 3%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W03-6 PR open: owner review and merge.
+- W03-6 PR #29 open: owner review and merge.
 - Next: schedule /draft-keywords 002–018 (≈1% weekly and ≈3% of a 5h window each), then the next W03 WP.
 - W03 plan: 7 WPs, 5.5 M-eq (limit 7.2), ≈17.5%. The §7 W03-5 is split into W03-5 (build, DB load, determinism) and W03-7 (publish).
 - W03 Tier A WPs (W03-1, W03-4): one per session, each in its own 5h window.
@@ -15,7 +15,7 @@ Light: 🟢 green at session 21 end (week 13%, 5h 3%). Run /budget with /usage f
 ## Active WPs
 - W03-3 overrides and provenance: PR #27 merged. Not wired into the build yet (W03-5).
 - W03-2 feature tags: PR #28 merged. Full-file count per tag family deferred to W03-5 (AC4 deviation).
-- W03-6 keyword drafting: done, PR open. Packets 001–018 generated; packet 001 drafted (120 entries, 0 flags), cost +1% weekly, +3% 5h.
+- W03-6 keyword drafting: done, PR #29 open. Packets 001–018 generated; packet 001 drafted (120 entries, 0 flags), cost +1% weekly, +3% 5h.
 
 ## Merged in W02 (all 6 WPs)
 - W02-2 JMdict common subset → word (PR #19): 30,188 words
