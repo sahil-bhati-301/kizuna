@@ -43,3 +43,15 @@ cloud sessions and CI need no network. Fetch or verify with `pnpm --filter @kizu
 - Copyright (c) 1991-2026 Unicode, Inc. Licence: Unicode License v3, <https://www.unicode.org/license.txt>
   (permissive: keep this copyright and permission notice with copies of the data). The `latest`
   URL moves with each Unicode release; the pinned sha256 detects a change, so re-pin on purpose.
+
+## JmdictFurigana
+
+- `JmdictFurigana.txt.gz`: JmdictFurigana, release of 2026-11-25, by Doublevil,
+  <https://github.com/Doublevil/JmdictFurigana> (releases page
+  <https://github.com/Doublevil/JmdictFurigana/releases>). Per-kanji furigana for JMdict forms,
+  one `text|reading|furigana` line each (237,062 lines, UTF-8 with BOM).
+- Derived from JMdict, copyright the EDRDG. Licence: Creative Commons Attribution-ShareAlike 4.0,
+  <https://creativecommons.org/licenses/by-sa/4.0/>, as JMdict. Derived data stays share-alike.
+- Uploaded by the owner (W02 Q-G: GitHub release files cannot be downloaded from the session) as
+  the uncompressed `JmdictFurigana.txt` (sha256 `7a9f4e14…850e2e`), then compressed unmodified with
+  `gzip -9 -n`. Pinned under `uploaded:` in the lock; `sources:fetch` does not download it.

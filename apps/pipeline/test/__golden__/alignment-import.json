@@ -1,0 +1,260 @@
+{
+  "rows": [
+    {
+      "wordEntSeq": 1000010,
+      "position": 0,
+      "kanjiLiteral": "人",
+      "readingId": "人:kun:ひと",
+      "surfaceKana": "ひと",
+      "phenomenon": "regular",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000010,
+      "position": 1,
+      "kanjiLiteral": "人",
+      "readingId": "人:kun:ひと",
+      "surfaceKana": "びと",
+      "phenomenon": "rendaku",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000020,
+      "position": 0,
+      "kanjiLiteral": "学",
+      "readingId": "学:on:がく",
+      "surfaceKana": "がっ",
+      "phenomenon": "sokuon",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000020,
+      "position": 1,
+      "kanjiLiteral": "校",
+      "readingId": "校:on:こう",
+      "surfaceKana": "こう",
+      "phenomenon": "regular",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000030,
+      "position": 0,
+      "kanjiLiteral": "出",
+      "readingId": "出:on:しゅつ",
+      "surfaceKana": "しゅっ",
+      "phenomenon": "sokuon",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000030,
+      "position": 1,
+      "kanjiLiteral": "発",
+      "readingId": "発:on:はつ",
+      "surfaceKana": "ぱつ",
+      "phenomenon": "rendaku",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000040,
+      "position": 0,
+      "kanjiLiteral": "一",
+      "readingId": "一:on:いち",
+      "surfaceKana": "いっ",
+      "phenomenon": "sokuon",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000040,
+      "position": 1,
+      "kanjiLiteral": "杯",
+      "readingId": "杯:on:はい",
+      "surfaceKana": "ぱい",
+      "phenomenon": "rendaku",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000050,
+      "position": 0,
+      "kanjiLiteral": "大",
+      "readingId": null,
+      "surfaceKana": "おとな",
+      "phenomenon": "jukujikun",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000050,
+      "position": 1,
+      "kanjiLiteral": "人",
+      "readingId": null,
+      "surfaceKana": null,
+      "phenomenon": "jukujikun",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000060,
+      "position": 0,
+      "kanjiLiteral": "今",
+      "readingId": null,
+      "surfaceKana": "きょう",
+      "phenomenon": "jukujikun",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000060,
+      "position": 1,
+      "kanjiLiteral": "日",
+      "readingId": null,
+      "surfaceKana": null,
+      "phenomenon": "jukujikun",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000070,
+      "position": 0,
+      "kanjiLiteral": "寿",
+      "readingId": "寿:on:す",
+      "surfaceKana": "す",
+      "phenomenon": "regular",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000070,
+      "position": 1,
+      "kanjiLiteral": "司",
+      "readingId": "司:on:し",
+      "surfaceKana": "し",
+      "phenomenon": "regular",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000080,
+      "position": 0,
+      "kanjiLiteral": "食",
+      "readingId": "食:kun:た.べる",
+      "surfaceKana": "た",
+      "phenomenon": "regular",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000090,
+      "position": 0,
+      "kanjiLiteral": "生",
+      "readingId": "生:kun:う.まれる",
+      "surfaceKana": "う",
+      "phenomenon": "regular",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000100,
+      "position": 0,
+      "kanjiLiteral": "手",
+      "readingId": "手:kun:て",
+      "surfaceKana": "て",
+      "phenomenon": "regular",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000100,
+      "position": 1,
+      "kanjiLiteral": "紙",
+      "readingId": "紙:kun:かみ",
+      "surfaceKana": "がみ",
+      "phenomenon": "rendaku",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000110,
+      "position": 0,
+      "kanjiLiteral": "滅",
+      "readingId": null,
+      "surfaceKana": "め",
+      "phenomenon": "ateji",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000110,
+      "position": 1,
+      "kanjiLiteral": "茶",
+      "readingId": "茶:on:ちゃ",
+      "surfaceKana": "ちゃ",
+      "phenomenon": "regular",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "wordEntSeq": 1000120,
+      "position": 0,
+      "kanjiLiteral": "寂",
+      "readingId": null,
+      "surfaceKana": "さみ",
+      "phenomenon": "irregular",
+      "source": "jmdict-furigana",
+      "sourceVersion": "release 2026-11-25",
+      "license": "CC BY-SA 4.0"
+    }
+  ],
+  "report": {
+    "jmdictVersions": {
+      "furigana": "JMdict 2026-11-24",
+      "ours": "JMdict 2026-11-29"
+    },
+    "phenomena": {
+      "regular": 8,
+      "rendaku": 4,
+      "sokuon": 3,
+      "jukujikun": 4,
+      "ateji": 1,
+      "irregular": 1
+    },
+    "irregular": [
+      {
+        "wordEntSeq": 1000120,
+        "headword": "寂しい",
+        "kana": "さみしい",
+        "reason": "no-matching-reading"
+      }
+    ],
+    "missingKanji": [],
+    "tieBreaks": 2,
+    "versionSkew": []
+  }
+}

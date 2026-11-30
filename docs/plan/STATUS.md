@@ -1,19 +1,20 @@
 # STATUS
 
-Phase 0 · Week W02 (Pipeline II: components, words, alignment) · planned and approved · Updated: session 16 (/wp W02-5)
-Light: 🟢 green at session 16 start (week 40%, 5h 6%). Run /budget with /usage figures at the start and end of every session.
+Phase 0 · Week W02 (Pipeline II: components, words, alignment) · planned and approved · Updated: session 17 (/wp W02-3)
+Light: 🟢 green at session 17 start (week 6%, 5h 2%; new week). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W02-5 PR #23 open: owner review and merge. Then W02-3 or W02-6 per the weekly plan.
+- W02-3 PR #24 open: owner review (confirm D7 and D1–D5) and merge. Then W02-6.
 - O-7: triage content/review/queue.yaml into content/review/decisions.yaml.
 - W01 retro done: measured ≈2% per M-eq, capacity ≈30 M-eq (coarse). Schedule kept; W02 is planned at 8 M-eq (§2.7), the surplus is reserve.
 - Need from the owner: /usage figures at the end of session 16 (W02-5), session 15 (W02-4), session 14 (W02-1) and session 11.
 
 ## Active WPs
-- W02-5 cross-checks → review queue: done, PR #23 open, awaiting merge. Unihan pinned. Queue: 4,552 items (2496 + 1827 decomposition, 4 no-data, 225 strokes).
-- W02-3 and W02-6 remain.
+- W02-3 alignment → word_kanji: done, PR #24 open. 51,598 rows; 580 irregular (172 version skew).
+- W02-6 remains.
 
 ## Merged in W02
+- W02-5 cross-checks → review queue (PR #23): 4,552 items (2496 + 1827 decomposition, 4 no-data, 225 strokes). Unihan pinned.
 - W02-4 Tatoeba → sentence (PR #22): 145,873 sentences kept
 - W02-1 KanjiVG parser (PR #21)
 - W02-2 JMdict common subset → word (PR #19)
@@ -38,6 +39,7 @@ Light: 🟢 green at session 16 start (week 40%, 5h 6%). Run /budget with /usage
 - (none open; W02 Q-G answered in session 12)
 
 ## Last decisions
+- W02-3 (session 17): owner revised D2 (okurigana matches on the conjugation stem) and D6 (JMdict version of JmdictFurigana recorded as unknown). D7 (ち/つ → じ/ず is rendaku) awaits confirmation. Rendaku only after a preceding element. JmdictFurigana sits in a new `uploaded:` lock section.
 - W02-5 (session 16): Unihan.zip pinned whole and read in Node; stroke items keyed by kanji, decisions record their evidence and are re-listed when it changes; a Unihan multi-value entry matches if any value equals KANJIDIC2.
 - W02-4 (session 15): `(#entSeq)` index items link JMdict directly; when there are several English meaning IDs, the lowest linked ID wins; ambiguous items stay in the `quality` denominator (backlog item on particles); Tatoeba .bz2 files are committed whole.
 - W02-1 (Q4–Q7, session 14): `ord` is the pre-order index per kanji (PK unique, tree rebuilds from depth + ord); only kvg:radical general/tradit count as semantic; a merged split element takes part 1's place; code-point-less components get glyph 〓; `middle` → `unknown`. KanjiVG bundle = the 6,984 base files at commit 9d7220df, in a `bundled:` lock section.
