@@ -1,0 +1,68 @@
+packet: "001"
+count: 5
+kanji:
+  - literal: 日
+    meanings:
+      - day
+      - sun
+      - Japan
+    components: []
+    words:
+      - word: 日本
+        reading: にほん
+        gloss: Japan
+      - word: 日本語
+        reading: にほんご
+        gloss: Japanese
+      - word: 日曜日
+        reading: にちようび
+        gloss: Sunday
+  - literal: 本
+    meanings:
+      - book
+      - origin
+      - "true"
+    components:
+      - char: 木
+        keyword: tree
+      - char: 一
+    words:
+      - word: 日本
+        reading: にほん
+        gloss: Japan
+      - word: 本
+        reading: ほん
+        gloss: book
+      - word: 日本語
+        reading: にほんご
+        gloss: Japanese
+  - literal: 木
+    meanings:
+      - tree
+      - wood
+    components: []
+    words:
+      - word: 木
+        reading: き
+        gloss: tree; wood
+  - literal: 林
+    meanings:
+      - copse
+      - grove
+    components:
+      - char: 木
+        keyword: tree
+    words:
+      - word: 森林
+        reading: しんりん
+        gloss: forest
+  - literal: 森
+    meanings:
+      - forest
+    components:
+      - char: 木
+        keyword: tree
+    words:
+      - word: 森林
+        reading: しんりん
+        gloss: forest

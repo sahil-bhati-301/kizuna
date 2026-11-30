@@ -1,0 +1,6 @@
+kanji,meanings,components,example words,draft,flags,decision
+日,day; sun; Japan,,日本 (にほん): Japan; 日本語 (にほんご): Japanese; 日曜日 (にちようび): Sunday,sun,,
+木,tree; wood,,木 (き): tree; wood,tree,W_DUPLICATE,
+本,book; origin; true,木=tree; 一,日本 (にほん): Japan; 本 (ほん): book; 日本語 (にほんご): Japanese,book origin of,,
+林,copse; grove,木=tree,森林 (しんりん): forest,tree,W_DUPLICATE M_COMPONENT_LEAK,
+森,forest,木=tree,森林 (しんりん): forest,deep forest,,
