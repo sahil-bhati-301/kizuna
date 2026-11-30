@@ -40,3 +40,4 @@ await mkdir(join(content, 'overrides'), { recursive: true });
 const r = await writeReviewOverrides(join(content, 'overrides'), decisions, queue.items);
 console.log(`review.yaml: ${r.count} overrides, ${r.written ? 'written' : 'unchanged'}`);
 for (const s of r.skipped) console.log(`skipped ${s}`);
+if (r.skipped.length > 0) process.exitCode = 1;

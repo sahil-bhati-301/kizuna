@@ -1,5 +1,6 @@
 /** Public API of the overrides layer (W03-3). */
 export {
+  OverrideConflictError,
   OverrideError,
   ProvenanceError,
   StaleOverrideError,

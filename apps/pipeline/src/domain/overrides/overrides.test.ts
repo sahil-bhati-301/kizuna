@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  OverrideConflictError,
   ProvenanceError,
   StaleOverrideError,
   applyOverrides,
@@ -99,7 +100,15 @@ describe('operations (AC 2)', () => {
       entry({
         op: 'add',
         target: { table: 'kanji', key: { literal: '木' } },
-        row: { literal: '木', codepoint: 0x6728, strokes: 4, ...P },
+        row: {
+          literal: '木',
+          codepoint: 0x6728,
+          strokes: 4,
+          radicalNumber: 75,
+          isJoyo: true,
+          meanings: [],
+          ...P,
+        },
         field: undefined,
         value: undefined,
       }),
@@ -108,11 +117,70 @@ describe('operations (AC 2)', () => {
     expect(once.kanji).toHaveLength(2);
     expect(applyOverrides(once, o).applied[0]!.changed).toBe(false);
   });
-  it('removes a row; a second run is a no-op', () => {
+  it('removes a row; removing a missing row is stale', () => {
     const o = load(entry({ op: 'remove', field: undefined, value: undefined }));
     const once = applyOverrides(rows(), o);
     expect(once.tables.kanji).toEqual([]);
-    expect(applyOverrides(once.tables, o).applied[0]!.changed).toBe(false);
+    expect(() => applyOverrides(once.tables, o)).toThrow(StaleOverrideError);
+  });
+  it('fails an add onto an existing row with different content', () => {
+    const o = load(
+      entry({
+        op: 'add',
+        target: { table: 'kanji', key: { literal: '持' } },
+        row: {
+          literal: '持',
+          codepoint: 1,
+          strokes: 1,
+          radicalNumber: 1,
+          isJoyo: true,
+          meanings: [],
+          ...P,
+        },
+        field: undefined,
+        value: undefined,
+      }),
+    );
+    expect(() => applyOverrides(rows(), o)).toThrow(OverrideConflictError);
+  });
+  it('fails a set after a remove of the same row (stale)', () => {
+    const o = load(
+      entry({ op: 'remove', field: undefined, value: undefined }),
+      entry({ id: 'o2' }),
+    );
+    expect(() => applyOverrides(rows(), o)).toThrow(/entry o2/);
+  });
+  it('rejects an add row without a required field', () => {
+    expect(() =>
+      load(
+        entry({
+          op: 'add',
+          target: { table: 'kanji', key: { literal: '木' } },
+          row: { literal: '木' },
+          field: undefined,
+          value: undefined,
+        }),
+      ),
+    ).toThrow(/without the required field "codepoint"/);
+  });
+  it('fails the provenance check for an added row with empty provenance', () => {
+    const o = load(
+      entry({
+        op: 'add',
+        target: { table: 'kradfile', key: { literal: '木' } },
+        row: {
+          literal: '木',
+          codepoint: 1,
+          components: [],
+          source: '',
+          sourceVersion: 'v',
+          license: 'l',
+        },
+        field: undefined,
+        value: undefined,
+      }),
+    );
+    expect(() => assertProvenance(applyOverrides(rows(), o).tables)).toThrow('source');
   });
   it('adds and removes list elements', () => {
     const target = { table: 'kradfile', key: { literal: '井' } };

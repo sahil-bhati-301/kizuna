@@ -39,7 +39,7 @@ const strokesFile = `overrides:
   - id: add:U+6728
     target: { table: kanji, key: { literal: 木 } }
     op: add
-    row: { literal: 木, codepoint: 26408, strokes: 4, source: manual, sourceVersion: n/a, license: CC0 }
+    row: { literal: 木, codepoint: 26408, strokes: 4, radicalNumber: 75, isJoyo: true, meanings: [], source: manual, sourceVersion: n/a, license: CC0 }
     reason: Missing from the import
     author: owner
 `;

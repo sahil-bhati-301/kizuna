@@ -30,6 +30,8 @@ export interface Override {
 export class OverrideError extends Error {}
 /** An override whose target is missing after a re-import (AC 2): fails the build. */
 export class StaleOverrideError extends OverrideError {}
+/** An `add` onto a row that exists with different content. */
+export class OverrideConflictError extends OverrideError {}
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -115,6 +117,8 @@ export function validateOverrideDocument(doc: unknown, file: string): Override[]
       for (const k of spec.key)
         if (canon(row[k]) !== canon(key[k]))
           fail(`has a row whose "${k}" differs from its target key`);
+      for (const [f, fs] of Object.entries(spec.fields))
+        if (!(f in row) && !fs.nullable) fail(`has a row without the required field "${f}"`);
       return { ...base, change: { op: 'add', row } };
     }
     const field = e.field;
@@ -183,14 +187,16 @@ function removeElement(list: readonly unknown[], value: unknown): unknown[] {
 }
 
 /**
- * Applies the overrides in order, last in the build (AC 2). A `set` whose row is missing is stale and
- * fails (all stale entries are listed). A `remove` whose row is already gone and an `add` of an
- * identical row are no-ops, which makes a second run change nothing. Provenance is never touched.
+ * Applies the overrides in order, last in the build (AC 2; owner: strict stale). A `set` or `remove`
+ * whose row is missing is stale and fails (all are listed); an `add` onto an existing row fails
+ * unless the row is byte-identical (then it is a no-op). The same upstream plus the same overrides
+ * always gives the same rows. Provenance is never touched.
  */
 export function applyOverrides(tables: Tables, overrides: readonly Override[]): ApplyResult {
   const state = new Map<string, Row[]>(Object.entries(tables).map(([t, rows]) => [t, [...rows]]));
   const applied: AppliedOverride[] = [];
   const stale: string[] = [];
+  const conflicts: string[] = [];
   for (const o of overrides) {
     const rows = state.get(o.table) ?? [];
     state.set(o.table, rows);
@@ -201,15 +207,16 @@ export function applyOverrides(tables: Tables, overrides: readonly Override[]): 
       if (at < 0) {
         rows.push(c.row);
         changed = true;
-      }
-    } else if (c.op === 'remove') {
-      if (at >= 0) {
-        rows.splice(at, 1);
-        changed = true;
+      } else if (canon(rows[at]) !== canon(c.row)) {
+        conflicts.push(describe(o));
+        continue;
       }
     } else if (at < 0) {
       stale.push(describe(o));
       continue;
+    } else if (c.op === 'remove') {
+      rows.splice(at, 1);
+      changed = true;
     } else {
       const row = rows[at]!;
       const current = row[c.field];
@@ -230,6 +237,10 @@ export function applyOverrides(tables: Tables, overrides: readonly Override[]): 
     }
     applied.push({ id: o.id, file: o.file, author: o.author, table: o.table, changed });
   }
+  if (conflicts.length > 0)
+    throw new OverrideConflictError(
+      `add onto an existing row with different content: ${conflicts.join('; ')}`,
+    );
   if (stale.length > 0)
     throw new StaleOverrideError(
       `stale overrides, target missing after re-import: ${stale.join('; ')}`,
