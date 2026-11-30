@@ -15,7 +15,8 @@
     "tatoeba:run": "node --experimental-strip-types src/import/tatoeba-cli.ts",
     "kanjivg:bundle": "node --experimental-strip-types src/sources/kanjivg-bundle-cli.ts",
     "review:build": "node --experimental-strip-types src/review/cli.ts",
-    "kanjivg:run": "node --experimental-strip-types src/import/kanjivg-cli.ts"
+    "kanjivg:run": "node --experimental-strip-types src/import/kanjivg-cli.ts",
+    "alignment:run": "node --experimental-strip-types src/import/alignment-cli.ts"
   },
   "dependencies": {
     "@kizuna/content": "workspace:*",

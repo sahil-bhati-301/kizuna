@@ -47,6 +47,8 @@ export interface WordRow extends Provenance {
   readonly entSeq: number;
   readonly headword: string;
   readonly kana: string;
+  /** The headword's ke_inf codes (W02-3 D1), e.g. `ateji`; empty for a kana headword. */
+  readonly headwordInfo: readonly string[];
   readonly altForms: readonly AltForm[];
   readonly senses: readonly Sense[];
   /** Dense rank 1..N over the subset; set by `rankWords`. */
@@ -59,7 +61,7 @@ export interface WordRow extends Provenance {
 type Assignable<T, U extends T> = U;
 export type WordRowFitsSchema = Assignable<
   NewWord,
-  Omit<WordRow, 'altForms' | 'senses'> & { altForms: unknown; senses: unknown }
+  Omit<WordRow, 'altForms' | 'senses' | 'headwordInfo'> & { altForms: unknown; senses: unknown }
 >;
 
 /** What the subset and rank rules need besides the row. */
@@ -169,6 +171,7 @@ function reduce(e: RawEntry, provenance: Provenance): Reduced {
     entSeq: e.entSeq,
     headword: nfc(headword.text),
     kana: nfc(reading.text),
+    headwordInfo: kanji === undefined ? [] : kanji.info,
     altForms,
     senses: e.senses,
     freqRank: null,
