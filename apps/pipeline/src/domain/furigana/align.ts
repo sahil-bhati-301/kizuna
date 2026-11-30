@@ -11,7 +11,9 @@
  * - Q4 a: 々 takes the preceding kanji's literal and readings.
  * - Q5 a: among readings that match at the same level (exact before sound-changed), prefer the one
  *   whose okurigana matches the following text, then Jōyō, then on over kun, then the lowest ID.
- * - D2: a reading with okurigana matches only when the text after the kanji starts with it.
+ * - D2 (revised, session 17): a reading with okurigana matches when the text after the kanji
+ *   starts with the okurigana minus its last kana (しむ → し, so 楽しみ, 生き物, 食べ物 match; a
+ *   one-kana okurigana always matches). A full okurigana match ranks first in Q5.
  * - D3: a word whose text and reading pair is not in JmdictFurigana (version skew) keeps one
  *   `irregular` row per kanji, reading and surface kana null.
  * - D4: a kanji missing from the `kanji` rows still gets its row, `irregular`, reason
@@ -21,7 +23,7 @@
  *   (世界中 せかいじゅう, 稲妻 いなずま).
  * - Sokuon needs a reading of two kana or more.
  * - Reason `okurigana-mismatch` separates segments that match a reading's stem but not its
- *   okurigana (D2) from `no-matching-reading`.
+ *   okurigana stem (D2) from `no-matching-reading`.
  */
 import type { NewWordKanji } from '@kizuna/content';
 import { nfc, toHiragana } from '../normalise/index.ts';
@@ -178,10 +180,16 @@ interface Candidate {
   readonly reading: AlignReading;
   readonly level: number;
   readonly phenomenon: Phenomenon;
+  /** The whole okurigana follows the kanji (Q5 step 1); a D2 stem-only match is false. */
   readonly okuriganaMatched: boolean;
 }
 
-/** Q5 a: okurigana match, Jōyō, on before kun, lowest ID (after the match level). */
+/** D2: the okurigana minus its last kana, the part a conjugated or nominalised form keeps. */
+function okuriganaStem(okurigana: string): string {
+  return Array.from(okurigana).slice(0, -1).join('');
+}
+
+/** Q5 a: full okurigana match, Jōyō, on before kun, lowest ID (after the match level). */
 function compareCandidates(a: Candidate, b: Candidate): number {
   return (
     a.level - b.level ||
@@ -202,7 +210,8 @@ function matchSegment(kana: string, following: string, readings: readonly AlignR
   let stemOnly = false;
   for (const reading of readings) {
     const oku = reading.okurigana === null ? null : toHiragana(reading.okurigana);
-    const okOk = oku === null || oku === '' || following.startsWith(oku);
+    const hasOku = oku !== null && oku !== '';
+    const okOk = !hasOku || following.startsWith(okuriganaStem(oku));
     for (const v of variants(toHiragana(reading.kana))) {
       if (v.kana !== kana) continue;
       if (!okOk) {
@@ -213,7 +222,7 @@ function matchSegment(kana: string, following: string, readings: readonly AlignR
         reading,
         level: v.level,
         phenomenon: v.phenomenon,
-        okuriganaMatched: oku !== null && oku !== '',
+        okuriganaMatched: hasOku && following.startsWith(oku),
       });
       break; // a reading's variants are distinct; keep its first (lowest-level) one
     }

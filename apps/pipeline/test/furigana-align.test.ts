@@ -7,8 +7,9 @@
  *   apps/pipeline/src/import/alignment.ts:      importAlignment, serialiseAlignment
  *
  * Assumptions encoded here (see OPEN-Q notes in the handoff):
- * - A kun reading with okurigana matches only when the kana after the kanji starts with it
- *   (AC 2); a reading without okurigana matches on its stem alone.
+ * - A kun reading with okurigana matches when the kana after the kanji starts with the
+ *   okurigana minus its last kana (D2, revised by the owner in session 17); a full okurigana
+ *   match ranks first in Q5. A reading without okurigana matches on its stem alone.
  * - An exact (regular) match is preferred to a sound-changed one.
  * - `phenomena` counts rows; `tieBreaks` counts segments where more than one reading matched.
  *
@@ -152,6 +153,14 @@ const READINGS = [
   '丙:kun:あ', // Q5 step 3 (synthetic)
   '火:kun:ひ',
   '火:kun:び', // regular before rendaku (synthetic)
+  '丁:kun:あ.う*',
+  '丁:kun:あ.い', // Q5 step 1, full before stem match (synthetic)
+  '楽:on:がく',
+  '楽:on:らく',
+  '楽:kun:たの.しむ', // たの.しい left out: its stem matches too and Q5 step 4 would pick it
+  '物:on:ぶつ',
+  '物:on:もつ',
+  '物:kun:もの',
 ].map(reading);
 
 const literals = (rs: readonly Reading[]) => [...new Set(rs.map((r) => r.kanjiLiteral))];
@@ -264,6 +273,28 @@ describe('AC 2: regular and okurigana', () => {
     ]);
     expect(one('生む', 'うむ', '生む|うむ|0:う')).toEqual([
       [0, '生', '生:kun:う.む', 'う', 'regular'],
+    ]);
+  });
+
+  it('D2: okurigana matches on its stem, without the last kana', () => {
+    expect(one('楽しみ', 'たのしみ', '楽しみ|たのしみ|0:たの')).toEqual([
+      [0, '楽', '楽:kun:たの.しむ', 'たの', 'regular'],
+    ]);
+    expect(one('生き物', 'いきもの', '生き物|いきもの|0:い;2:もの')).toEqual([
+      [0, '生', '生:kun:い.きる', 'い', 'regular'],
+      [2, '物', '物:kun:もの', 'もの', 'regular'],
+    ]);
+    expect(one('食べ物', 'たべもの', '食べ物|たべもの|0:た;2:もの')).toEqual([
+      [0, '食', '食:kun:た.べる', 'た', 'regular'],
+      [2, '物', '物:kun:もの', 'もの', 'regular'],
+    ]);
+  });
+
+  it('D2: a segment matching a stem but not the okurigana stem is okurigana-mismatch', () => {
+    const result = align([W(8, '滅ぶ', 'ほろぶ')], ['滅ぶ|ほろぶ|0:ほろ']);
+    expect(rowsOf(result, 8)).toEqual([[0, '滅', null, 'ほろ', 'irregular']]);
+    expect(result.report.irregular).toEqual([
+      { wordEntSeq: 8, headword: '滅ぶ', kana: 'ほろぶ', reason: 'okurigana-mismatch' },
     ]);
   });
 
@@ -431,6 +462,12 @@ describe('AC 2 / Q5 a: multi-match tie-break, never input order', () => {
     expect(r.report.tieBreaks).toBe(1);
   });
 
+  it('1. a full okurigana match beats a stem match (beats Jōyō and lowest ID; synthetic)', () => {
+    const r = both('丁う', 'あう', '丁う|あう|0:あ');
+    expect(rowsOf(r, 1)).toEqual([[0, '丁', '丁:kun:あ.う', 'あ', 'regular']]);
+    expect(r.report.tieBreaks).toBe(1);
+  });
+
   it('2. then Jōyō over non-Jōyō (beats on over kun)', () => {
     const r = both('乙', 'あ', '乙|あ|0:あ');
     expect(rowsOf(r, 1)).toEqual([[0, '乙', '乙:kun:あ', 'あ', 'regular']]);
@@ -585,7 +622,7 @@ const EXPECTED = {
       { wordEntSeq: 1000120, headword: '寂しい', kana: 'さみしい', reason: 'no-matching-reading' },
     ],
     missingKanji: [],
-    tieBreaks: 1,
+    tieBreaks: 2,
     versionSkew: [],
   },
 };
