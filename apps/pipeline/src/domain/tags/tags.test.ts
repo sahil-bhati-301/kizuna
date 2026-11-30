@@ -99,3 +99,28 @@ describe('word tags', () => {
     expect(Object.fromEntries(countFamilies(rows))['okurigana']).toBe(3);
   });
 });
+
+describe('explicit edge cases', () => {
+  it('throws when a kanji has no radical row', () => {
+    expect(() => computeTags({ ...base, radicals: [] })).toThrow(/radical 64/u);
+  });
+  it('gives no position tag for an unknown position', () => {
+    const input: TagInput = {
+      ...base,
+      kanjiComponents: [
+        { kanjiLiteral: '持', componentSlug: '寸', position: 'unknown', role: 'unknown' },
+      ],
+    };
+    expect(tagsOf(input, 'kanji', '持').some((t) => t.startsWith('position:'))).toBe(false);
+  });
+  it('gives no reading tags for a non-core reading', () => {
+    const input: TagInput = {
+      ...base,
+      readings: [
+        { id: '持:on:じ', kanjiLiteral: '持', kind: 'on', okurigana: null, isCore: false },
+      ],
+    };
+    const tags = tagsOf(input, 'kanji', '持');
+    expect(tags.some((t) => t.startsWith('reading:') || t.startsWith('reading_kind:'))).toBe(false);
+  });
+});

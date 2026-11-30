@@ -39,4 +39,3 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W03-2) feature tag `field:` is not computed: it needs the semantic-field taxonomy (~60 fields).
 - (W03-2) feature tag `visual_cluster:` is not computed: it needs W03-1 output and a clustering rule.
 - (W03-2) feature tag `jlpt:` is not computed: it needs a licensed community list.
-- (W03-2) decision: `position:` tags use the W02-1 schema vocabulary (including `none`) and skip `unknown`; `okurigana:` is read from the readings named by a word's word_kanji rows.
