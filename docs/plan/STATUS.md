@@ -1,7 +1,7 @@
 # STATUS
 
 Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: session 22 (/wp W03-1)
-Light: 🟢 green at session 22 start (week 13%, 5h 4%); end figures pending. Run /budget with /usage figures at the start and end of every session.
+Light: 🟡 amber at session 22 end (week 17% vs line 15% on day 1, 5h 31%): WRAP-UP. Apply amber rules until the weekly figure is back under the line. Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
 - W03-6 PR #29 open: owner review and merge.
