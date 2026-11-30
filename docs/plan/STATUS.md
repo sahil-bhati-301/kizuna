@@ -7,7 +7,7 @@ Light: 🟢 green at session 17 start (week 6%, 5h 2%; new week). Run /budget wi
 - W02-3 PR #24 open: owner review (confirm D7 and D1–D5) and merge. Then W02-6.
 - O-7: triage content/review/queue.yaml into content/review/decisions.yaml.
 - W01 retro done: measured ≈2% per M-eq, capacity ≈30 M-eq (coarse). Schedule kept; W02 is planned at 8 M-eq (§2.7), the surplus is reserve.
-- Need from the owner: /usage figures at the end of session 17 (W02-3), session 16 (W02-5), session 15 (W02-4), session 14 (W02-1) and session 11.
+- Need from the owner: /usage figures at the end of session 16 (W02-5), session 15 (W02-4), session 14 (W02-1) and session 11.
 
 ## Active WPs
 - W02-3 alignment → word_kanji: done, PR #24 open. 51,598 rows; 580 irregular (172 version skew).
