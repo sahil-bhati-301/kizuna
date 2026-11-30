@@ -1,19 +1,20 @@
 # STATUS
 
-Phase 0 · Week W02 (Pipeline II: components, words, alignment) · planned and approved · Updated: session 17 (/wp W02-3)
-Light: 🟢 green at session 17 start (week 6%, 5h 2%; new week). Run /budget with /usage figures at the start and end of every session.
+Phase 0 · Week W02 (Pipeline II: components, words, alignment) · planned and approved · Updated: session 18 (/wp W02-6)
+Light: 🟢 green at session 18 start (week 8%, 5h 24%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W02-3 PR #24 open: owner review (confirm D7 and D1–D5) and merge. Then W02-6.
+- W02-6 PR open: owner review and merge. Then the W02 retro.
+- W02-3 D7 (ち/つ → じ/ず is rendaku) still awaits owner confirmation (PR #24 merged).
 - O-7: triage content/review/queue.yaml into content/review/decisions.yaml.
 - W01 retro done: measured ≈2% per M-eq, capacity ≈30 M-eq (coarse). Schedule kept; W02 is planned at 8 M-eq (§2.7), the surplus is reserve.
 - Need from the owner: /usage figures at the end of session 16 (W02-5), session 15 (W02-4), session 14 (W02-1) and session 11.
 
 ## Active WPs
-- W02-3 alignment → word_kanji: done, PR #24 open. 51,598 rows; 580 irregular (172 version skew).
-- W02-6 remains.
+- W02-6 reading enrichment: done, PR open. No full-file run yet (W03 wiring).
 
 ## Merged in W02
+- W02-3 alignment → word_kanji (PR #24): 51,598 rows; 580 irregular (172 version skew).
 - W02-5 cross-checks → review queue (PR #23): 4,552 items (2496 + 1827 decomposition, 4 no-data, 225 strokes). Unihan pinned.
 - W02-4 Tatoeba → sentence (PR #22): 145,873 sentences kept
 - W02-1 KanjiVG parser (PR #21)
@@ -39,6 +40,7 @@ Light: 🟢 green at session 17 start (week 6%, 5h 2%; new week). Run /budget wi
 - (none open; W02 Q-G answered in session 12)
 
 ## Last decisions
+- W02-6 (session 18): Q1 a and Q2 a. Counted rows name a reading and are not irregular or jukujikun (ateji counts); per position; the denominator includes non-Jōyō readings; nanori never primary; the missing-core report covers on and kun.
 - W02-3 (session 17): owner revised D2 (okurigana matches on the conjugation stem) and D6 (JMdict version of JmdictFurigana recorded as unknown). D7 (ち/つ → じ/ず is rendaku) awaits confirmation. Rendaku only after a preceding element. JmdictFurigana sits in a new `uploaded:` lock section.
 - W02-5 (session 16): Unihan.zip pinned whole and read in Node; stroke items keyed by kanji, decisions record their evidence and are re-listed when it changes; a Unihan multi-value entry matches if any value equals KANJIDIC2.
 - W02-4 (session 15): `(#entSeq)` index items link JMdict directly; when there are several English meaning IDs, the lowest linked ID wins; ambiguous items stay in the `quality` denominator (backlog item on particles); Tatoeba .bz2 files are committed whole.
