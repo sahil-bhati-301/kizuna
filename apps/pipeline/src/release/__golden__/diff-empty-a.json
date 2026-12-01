@@ -1,0 +1,84 @@
+{
+  "from": null,
+  "to": "0.1.0",
+  "tables": [
+    {
+      "table": "radical",
+      "added": 214,
+      "removed": 0,
+      "changed": 0,
+      "kept": 0
+    },
+    {
+      "table": "kanji",
+      "added": 3,
+      "removed": 0,
+      "changed": 0,
+      "kept": 0
+    },
+    {
+      "table": "component",
+      "added": 3,
+      "removed": 0,
+      "changed": 0,
+      "kept": 0
+    },
+    {
+      "table": "kanji_component",
+      "added": 3,
+      "removed": 0,
+      "changed": 0,
+      "kept": 0
+    },
+    {
+      "table": "reading",
+      "added": 6,
+      "removed": 0,
+      "changed": 0,
+      "kept": 0
+    },
+    {
+      "table": "word",
+      "added": 2,
+      "removed": 0,
+      "changed": 0,
+      "kept": 0
+    },
+    {
+      "table": "word_kanji",
+      "added": 3,
+      "removed": 0,
+      "changed": 0,
+      "kept": 0
+    },
+    {
+      "table": "sentence",
+      "added": 1,
+      "removed": 0,
+      "changed": 0,
+      "kept": 0
+    },
+    {
+      "table": "relation",
+      "added": 0,
+      "removed": 0,
+      "changed": 0,
+      "kept": 0
+    },
+    {
+      "table": "feature_tag",
+      "added": 22,
+      "removed": 0,
+      "changed": 0,
+      "kept": 0
+    },
+    {
+      "table": "item_keyword",
+      "added": 3,
+      "removed": 0,
+      "changed": 0,
+      "kept": 0
+    }
+  ],
+  "meaningChanges": []
+}

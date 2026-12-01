@@ -26,6 +26,8 @@ import {
 } from '../domain/overrides/index.ts';
 import type { Override } from '../domain/overrides/index.ts';
 import type { Provenance } from '../domain/kanjidic/index.ts';
+import { rowKey } from '../domain/diff/index.ts';
+import type { DroppedRow } from '../domain/validate/index.ts';
 import { RELEASE_TABLES, canonicalRows } from './tables.ts';
 import type { Row } from './tables.ts';
 import type { SourceRecord } from './sources-check.ts';
@@ -82,8 +84,15 @@ export interface ReleaseIo {
 export interface ValidationOutcome {
   readonly lines: readonly string[];
 }
-/** W03-4 plugs its release validation in here; the default does nothing. */
-export type ValidationHook = (release: Release) => Promise<ValidationOutcome> | ValidationOutcome;
+/** What the build knows beyond the release: the rows `dropDangling` removed (W03-4 Q7). */
+export interface ValidationContext {
+  readonly dropped: readonly DroppedRow[];
+}
+/** W03-4 plugs its release validation in here (`release/report.ts`); the default does nothing. */
+export type ValidationHook = (
+  release: Release,
+  ctx?: ValidationContext,
+) => Promise<ValidationOutcome> | ValidationOutcome;
 
 export interface ReleaseManifest {
   readonly semver: string;
@@ -181,15 +190,22 @@ export function keywordRows(
 
 /**
  * Foreign keys inside `content` must resolve for the load. Rows whose parent is missing (a word
- * kanji outside KANJIDIC2, say) are dropped and counted; W03-4's validation reports them by key.
+ * kanji outside KANJIDIC2, say) are dropped and counted; their keys go to validation, which lists
+ * them (W03-4 Q7).
  */
-function dropDangling(tables: Record<string, Row[]>): string[] {
+function dropDangling(tables: Record<string, Row[]>): { lines: string[]; dropped: DroppedRow[] } {
   const lines: string[] = [];
+  const dropped: DroppedRow[] = [];
   const keep = (name: string, ok: (r: Row) => boolean) => {
     const before = tables[name]!.length;
-    tables[name] = tables[name]!.filter(ok);
-    if (tables[name]!.length < before)
-      lines.push(`dropped ${before - tables[name]!.length} ${name} rows with a missing parent row`);
+    const kept: Row[] = [];
+    for (const r of tables[name]!) {
+      if (ok(r)) kept.push(r);
+      else dropped.push({ table: name, key: rowKey(name, r) });
+    }
+    tables[name] = kept;
+    if (kept.length < before)
+      lines.push(`dropped ${before - kept.length} ${name} rows with a missing parent row`);
   };
   const set = (name: string, key: string) => new Set(tables[name]!.map((r) => String(r[key])));
   const kanji = set('kanji', 'literal');
@@ -211,7 +227,7 @@ function dropDangling(tables: Record<string, Row[]>): string[] {
       kanji.has(String(r.kanjiLiteral)) &&
       (r.readingId === null || reading.has(String(r.readingId))),
   );
-  return lines;
+  return { lines, dropped };
 }
 
 export async function buildRelease(io: ReleaseIo, opts: BuildOptions = {}): Promise<BuildResult> {
@@ -313,14 +329,17 @@ export async function buildRelease(io: ReleaseIo, opts: BuildOptions = {}): Prom
   assertProvenance(raw);
   const tables: Record<string, Row[]> = {};
   for (const spec of RELEASE_TABLES) tables[spec.name] = canonicalRows(spec, raw[spec.name] ?? []);
-  report.push(...dropDangling(tables));
+  const dangling = dropDangling(tables);
+  report.push(...dangling.lines);
 
   const release: Release = {
     manifest: { semver, engines: { ...ENGINE_VERSIONS }, sources },
     tables,
   };
   stage('validate');
-  const outcome = await (opts.validate ?? (() => ({ lines: [] })))(release);
+  const outcome = await (opts.validate ?? (() => ({ lines: [] })))(release, {
+    dropped: dangling.dropped,
+  });
   report.push(...outcome.lines);
   return { release, reportLines: report };
 }
