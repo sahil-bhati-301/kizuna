@@ -280,14 +280,24 @@ describe('meaning changes (AC 4, pipeline.md "Changes in meaning")', () => {
     ]);
   });
 
-  it('a removed word or reading is a removal, not a meaning change', () => {
+  it('Q12: a removed core reading is core-lost, even with its kanji; a removed word or non-core reading is a removal only', () => {
     const a = release('1', {
-      reading: [reading('生:kun:なま', true, false)],
+      kanji: [kanji('生')],
+      reading: [reading('生:kun:なま', true, false), reading('生:on:しょう', false, false)],
       word: [word(5, '生')],
       word_kanji: [wk(5, 0, '生', '生:kun:なま')],
     });
     const b = release('2', {});
-    expect(diffReleases(fingerprint(a), fingerprint(b)).meaningChanges).toEqual([]);
+    const d = diffReleases(fingerprint(a), fingerprint(b));
+    expect(d.meaningChanges).toEqual([{ type: 'core-lost', readingId: '生:kun:なま' }]);
+    expect(counts(d, 'reading')).toEqual({
+      table: 'reading',
+      added: 0,
+      removed: 2,
+      changed: 0,
+      kept: 0,
+    });
+    expect(counts(d, 'word')).toMatchObject({ removed: 1 });
   });
 
   it('a non-meaning field change (usage weight) changes the row but lists no meaning change', () => {
