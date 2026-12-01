@@ -239,17 +239,13 @@ function primaryChanges(prev: Fingerprint, next: Fingerprint): MeaningChange[] {
   return out.map((c) => ({ type: 'primary-changed', ...c }));
 }
 
-/**
- * A reading that was core and is no longer: kept but not core, or (Q12) removed while its kanji
- * stays in the release. A reading removed together with its kanji is a removal only.
- */
+/** A reading that was core and is no longer: kept but not core, or removed for any reason (Q12). */
 function coreLost(prev: Fingerprint, next: Fingerprint): MeaningChange[] {
-  const nextKanji = next.tables.kanji ?? {};
   const ids: string[] = [];
   for (const [id, r] of Object.entries(prev.readings)) {
     if (!r.isCore) continue;
     const now = next.readings[id];
-    if (now === undefined ? Object.hasOwn(nextKanji, r.kanji) : !now.isCore) ids.push(id);
+    if (now === undefined || !now.isCore) ids.push(id);
   }
   ids.sort(compareCodePoints);
   return ids.map((readingId) => ({ type: 'core-lost', readingId }));
