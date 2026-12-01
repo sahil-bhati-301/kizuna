@@ -56,6 +56,8 @@ export async function loadRelease(pool: Pool, release: Release): Promise<LoadOut
         `release ${release.manifest.semver} is already loaded with different content; bump the semver`,
       );
     }
+    // Plain DELETEs rely on no foreign keys from other schemas into content: true until learner
+    // data lands (redirects for later reloads are in the backlog).
     for (const spec of [...RELEASE_TABLES].reverse())
       await client.query(`DELETE FROM content."${spec.name}"`);
     for (const spec of RELEASE_TABLES)

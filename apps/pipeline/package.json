@@ -26,13 +26,13 @@
   },
   "dependencies": {
     "@kizuna/content": "workspace:*",
-    "yaml": "^2.9.1",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "fast-check": "^4.11.0",
-    "@types/pg": "^8.23.1",
     "@testcontainers/postgresql": "^12.2.2",
+    "@types/pg": "^8.23.1",
+    "fast-check": "^4.11.0",
     "testcontainers": "^12.2.2"
   }
 }
