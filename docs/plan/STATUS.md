@@ -1,7 +1,7 @@
 # STATUS
 
 Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: session 25 (/wp W03-7)
-Light: 🟢 green at session 25 start (week 25% vs line 30% on day 2, 5h 9%); end figures pending. Run /budget with /usage figures at the start and end of every session.
+Light: 🟢 green at session 25 end (week 26% vs line 30% on day 2, 5h 16%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
 - W03-7 PR #35 open: owner review and merge; answer Q2–Q4 in docs/plan/wp/W03-7.md.
