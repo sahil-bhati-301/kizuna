@@ -82,6 +82,19 @@ jobs:
           echo "b=$b"
           test "$a" = "$b"
 
+      # Publish both builds (W03-7 AC 5). manifest.json lists the sha256 of every file, so equal
+      # manifests mean equal chunks, stroke SVGs and attribution; the dataset is compared directly.
+      - name: Publish twice and compare
+        run: |
+          pnpm --filter @kizuna/pipeline release:publish "$RUNNER_TEMP/release-a/0.1.0"
+          pnpm --filter @kizuna/pipeline release:publish "$RUNNER_TEMP/release-b/0.1.0"
+          for f in manifest.json attribution.json kizuna-dataset-0.1.0.tar.gz; do
+            a=$(sha256sum "$RUNNER_TEMP/release-a/0.1.0/$f" | cut -d' ' -f1)
+            b=$(sha256sum "$RUNNER_TEMP/release-b/0.1.0/$f" | cut -d' ' -f1)
+            echo "$f a=$a b=$b"
+            test "$a" = "$b"
+          done
+
       - name: Validation summary and release diff
         if: always()
         run: |

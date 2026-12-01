@@ -38,3 +38,5 @@ Written by the budget guard. "Ended by" is one of `done`, `wrap-up`, `checkpoint
 | 2026-12-01 | 2 | 31a20391 | claude/youthful-ramanujan-qou63j | ? | ? | ? | ? | ? | unknown | — |
 | 2026-12-01 | 2 | 1b564fc5 | main | ? | ? | ? | ? | ? | unknown | — |
 | 2026-12-01 | 2 | 1b564fc5 | main | ? | ? | ? | ? | ? | unknown | — |
+| 2026-12-01 | 2 | 1b564fc5 | main | ? | ? | ? | ? | ? | unknown | — |
+| 2026-12-01 | 2 | bb67407c | claude/trusting-rubin-0hg9c0 | ? | ? | 25% | ? | 9% | unknown | — |
