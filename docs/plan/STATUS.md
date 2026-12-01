@@ -1,10 +1,10 @@
 # STATUS
 
-Phase 0 · Week W04 (Scheduler core and simulation · Gate 0) · planned, awaiting owner approval · Updated: W04 planning
+Phase 0 · Week W04 (Scheduler core and simulation · Gate 0) · planned and approved · Updated: W04 planning
 Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- Owner: approve docs/plan/weeks/W04.md and answer its 11 OPEN-Qs (9 Tier A). Then `/wp W04-5` and `/wp W04-6` (day 1), W04-1 to W04-4 (days 2–5), `/gate 0`.
+- Plan approved, all OPEN-Qs answered (recommendations taken). Start with `/wp W04-5` and `/wp W04-6` (day 1), W04-1 to W04-4 (days 2–5), `/gate 0`.
 - Gate 0 needs all 2,136 Jōyō kanji to pass validation (W04-5 closes the 54 core-reading failures) and O-10 (100-kanji spot check).
 
 ## Active WPs
