@@ -1,23 +1,21 @@
 # STATUS
 
-Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: session 22 (/wp W03-1)
-Light: 🟡 amber at session 22 end (week 17% vs line 15% on day 1, 5h 31%): WRAP-UP. Apply amber rules until the weekly figure is back under the line. Run /budget with /usage figures at the start and end of every session.
+Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: session 23 (/wp W03-5)
+Light: 🟢 green at session 23 end (week 20% vs line 30% on day 2, 5h 30%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W03-6 PR #29 open: owner review and merge.
-- W03-1 PR #30 open: owner review and merge.
-- Next: schedule /draft-keywords 002–018 (≈1% weekly and ≈3% of a 5h window each), then the next W03 WP.
+- W03-5 PR #33 open: owner review and merge.
+- Next: W03-4 (Tier A, validation rules plugging into the W03-5 hook), then W03-7 (publish).
 - W03 plan: 7 WPs, 5.5 M-eq (limit 7.2), ≈17.5%. The §7 W03-5 is split into W03-5 (build, DB load, determinism) and W03-7 (publish).
 - W03 Tier A WPs (W03-1, W03-4): one per session, each in its own 5h window.
-- W03-5 gives W02-6 enrichment its full-file run.
 - Owner: confirm W02-3 D7 (ち/つ → じ/ず is rendaku); triage content/review/queue.yaml (O-7, 4,552 items); re-verify source licences (O-6) before the release.
 - Owner: send /usage figures at the end of every session (none for W02-4, W02-5, W02-6).
 
 ## Active WPs
-- W03-1 relations v1: done, PR #30 open. 18,710 edges on the full Jōyō set in 0.21 s; owner answered Q5–Q8.
-- W03-3 overrides and provenance: PR #27 merged. Not wired into the build yet (W03-5).
-- W03-2 feature tags: PR #28 merged. Full-file count per tag family deferred to W03-5 (AC4 deviation).
-- W03-6 keyword drafting: done, PR #29 open. Packets 001–018 generated; packet 001 drafted (120 entries, 0 flags), cost +1% weekly, +3% 5h.
+- W03-5 release build: done, PR #33 open. `release:build` runs every stage (full build 29 s, load 13 s); `release:load` replaces content in one transaction; CI job `release-determinism` added (not yet run on CI). Migration 0004 lets `is_current` flip (deviation).
+
+## Merged in W03
+- W03-3 overrides (PR #27) · W03-2 feature tags (PR #28) · W03-6 keyword drafting (PR #29) · W03-1 relations v1 (PR #30) · keyword packets 002–018 (PRs #31, #32)
 
 ## Merged in W02 (all 6 WPs)
 - W02-2 JMdict common subset → word (PR #19): 30,188 words
@@ -46,6 +44,7 @@ Light: 🟡 amber at session 22 end (week 17% vs line 15% on day 1, 5h 31%): WRA
 - (none open; all 12 W03 OPEN-Qs answered at approval)
 
 ## Last decisions
+- W03-5 (session 23): one current `content_release`; migration 0004 allows only the `is_current` true→false flip, plus a one-current index; reload of the same semver with equal content is a no-op, with different content is refused; 691 `kanji_component` rows without parents are dropped and counted; radicals come from the Unicode Kangxi block; KRADFILE is not a release table.
 - W03-1 (session 22): componentless kanji count as one component, themselves (Q5); curated `visual_similar` weight 1.0 (Q6); curated pairs outside the teach set are skipped and counted (Q7); top-k caps are mutual, and the summary reports isolated kanji per kind (Q8); 静 is in the 青 series.
 - W03-6 (session 21): authoring code in `apps/pipeline/src/authoring/`; `W_COPIED_MEANING` flag added; `authoring:sheet` writes one 120-row batch per run; packet component keywords come from the draft file, so later packets gain them only when regenerated after drafting.
 - W03-2 (session 20): `position:` emits `none` and skips `unknown`; only core on/kun readings are tagged; `okurigana:yes` if any word_kanji row has okurigana; `field:`, `visual_cluster:`, `jlpt:` go to backlog.
