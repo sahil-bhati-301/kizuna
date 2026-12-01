@@ -4,8 +4,7 @@ Phase 0 · Week W04 (Scheduler core and simulation · Gate 0) · not planned · 
 Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- Owner: answer W03-7 Q2–Q4 (docs/plan/wp/W03-7.md).
-- Then `/plan-week W04`. W04 is the Gate 0 week: W04-1 to W04-4 (FSRS adapter, sim, workload gate, facet report) and `/gate 0`.
+- `/plan-week W04`. W04 is the Gate 0 week: W04-1 to W04-4 (FSRS adapter, sim, workload gate, facet report) and `/gate 0`.
 - W03 measured ≈2.5% per M-eq (0.80 × estimate); capacity next week ≈22 M-eq (range 18–26). Plan at 8 M-eq or more; Tier A WPs still run 4–5% (one per session, own 5h window).
 - Gate 0 needs all 2,136 Jōyō kanji to pass validation: 54 fail the core-reading rule today. Plan a named fix task (overrides or accepted exceptions) in W04; there is no WP slot for it.
 
@@ -22,7 +21,7 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 - W01 (7 WPs, PRs #9–#15): fetcher, kernel domain, normalisation, content schema, KANJIDIC2, KRADFILE, CI hygiene.
 
 ## Owner tasks
-- Q2–Q4 on W03-7 (below). O-6: re-verify licences at source (KANJIDIC2, KRADFILE, KanjiVG, JMdict, JmdictFurigana, Tatoeba, Unihan); open, needed before the dataset is used publicly.
+- O-6: re-verify licences at source (KANJIDIC2, KRADFILE, KanjiVG, JMdict, JmdictFurigana, Tatoeba, Unihan); open, needed before the dataset is used publicly.
 - O-7: triage content/review/queue.yaml (4,552 items). W02-3 D7: confirm ち/つ → じ/ず is rendaku.
 - O-9: review keyword drafts from content/authoring/keyword-review.csv (about 120 a week). O-10 and O-11 fall in W04.
 - Send /usage figures at the end of every session; note when the weekly window resets.
@@ -32,11 +31,10 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 - (none)
 
 ## OPEN-Q
-- W03-7 Q2: pinned Tatoeba files carry no author names; chunks carry the sentence link only. Authors need the `sentences_detailed` source.
-- W03-7 Q3: should the dataset LICENSE embed the full CC BY-SA legal code, or only notices and URLs (current)?
-- W03-7 Q4: should per-kanji failures block publish by default? Now only dangling references do; per-kanji failures block with `--strict`.
+- (none)
 
 ## Last decisions
+- W03-7 Q2–Q4 (owner, after retro): Tatoeba chunks keep the sentence link only (authors before launch, backlog); LICENSE keeps notices and URLs, no full legal code; only dangling references block publish by default, `--strict` for Gate 0 and public releases.
 - W03 retro: calibration 0.80 over seven WPs (≈2.5% per M-eq); pooled with W02 ≈2.7; capacity ≈22 M-eq. Schedule kept.
 - W03-7: one chunk per kanji, words and sentences in chunks of 1,000 with hashed names; the dataset excludes `kizuna*` sources and original tables; publish writes the fingerprint (equal: no-op, different: refused).
 - W03-4: only dangling references fail CI against an empty baseline; `--strict` is the Gate 0 target; any removed core reading is core-lost; fingerprint uses 64-bit sha256 prefixes.

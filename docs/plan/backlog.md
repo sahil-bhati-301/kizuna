@@ -9,6 +9,7 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W03-7 review) CI: the publish-twice determinism step runs only on CI and has no local test.
 - (W03-5 review) CI: the 3-minute build target is measured (full build 29 s, load 13 s) but not enforced.
 - (W03-2) tags: a word with no `word_kanji` rows gets no tags, so `phenomenon:irregular` cannot appear for it. Revisit if such words reach the build.
+- (W03-7 Q2) Tatoeba: chunks link the sentence only; pin `sentences_detailed` and add an author field before public launch.
 - (W03 retro) tags: W03-2 AC4, per-family tag counts on the full build, moved to W03-5 and was not reported; add the counts to the release summary.
 
 ## Ideas
