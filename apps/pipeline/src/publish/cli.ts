@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { RELEASE_SEMVER } from '../release/build.ts';
 import { parseReleaseGz } from '../release/serialise.ts';
+import { writeReleaseFingerprint } from './fingerprint.ts';
 import { PublishRefusedError, publish } from './publish.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -32,6 +33,8 @@ try {
     await writeFile(join(out, f.path), f.bytes);
   }
   console.log(`${files.length} files in ${out}`);
+  const fp = await writeReleaseFingerprint(join(root, 'content/releases'), release, report);
+  console.log(`fingerprint ${fp}`);
   if (manifest.missingStrokeSvgs.length > 0)
     console.log(`no stroke SVG for ${manifest.missingStrokeSvgs.length} teachable kanji`);
 } catch (e) {
