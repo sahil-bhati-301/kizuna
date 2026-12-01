@@ -32,3 +32,4 @@ Written by the budget guard. "Ended by" is one of `done`, `wrap-up`, `checkpoint
 | 2026-11-30 | 1 | 560770e3 | claude/loving-volta-rgj4s2 | ? | ? | 12% | ? | 50% | green | — |
 | 2026-11-27 | 5 | 05bfeb49 | main | ? | ? | ? | ? | ? | unknown | — |
 | 2026-11-30 | 1 | 527431ae | claude/dazzling-cray-6zujrd | ? | ? | 13% | ? | 4% | unknown | — |
+| 2026-12-01 | 2 | 71a0dfdb | claude/hopeful-feynman-6bun37 | ? | ? | 17% | ? | 2% | green | — |
