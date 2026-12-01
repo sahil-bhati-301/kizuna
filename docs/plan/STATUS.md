@@ -4,7 +4,7 @@ Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Up
 Light: 🟢 green at session 23 start (week 19% vs line 30% on day 2, 5h 21%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W03-5 PR open: owner review and merge.
+- W03-5 PR #33 open: owner review and merge.
 - Next: W03-4 (Tier A, validation rules plugging into the W03-5 hook), then W03-7 (publish).
 - W03 plan: 7 WPs, 5.5 M-eq (limit 7.2), ≈17.5%. The §7 W03-5 is split into W03-5 (build, DB load, determinism) and W03-7 (publish).
 - W03 Tier A WPs (W03-1, W03-4): one per session, each in its own 5h window.
@@ -12,7 +12,7 @@ Light: 🟢 green at session 23 start (week 19% vs line 30% on day 2, 5h 21%). R
 - Owner: send /usage figures at the end of every session (none for W02-4, W02-5, W02-6).
 
 ## Active WPs
-- W03-5 release build: done, PR open. `release:build` runs every stage (full build 29 s, load 13 s); `release:load` replaces content in one transaction; CI job `release-determinism` added (not yet run on CI). Migration 0004 lets `is_current` flip (deviation).
+- W03-5 release build: done, PR #33 open. `release:build` runs every stage (full build 29 s, load 13 s); `release:load` replaces content in one transaction; CI job `release-determinism` added (not yet run on CI). Migration 0004 lets `is_current` flip (deviation).
 
 ## Merged in W03
 - W03-3 overrides (PR #27) · W03-2 feature tags (PR #28) · W03-6 keyword drafting (PR #29) · W03-1 relations v1 (PR #30) · keyword packets 002–018 (PRs #31, #32)
