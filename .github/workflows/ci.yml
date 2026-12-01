@@ -44,3 +44,37 @@ jobs:
 
       - name: Verify
         run: pnpm verify
+
+  release-determinism:
+    name: release-determinism
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the content package
+        run: pnpm --filter @kizuna/content build
+
+      # Two full builds from the committed sources; the sha256 of release.json.gz must match.
+      # Tatoeba needs bzip2 and tar, which the runner image has.
+      - name: Build the release twice
+        run: |
+          start=$(date +%s)
+          pnpm --filter @kizuna/pipeline release:build "$RUNNER_TEMP/release-a"
+          pnpm --filter @kizuna/pipeline release:build "$RUNNER_TEMP/release-b"
+          echo "two builds took $(( $(date +%s) - start )) s"
+          a=$(sha256sum "$RUNNER_TEMP/release-a/0.1.0/release.json.gz" | cut -d' ' -f1)
+          b=$(sha256sum "$RUNNER_TEMP/release-b/0.1.0/release.json.gz" | cut -d' ' -f1)
+          echo "a=$a"
+          echo "b=$b"
+          test "$a" = "$b"

@@ -14,3 +14,6 @@ Local database set-up and the test harness (arch §3, §8). Real module schemas 
 - `startTestDatabase()` starts a fresh Postgres 16 container per test file, migrates it and returns `{ pool, begin, stop }`. `begin()` opens a transaction; roll it back in `afterEach` for isolation. Call `stop()` in `afterAll`.
 - Needs Docker. Locally, with no Docker daemon, the suite skips with a printed reason. With `CI=true` it never skips: a missing Docker fails.
 - Ryuk and image pulls need network; first run is slow (hence the 120 s hook timeout).
+
+## Content release flag
+- Migration `0004_content_release_current_flag.sql`: the only UPDATE the immutability trigger lets through on `content_release` is `is_current` true to false; a partial unique index allows one current release (W03-5).
