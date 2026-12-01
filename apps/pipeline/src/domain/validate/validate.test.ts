@@ -15,6 +15,7 @@
  *   interface ValidationReport {
  *     kanjiFailures: { kanji: string; rules: KanjiRule[] }[];   // by code point; rules in KANJI_RULES order
  *     ruleCounts: Record<KanjiRule, number>;
+ *     atomic: number;   // Q10: teachable kanji passing decomposition as atomic (SVG, no rows)
  *     keywords: { reviewed: number; draft: number; placeholder: number };   // Q1 b
  *     dangling: { table: string; key: string; field: string; missing: string }[];
  *     curriculumWords: { entSeq: number; headword: string; positions: number[] }[];   // Q2 a
@@ -191,10 +192,29 @@ describe('per-kanji rules (AC 1): one fixture kanji per rule', () => {
     expect(run(t).kanjiFailures).toEqual([{ kanji: '二', rules: ['core-reading'] }]);
   });
 
-  it('decomposition: a teachable kanji with no kanji_component row fails', () => {
+  it('decomposition: a kanji with kanji_component rows passes and is not atomic', () => {
+    const r = run(base());
+    expect(r.kanjiFailures).toEqual([]);
+    expect(r.atomic).toBe(0);
+  });
+
+  it('decomposition (Q10): a kanji with a stroke SVG and no sub-elements passes as atomic', () => {
     const t = base();
-    addKanji(t, '三', { decomposition: true });
-    expect(run(t).kanjiFailures).toEqual([{ kanji: '三', rules: ['decomposition'] }]);
+    addKanji(t, '三', { decomposition: true }); // 三 is in SVGS
+    addKanji(t, '一', { decomposition: true }); // 一 is in SVGS
+    const r = run(t);
+    expect(r.kanjiFailures).toEqual([]);
+    expect(r.ruleCounts.decomposition).toBe(0);
+    expect(r.atomic).toBe(2);
+  });
+
+  it('decomposition (Q10): a kanji with neither kanji_component rows nor a stroke SVG fails', () => {
+    const t = base();
+    addKanji(t, '六', { decomposition: true }); // 六 is not in SVGS
+    const r = run(t);
+    expect(r.kanjiFailures).toEqual([{ kanji: '六', rules: ['decomposition', 'stroke-svg'] }]);
+    expect(r.ruleCounts.decomposition).toBe(1);
+    expect(r.atomic).toBe(0);
   });
 
   it('stroke-svg: a teachable kanji missing from the KanjiVG bundle fails', () => {

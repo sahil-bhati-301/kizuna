@@ -12,7 +12,8 @@
  *   interface Fingerprint {
  *     semver: string | null;
  *     ruleCounts: Record<KanjiRule, number> | null;   // Q5: per-rule failure counts; null = none
- *     tables: Record<string, Record<string, string>>;  // table -> rowKey -> sha256 hex of JSON.stringify(row)
+ *     tables: Record<string, Record<string, string>>;  // table -> rowKey -> first 16 hex chars
+ *       // (64-bit prefix, Q9 b) of the sha256 hex of JSON.stringify(row)
  *     ...meaning fields for readings and alignments (shape is the implementer's)
  *   }
  *   const EMPTY_FINGERPRINT: Fingerprint;   // semver null, ruleCounts null, no rows (0.1.0 baseline)
@@ -148,15 +149,17 @@ describe('fingerprint (Q3 a)', () => {
     );
   });
 
-  it('maps each natural key to the sha256 of the canonical row', () => {
+  it('Q9 b: maps each natural key to a 64-bit prefix (16 hex chars) of the row sha256', () => {
     const fp = fingerprint(A);
-    const row = A.tables.kanji![0]!;
-    const sha = createHash('sha256').update(JSON.stringify(row)).digest('hex');
+    const prefix = (row: Row) =>
+      createHash('sha256').update(JSON.stringify(row)).digest('hex').slice(0, 16);
     expect(fp.semver).toBe('0.1.0');
     expect(fp.tables.kanji).toEqual({
-      日: sha,
-      本: createHash('sha256').update(JSON.stringify(A.tables.kanji![1])).digest('hex'),
+      日: prefix(A.tables.kanji![0]!),
+      本: prefix(A.tables.kanji![1]!),
     });
+    for (const table of TABLES)
+      for (const h of Object.values(fp.tables[table] ?? {})) expect(h).toMatch(/^[0-9a-f]{16}$/);
     expect(Object.keys(fp.tables.word_kanji!).sort()).toEqual(['1|0', '1|1', '2|0']);
   });
 });
