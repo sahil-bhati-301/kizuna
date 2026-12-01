@@ -15,7 +15,7 @@ Light: 🟢 green at session 23 start (week 19% vs line 30% on day 2, 5h 21%). R
 - W03-5 release build: done, PR open. `release:build` runs every stage (full build 29 s, load 13 s); `release:load` replaces content in one transaction; CI job `release-determinism` added (not yet run on CI). Migration 0004 lets `is_current` flip (deviation).
 
 ## Merged in W03
-- W03-3 overrides (PR #27) · W03-2 feature tags (PR #28) · W03-6 keyword drafting (PR #29) · W03-1 relations v1 (PR #30) · keyword packets 002–018 (PR #32)
+- W03-3 overrides (PR #27) · W03-2 feature tags (PR #28) · W03-6 keyword drafting (PR #29) · W03-1 relations v1 (PR #30) · keyword packets 002–018 (PRs #31, #32)
 
 ## Merged in W02 (all 6 WPs)
 - W02-2 JMdict common subset → word (PR #19): 30,188 words
