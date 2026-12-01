@@ -1,21 +1,22 @@
 # STATUS
 
-Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: session 24 (/wp W03-4)
-Light: 🟢 green at session 24 end (week 25% vs line 30% on day 2, 5h 8%). Run /budget with /usage figures at the start and end of every session.
+Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: session 25 (/wp W03-7)
+Light: 🟢 green at session 25 start (week 25% vs line 30% on day 2, 5h 9%); end figures pending. Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W03-4 PR #34 open: owner review and merge.
-- Next: W03-7 (publish; write the release fingerprint per published release).
+- W03-7 PR #35 open: owner review and merge; answer Q2–Q4 in docs/plan/wp/W03-7.md.
+- W03-4 PR #34: merged.
+- Next: W03 retro (/retro W03) once PR #35 is merged; all 7 W03 WPs are then done.
 - W03 plan: 7 WPs, 5.5 M-eq (limit 7.2), ≈17.5%. The §7 W03-5 is split into W03-5 (build, DB load, determinism) and W03-7 (publish).
 - W03 Tier A WPs (W03-1, W03-4): one per session, each in its own 5h window.
 - Owner: confirm W02-3 D7 (ち/つ → じ/ず is rendaku); triage content/review/queue.yaml (O-7, 4,552 items); re-verify source licences (O-6) before the release.
 - Owner: send /usage figures at the end of every session (none for W02-4, W02-5, W02-6).
 
 ## Active WPs
-- W03-4 validation and diff: done, PR #34 open. 0.1.0 verdict OK: core reading 54 failures (blocks `--strict`, Gate 0), decomposition 0 (57 atomic), curriculum words 275 (report only), 691 dropped rows listed. Fingerprint 6.5 MB.
+- W03-7 publish: done, PR #35 open. 0.1.0 publish: 15,350 files, 0 kanji without a stroke SVG. Publish writes the fingerprint (equal file: no-op; different: refused). Owner OPEN-Qs Q2–Q4.
 
 ## Merged in W03
-- W03-5 release build (PR #33) · W03-3 overrides (PR #27) · W03-2 feature tags (PR #28) · W03-6 keyword drafting (PR #29) · W03-1 relations v1 (PR #30) · keyword packets 002–018 (PRs #31, #32)
+- W03-4 validation and diff (PR #34) · W03-5 release build (PR #33) · W03-3 overrides (PR #27) · W03-2 feature tags (PR #28) · W03-6 keyword drafting (PR #29) · W03-1 relations v1 (PR #30) · keyword packets 002–018 (PRs #31, #32)
 
 ## Merged in W02 (all 6 WPs)
 - W02-2 JMdict common subset → word (PR #19): 30,188 words
@@ -41,9 +42,12 @@ Light: 🟢 green at session 24 end (week 25% vs line 30% on day 2, 5h 8%). Run 
 - (none)
 
 ## OPEN-Q
-- (none open; all 12 W03 OPEN-Qs answered at approval)
+- W03-7 Q2: the pinned Tatoeba files carry no author names, so chunks carry the sentence link only. Adding authors needs the `sentences_detailed` source.
+- W03-7 Q3: should the dataset LICENSE embed the full CC BY-SA legal code, or only notices and URLs (current)?
+- W03-7 Q4: should per-kanji failures block publish by default? Currently only dangling references block; per-kanji failures block only with `--strict`.
 
 ## Last decisions
+- W03-7 (session 25): Q1 a chunks with hashed names; orphan rows go to `shared` under `unowned`; words and sentences are sorted before chunking; the dataset excludes `kizuna*` sources and original tables; `manifest.json` does not list itself or `release.json.gz`; the `compareKeys` property flake (signed zero) is fixed.
 - W03-4 (session 24): rule counts live in the fingerprint; with an empty baseline only dangling references fail CI (Q5); `--strict` skips curriculum words (Q6); dropped rows are listed, never failing (Q7); the core-primary-reading rule needs a passing curriculum word (Q8); the fingerprint uses 64-bit sha256 prefixes (Q9); atomic kanji (no KanjiVG sub-elements) pass decomposition, but all-dropped ones fail (Q10, Q11); any removed core reading is core-lost (Q12).
 - W03-5 (session 23): one current `content_release`; migration 0004 allows only the `is_current` true→false flip, plus a one-current index; reload of the same semver with equal content is a no-op, with different content is refused; 691 `kanji_component` rows without parents are dropped and counted; radicals come from the Unicode Kangxi block; KRADFILE is not a release table.
 - W03-1 (session 22): componentless kanji count as one component, themselves (Q5); curated `visual_similar` weight 1.0 (Q6); curated pairs outside the teach set are skipped and counted (Q7); top-k caps are mutual, and the summary reports isolated kanji per kind (Q8); 静 is in the 青 series.
