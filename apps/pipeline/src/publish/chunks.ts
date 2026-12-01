@@ -88,7 +88,7 @@ export function buildChunks(
 ): ChunkResult {
   const files: OutFile[] = [];
   const kanjiRows = rows(tables, 'kanji');
-  const wordRows = rows(tables, 'word');
+  const wordRows = [...rows(tables, 'word')].sort((a, b) => num(a.entSeq) - num(b.entSeq));
   const kanjiSet = new Set(kanjiRows.map((k) => String(k.literal)));
   const wordSet = new Set(wordRows.map((w) => num(w.entSeq)));
   const unowned: Record<string, Row[]> = {};
@@ -178,7 +178,7 @@ export function buildChunks(
   }
   for (const r of wordKanji) if (!wordSet.has(num(r.wordEntSeq))) orphan('word_kanji', r);
 
-  const sentenceRows = rows(tables, 'sentence');
+  const sentenceRows = [...rows(tables, 'sentence')].sort((a, b) => num(a.id) - num(b.id));
   const sentenceIndex: { first: string; last: string; path: string }[] = [];
   for (let i = 0; i < sentenceRows.length; i += CHUNK_SIZE) {
     const slice = sentenceRows.slice(i, i + CHUNK_SIZE);

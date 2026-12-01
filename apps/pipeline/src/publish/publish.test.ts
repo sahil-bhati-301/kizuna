@@ -224,6 +224,36 @@ describe('publish', () => {
     ]);
   });
 
+  it('chunks shuffled rows by ranges, each row once', () => {
+    const word = (i: number) => ({
+      entSeq: i,
+      headword: 'a',
+      kana: 'a',
+      senses: [],
+      isCommon: false,
+      freqRank: null,
+    });
+    const ids = Array.from({ length: 1500 }, (_, i) => i + 1);
+    const shuffled = [...ids].sort((a, b) => ((a * 7919) % 1511) - ((b * 7919) % 1511));
+    const tables = {
+      word: shuffled.map(word),
+      sentence: shuffled.map((i) => ({ id: String(i) })),
+    };
+    const { files, index } = buildChunks(tables, () => null);
+    expect(index.words.map((w) => [w.first, w.last])).toEqual([
+      [1, 1000],
+      [1001, 1500],
+    ]);
+    expect(index.sentences.map((s) => [s.first, s.last])).toEqual([
+      ['1', '1000'],
+      ['1001', '1500'],
+    ]);
+    const seen: number[] = [];
+    for (const f of files.filter((x) => x.path.startsWith('words/')))
+      for (const w of JSON.parse(f.bytes.toString()).words) seen.push(w.entSeq);
+    expect(seen.sort((a, b) => a - b)).toEqual(ids);
+  });
+
   it('matches the golden publish tree', async () => {
     const { release, report } = await fixture();
     const { files } = publish({ release, report, kanjivgXml: XML });
