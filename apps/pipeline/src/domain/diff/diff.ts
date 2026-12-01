@@ -45,9 +45,11 @@ export function rowKey(table: string, row: Row): string {
   return fields.map((f) => String(row[f])).join('|');
 }
 
+const INTEGER = /^\d+$/;
+
 /**
- * Orders row keys: '|'-separated parts compared numerically when both are integers, else by
- * code point. Deterministic for any key set.
+ * Orders row keys part by part ('|'-separated): integer parts before text parts, integers by
+ * value (then by text, so "01" and "1" stay distinct), text by code point. A total order.
  */
 export function compareKeys(a: string, b: string): number {
   const x = a.split('|');
@@ -55,7 +57,12 @@ export function compareKeys(a: string, b: string): number {
   for (let i = 0; i < Math.min(x.length, y.length); i++) {
     const p = x[i]!;
     const q = y[i]!;
-    const d = /^\d+$/.test(p) && /^\d+$/.test(q) ? Number(p) - Number(q) : compareCodePoints(p, q);
+    const pn = INTEGER.test(p);
+    const qn = INTEGER.test(q);
+    let d: number;
+    if (pn && qn) d = Number(p) - Number(q) || compareCodePoints(p, q);
+    else if (pn !== qn) d = pn ? -1 : 1;
+    else d = compareCodePoints(p, q);
     if (d !== 0) return d;
   }
   return x.length - y.length;
@@ -232,11 +239,17 @@ function primaryChanges(prev: Fingerprint, next: Fingerprint): MeaningChange[] {
   return out.map((c) => ({ type: 'primary-changed', ...c }));
 }
 
+/**
+ * A reading that was core and is no longer: kept but not core, or (Q12) removed while its kanji
+ * stays in the release. A reading removed together with its kanji is a removal only.
+ */
 function coreLost(prev: Fingerprint, next: Fingerprint): MeaningChange[] {
+  const nextKanji = next.tables.kanji ?? {};
   const ids: string[] = [];
   for (const [id, r] of Object.entries(prev.readings)) {
+    if (!r.isCore) continue;
     const now = next.readings[id];
-    if (r.isCore && now !== undefined && !now.isCore) ids.push(id);
+    if (now === undefined ? Object.hasOwn(nextKanji, r.kanji) : !now.isCore) ids.push(id);
   }
   ids.sort(compareCodePoints);
   return ids.map((readingId) => ({ type: 'core-lost', readingId }));

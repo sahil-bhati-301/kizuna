@@ -25,6 +25,11 @@ export interface ValidateInput {
   /** Kanji with a stroke SVG in the KanjiVG bundle. */
   readonly strokeSvgs: ReadonlySet<string>;
   readonly dropped?: readonly DroppedRow[];
+  /**
+   * Q10, Q11: kanji that KanjiVG gives sub-elements, from the KanjiVG import (passed by the
+   * build). Default: kanji with kanji_component rows in the release or dropped by the build.
+   */
+  readonly kanjivgDecomposed?: ReadonlySet<string>;
 }
 
 export interface KanjiFailure {
@@ -158,7 +163,10 @@ export function validateRelease(input: ValidateInput): ValidationReport {
       .map((d) => d.key.split('|')[0]!),
   );
   // Q10: atomic = a stroke SVG and no sub-elements in KanjiVG (W03-1 Q5).
-  const isAtomic = (k: string) => !decomposed.has(k) && input.strokeSvgs.has(k) && !lostRows.has(k);
+  const hasSubElements = (k: string) =>
+    input.kanjivgDecomposed?.has(k) ?? (decomposed.has(k) || lostRows.has(k));
+  const isAtomic = (k: string) =>
+    !decomposed.has(k) && !hasSubElements(k) && !lostRows.has(k) && input.strokeSvgs.has(k);
   const passes: Record<KanjiRule, (k: string) => boolean> = {
     keyword: (k) => keywordOf.has(k),
     'core-reading': (k) => withCore.has(k),

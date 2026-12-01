@@ -87,6 +87,8 @@ export interface ValidationOutcome {
 /** What the build knows beyond the release: the rows `dropDangling` removed (W03-4 Q7). */
 export interface ValidationContext {
   readonly dropped: readonly DroppedRow[];
+  /** Kanji that KanjiVG gives sub-elements (W03-4 Q10, Q11): the rest are atomic. */
+  readonly kanjivgDecomposed: ReadonlySet<string>;
 }
 /** W03-4 plugs its release validation in here (`release/report.ts`); the default does nothing. */
 export type ValidationHook = (
@@ -339,6 +341,7 @@ export async function buildRelease(io: ReleaseIo, opts: BuildOptions = {}): Prom
   stage('validate');
   const outcome = await (opts.validate ?? (() => ({ lines: [] })))(release, {
     dropped: dangling.dropped,
+    kanjivgDecomposed: new Set(kvg.kanjiComponents.map((r) => r.kanjiLiteral)),
   });
   report.push(...outcome.lines);
   return { release, reportLines: report };

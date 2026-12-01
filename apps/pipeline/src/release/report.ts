@@ -167,6 +167,7 @@ export function validationHook(opts: ValidationHookOptions): ValidationHook {
       tables: release.tables,
       strokeSvgs: opts.strokeSvgs,
       dropped: ctx?.dropped ?? [],
+      ...(ctx ? { kanjivgDecomposed: ctx.kanjivgDecomposed } : {}),
     });
     if (opts.onReport) {
       const previous = opts.previous ?? EMPTY_FINGERPRINT;
