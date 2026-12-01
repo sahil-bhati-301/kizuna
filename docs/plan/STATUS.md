@@ -1,21 +1,21 @@
 # STATUS
 
-Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: session 23 (/wp W03-5)
-Light: 🟢 green at session 23 end (week 20% vs line 30% on day 2, 5h 30%). Run /budget with /usage figures at the start and end of every session.
+Phase 0 · Week W03 (Pipeline III and release 0.1) · planned and approved · Updated: session 24 (/wp W03-4)
+Light: 🟢 green at session 24 start (week 20% vs line 30% on day 2, 5h 30%); end figures pending. Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W03-5 PR #33 open: owner review and merge.
-- Next: W03-4 (Tier A, validation rules plugging into the W03-5 hook), then W03-7 (publish).
+- W03-4 PR #34 open: owner review and merge.
+- Next: W03-7 (publish; write the release fingerprint per published release).
 - W03 plan: 7 WPs, 5.5 M-eq (limit 7.2), ≈17.5%. The §7 W03-5 is split into W03-5 (build, DB load, determinism) and W03-7 (publish).
 - W03 Tier A WPs (W03-1, W03-4): one per session, each in its own 5h window.
 - Owner: confirm W02-3 D7 (ち/つ → じ/ず is rendaku); triage content/review/queue.yaml (O-7, 4,552 items); re-verify source licences (O-6) before the release.
 - Owner: send /usage figures at the end of every session (none for W02-4, W02-5, W02-6).
 
 ## Active WPs
-- W03-5 release build: done, PR #33 open. `release:build` runs every stage (full build 29 s, load 13 s); `release:load` replaces content in one transaction; CI job `release-determinism` added (not yet run on CI). Migration 0004 lets `is_current` flip (deviation).
+- W03-4 validation and diff: done, PR #34 open. 0.1.0 verdict OK: core reading 54 failures (blocks `--strict`, Gate 0), decomposition 0 (57 atomic), curriculum words 275 (report only), 691 dropped rows listed. Fingerprint 6.5 MB.
 
 ## Merged in W03
-- W03-3 overrides (PR #27) · W03-2 feature tags (PR #28) · W03-6 keyword drafting (PR #29) · W03-1 relations v1 (PR #30) · keyword packets 002–018 (PRs #31, #32)
+- W03-5 release build (PR #33) · W03-3 overrides (PR #27) · W03-2 feature tags (PR #28) · W03-6 keyword drafting (PR #29) · W03-1 relations v1 (PR #30) · keyword packets 002–018 (PRs #31, #32)
 
 ## Merged in W02 (all 6 WPs)
 - W02-2 JMdict common subset → word (PR #19): 30,188 words
@@ -44,6 +44,7 @@ Light: 🟢 green at session 23 end (week 20% vs line 30% on day 2, 5h 30%). Run
 - (none open; all 12 W03 OPEN-Qs answered at approval)
 
 ## Last decisions
+- W03-4 (session 24): rule counts live in the fingerprint; with an empty baseline only dangling references fail CI (Q5); `--strict` skips curriculum words (Q6); dropped rows are listed, never failing (Q7); the core-primary-reading rule needs a passing curriculum word (Q8); the fingerprint uses 64-bit sha256 prefixes (Q9); atomic kanji (no KanjiVG sub-elements) pass decomposition, but all-dropped ones fail (Q10, Q11); any removed core reading is core-lost (Q12).
 - W03-5 (session 23): one current `content_release`; migration 0004 allows only the `is_current` true→false flip, plus a one-current index; reload of the same semver with equal content is a no-op, with different content is refused; 691 `kanji_component` rows without parents are dropped and counted; radicals come from the Unicode Kangxi block; KRADFILE is not a release table.
 - W03-1 (session 22): componentless kanji count as one component, themselves (Q5); curated `visual_similar` weight 1.0 (Q6); curated pairs outside the teach set are skipped and counted (Q7); top-k caps are mutual, and the summary reports isolated kanji per kind (Q8); 静 is in the 青 series.
 - W03-6 (session 21): authoring code in `apps/pipeline/src/authoring/`; `W_COPIED_MEANING` flag added; `authoring:sheet` writes one 120-row batch per run; packet component keywords come from the draft file, so later packets gain them only when regenerated after drafting.
