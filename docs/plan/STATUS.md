@@ -1,12 +1,11 @@
 # STATUS
 
-Phase 0 · Week W04 (Scheduler core and simulation · Gate 0) · not planned · Updated: W03 retro
+Phase 0 · Week W04 (Scheduler core and simulation · Gate 0) · planned, awaiting owner approval · Updated: W04 planning
 Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- `/plan-week W04`. W04 is the Gate 0 week: W04-1 to W04-4 (FSRS adapter, sim, workload gate, facet report) and `/gate 0`.
-- W03 measured ≈2.5% per M-eq (0.80 × estimate); capacity next week ≈22 M-eq (range 18–26). Plan at 8 M-eq or more; Tier A WPs still run 4–5% (one per session, own 5h window).
-- Gate 0 needs all 2,136 Jōyō kanji to pass validation: 54 fail the core-reading rule today. Plan a named fix task (overrides or accepted exceptions) in W04; there is no WP slot for it.
+- Owner: approve docs/plan/weeks/W04.md and answer its 11 OPEN-Qs (9 Tier A). Then `/wp W04-5` and `/wp W04-6` (day 1), W04-1 to W04-4 (days 2–5), `/gate 0`.
+- Gate 0 needs all 2,136 Jōyō kanji to pass validation (W04-5 closes the 54 core-reading failures) and O-10 (100-kanji spot check).
 
 ## Active WPs
 - (none). All 7 W03 WPs merged.
