@@ -51,6 +51,8 @@ export interface MissingAlignedWord {
 export interface ValidationReport {
   /** Teachable (Jōyō) kanji checked. */
   teachable: number;
+  /** Q10: teachable kanji passing decomposition as atomic (stroke SVG, no KanjiVG sub-elements). */
+  atomic: number;
   kanjiFailures: KanjiFailure[];
   ruleCounts: RuleCounts;
   /** Keyword status of the teachable kanji that have one (Q1 b). */
@@ -149,10 +151,18 @@ export function validateRelease(input: ValidateInput): ValidationReport {
       .map((r) => String(r.kanjiLiteral)),
   );
   const decomposed = new Set(rows(t, 'kanji_component').map((r) => String(r.kanjiLiteral)));
+  // Q11: a kanji whose kanji_component rows the build dropped (Q7) is not atomic.
+  const lostRows = new Set(
+    (input.dropped ?? [])
+      .filter((d) => d.table === 'kanji_component')
+      .map((d) => d.key.split('|')[0]!),
+  );
+  // Q10: atomic = a stroke SVG and no sub-elements in KanjiVG (W03-1 Q5).
+  const isAtomic = (k: string) => !decomposed.has(k) && input.strokeSvgs.has(k) && !lostRows.has(k);
   const passes: Record<KanjiRule, (k: string) => boolean> = {
     keyword: (k) => keywordOf.has(k),
     'core-reading': (k) => withCore.has(k),
-    decomposition: (k) => decomposed.has(k),
+    decomposition: (k) => decomposed.has(k) || isAtomic(k),
     'stroke-svg': (k) => input.strokeSvgs.has(k),
   };
   const ruleCounts: RuleCounts = {
@@ -163,7 +173,9 @@ export function validateRelease(input: ValidateInput): ValidationReport {
   };
   const keywords = { reviewed: 0, draft: 0, placeholder: 0 };
   const kanjiFailures: KanjiFailure[] = [];
+  let atomic = 0;
   for (const k of teachable) {
+    if (isAtomic(k)) atomic += 1;
     const kw = keywordOf.get(k);
     if (kw) keywords[keywordStatus(kw)] += 1;
     const failed = KANJI_RULES.filter((rule) => !passes[rule](k));
@@ -227,6 +239,7 @@ export function validateRelease(input: ValidateInput): ValidationReport {
 
   return {
     teachable: teachable.length,
+    atomic,
     kanjiFailures,
     ruleCounts,
     keywords,
@@ -257,6 +270,7 @@ export function summaryLines(report: ValidationReport): string[] {
     `validation: ${r.teachable} teachable kanji, ${r.kanjiFailures.length} failing at least one rule`,
     'per-kanji rule failures:',
     ...KANJI_RULES.map((rule) => `  ${rule}: ${r.ruleCounts[rule]}`),
+    `atomic kanji (decomposition passed with a stroke SVG and no sub-elements): ${r.atomic}`,
     `keywords: reviewed ${r.keywords.reviewed}, draft ${r.keywords.draft}, placeholder ${r.keywords.placeholder}`,
     `dangling references: ${r.dangling.length}${r.dangling.length > 0 ? ` (${perTable(r.dangling)})` : ''}`,
     ...r.dangling

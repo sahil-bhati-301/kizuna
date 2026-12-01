@@ -3,6 +3,7 @@ export {
   DIFF_TABLES,
   DuplicateKeyError,
   EMPTY_FINGERPRINT,
+  HASH_HEX_CHARS,
   KEY_FIELDS,
   compareKeys,
   diffReleases,

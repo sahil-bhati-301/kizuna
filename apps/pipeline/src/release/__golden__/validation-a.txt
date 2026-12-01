@@ -1,4 +1,4 @@
-{"teachable":3,"ruleCounts":{"keyword":0,"core-reading":2,"decomposition":0,"stroke-svg":1},"keywords":{"reviewed":0,"draft":1,"placeholder":2},"kanjiFailures":[
+{"teachable":3,"atomic":0,"ruleCounts":{"keyword":0,"core-reading":2,"decomposition":0,"stroke-svg":1},"keywords":{"reviewed":0,"draft":1,"placeholder":2},"kanjiFailures":[
 {"kanji":"日","rules":["core-reading"]},
 {"kanji":"生","rules":["core-reading","stroke-svg"]}
 ],"dangling":[],"curriculumWords":[
@@ -13,6 +13,7 @@ per-kanji rule failures:
   core-reading: 2
   decomposition: 0
   stroke-svg: 1
+atomic kanji (decomposition passed with a stroke SVG and no sub-elements): 0
 keywords: reviewed 0, draft 1, placeholder 2
 dangling references: 0
 curriculum words failing the aligned-reading rule (report only): 1

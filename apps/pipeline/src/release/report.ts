@@ -3,7 +3,13 @@
  * fingerprint file (Q3 a, Q5) and the validation hook the release build calls last.
  */
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { compareKeys, diffReleases, EMPTY_FINGERPRINT, fingerprint } from '../domain/diff/index.ts';
+import {
+  compareKeys,
+  diffReleases,
+  EMPTY_FINGERPRINT,
+  fingerprint,
+  HASH_HEX_CHARS,
+} from '../domain/diff/index.ts';
 import type {
   AlignmentMeaning,
   Fingerprint,
@@ -30,6 +36,7 @@ function canonical(doc: Readonly<Record<string, unknown>>): string {
 export function reportJson(report: ValidationReport): string {
   return canonical({
     teachable: report.teachable,
+    atomic: report.atomic,
     ruleCounts: report.ruleCounts,
     keywords: report.keywords,
     kanjiFailures: report.kanjiFailures,
@@ -69,13 +76,13 @@ const sortedKeys = (o: Readonly<Record<string, unknown>>): string[] =>
 
 /**
  * The file layout is columnar so gzip compresses the sorted keys well: per table, the keys
- * (sorted) and their hashes in one string, 64 hex characters per key.
+ * (sorted) and their hashes in one string, HASH_HEX_CHARS (16, Q9 b) hex characters per key.
  */
 interface FingerprintFile {
   format: string;
   semver: string | null;
   ruleCounts: Record<string, number> | null;
-  tables: Record<string, { keys: string[]; sha256: string }>;
+  tables: Record<string, { keys: string[]; hashes: string }>;
   /** [id, kanji, kind, isCore, isPrimaryOfKind] */
   readings: [string, string, string, boolean, boolean][];
   /** [wordEntSeq|position, readingId, phenomenon] */
@@ -87,7 +94,7 @@ export function fingerprintGz(fp: Fingerprint): Buffer {
   for (const name of Object.keys(fp.tables)) {
     const map = fp.tables[name]!;
     const keys = sortedKeys(map);
-    tables[name] = { keys, sha256: keys.map((k) => map[k]).join('') };
+    tables[name] = { keys, hashes: keys.map((k) => map[k]).join('') };
   }
   const file: FingerprintFile = {
     format: FINGERPRINT_FORMAT,
@@ -112,14 +119,14 @@ export function parseFingerprintGz(bytes: Uint8Array): Fingerprint {
   if (file.format !== FINGERPRINT_FORMAT)
     throw new Error(`fingerprint format ${String(file.format)} is not ${FINGERPRINT_FORMAT}`);
   const tables: Record<string, Record<string, string>> = {};
-  for (const [name, { keys, sha256 }] of Object.entries(file.tables)) {
-    if (sha256.length !== keys.length * 64)
+  for (const [name, { keys, hashes }] of Object.entries(file.tables)) {
+    if (hashes.length !== keys.length * HASH_HEX_CHARS)
       throw new Error(
-        `fingerprint table ${name}: ${keys.length} keys, ${sha256.length} hash chars`,
+        `fingerprint table ${name}: ${keys.length} keys, ${hashes.length} hash chars`,
       );
     const map: Record<string, string> = {};
     keys.forEach((k, i) => {
-      map[k] = sha256.slice(i * 64, (i + 1) * 64);
+      map[k] = hashes.slice(i * HASH_HEX_CHARS, (i + 1) * HASH_HEX_CHARS);
     });
     tables[name] = map;
   }

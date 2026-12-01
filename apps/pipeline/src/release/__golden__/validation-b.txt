@@ -1,4 +1,4 @@
-{"teachable":4,"ruleCounts":{"keyword":1,"core-reading":3,"decomposition":1,"stroke-svg":2},"keywords":{"reviewed":0,"draft":1,"placeholder":2},"kanjiFailures":[
+{"teachable":4,"atomic":0,"ruleCounts":{"keyword":1,"core-reading":3,"decomposition":1,"stroke-svg":2},"keywords":{"reviewed":0,"draft":1,"placeholder":2},"kanjiFailures":[
 {"kanji":"一","rules":["keyword","core-reading","decomposition","stroke-svg"]},
 {"kanji":"日","rules":["core-reading"]},
 {"kanji":"生","rules":["core-reading","stroke-svg"]}
@@ -16,6 +16,7 @@ per-kanji rule failures:
   core-reading: 3
   decomposition: 1
   stroke-svg: 2
+atomic kanji (decomposition passed with a stroke SVG and no sub-elements): 0
 keywords: reviewed 0, draft 1, placeholder 2
 dangling references: 1 (sentence 1)
   sentence 12: wordIds 99 is missing

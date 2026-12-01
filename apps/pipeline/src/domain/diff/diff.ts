@@ -78,7 +78,7 @@ export interface Fingerprint {
   readonly semver: string | null;
   /** Q5: per-rule failure counts of the release; null = none recorded (empty baseline). */
   readonly ruleCounts: Readonly<Record<string, number>> | null;
-  /** Table -> rowKey -> sha256 hex of JSON.stringify(row). */
+  /** Table -> rowKey -> first 16 hex chars of the sha256 of JSON.stringify(row) (Q9 b). */
   readonly tables: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** Reading ID -> meaning fields. */
   readonly readings: Readonly<Record<string, ReadingMeaning>>;
@@ -106,7 +106,11 @@ export interface FingerprintInput {
   readonly tables: Readonly<Record<string, readonly Row[]>>;
 }
 
-const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
+/** Q9 b: hex characters of the row sha256 kept per row (a 64-bit prefix). */
+export const HASH_HEX_CHARS = 16;
+
+const rowHash = (text: string): string =>
+  createHash('sha256').update(text).digest('hex').slice(0, HASH_HEX_CHARS);
 
 export function fingerprint(
   release: FingerprintInput,
@@ -115,7 +119,7 @@ export function fingerprint(
   const tables: Record<string, Record<string, string>> = {};
   for (const table of DIFF_TABLES) {
     const rows = release.tables[table] ?? [];
-    const keyed = rows.map((row) => [rowKey(table, row), sha256(JSON.stringify(row))] as const);
+    const keyed = rows.map((row) => [rowKey(table, row), rowHash(JSON.stringify(row))] as const);
     keyed.sort((a, b) => compareKeys(a[0], b[0]));
     const map: Record<string, string> = {};
     for (const [key, hash] of keyed) {
