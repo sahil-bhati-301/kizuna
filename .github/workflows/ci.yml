@@ -67,7 +67,10 @@ jobs:
 
       # Two full builds from the committed sources; the sha256 of release.json.gz must match.
       # Tatoeba needs bzip2 and tar, which the runner image has.
-      - name: Build the release twice
+      # Each build also validates the release (W03-4 Q4 a) and exits 1 when the verdict fails:
+      # any dangling reference, or a per-kanji rule count above the previous release's fingerprint
+      # in content/releases/ (none for 0.1.0, the empty baseline, Q5).
+      - name: Build and validate the release twice
         run: |
           start=$(date +%s)
           pnpm --filter @kizuna/pipeline release:build "$RUNNER_TEMP/release-a"
@@ -78,3 +81,19 @@ jobs:
           echo "a=$a"
           echo "b=$b"
           test "$a" = "$b"
+
+      - name: Validation summary and release diff
+        if: always()
+        run: |
+          dir="$RUNNER_TEMP/release-a/0.1.0"
+          test -f "$dir/summary.txt" || exit 0
+          {
+            echo '### Release validation'
+            echo '```'
+            sed -n '/^validation:/,$p' "$dir/summary.txt"
+            echo '```'
+            echo '### Release diff'
+            echo '```'
+            cat "$dir/diff.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

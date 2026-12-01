@@ -1,0 +1,24 @@
+{"teachable":3,"atomic":0,"ruleCounts":{"keyword":0,"core-reading":2,"decomposition":0,"stroke-svg":1},"keywords":{"reviewed":0,"draft":1,"placeholder":2},"kanjiFailures":[
+{"kanji":"日","rules":["core-reading"]},
+{"kanji":"生","rules":["core-reading","stroke-svg"]}
+],"dangling":[],"curriculumWords":[
+{"entSeq":1,"headword":"日本","positions":[0]}
+],"missingAlignedWord":[
+{"kanji":"本","readingId":"本:on:ほん"}
+],"dropped":[]}
+
+validation: 3 teachable kanji, 2 failing at least one rule
+per-kanji rule failures:
+  keyword: 0
+  core-reading: 2
+  decomposition: 0
+  stroke-svg: 1
+atomic kanji (decomposition passed with a stroke SVG and no sub-elements): 0
+keywords: reviewed 0, draft 1, placeholder 2
+dangling references: 0
+curriculum words failing the aligned-reading rule (report only): 1
+core primary readings with no aligned curriculum word (report only): 1, on 1 kanji
+rows dropped by the build (report only): 0
+top 2 failing kanji (most rules first):
+  生 core-reading, stroke-svg
+  日 core-reading
