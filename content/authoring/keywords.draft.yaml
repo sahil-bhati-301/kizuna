@@ -202,6 +202,14 @@ entries:
     prompt_version: "1"
     date: 2026-11-30
     status: draft
+  - kanji: 互
+    keyword: reciprocal
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 五
     keyword: five
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -334,6 +342,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 仲
+    keyword: relationship
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 件
     keyword: case
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -385,12 +402,30 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 伴
+    keyword: accompany
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 伸
     keyword: extend
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "007"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 似
+    keyword: resemble
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -487,6 +522,14 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 依
+    keyword: rely
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 価
     keyword: worth
     drafted_by: claude-code
@@ -573,6 +616,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 借
+    keyword: borrow
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 値
     keyword: value
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -634,12 +686,39 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 傷
+    keyword: wound
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 傾
+    keyword: lean
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 働
     keyword: work
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "004"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 像
+    keyword: statue
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -670,6 +749,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 償
+    keyword: recompense
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 優
     keyword: superior
     drafted_by: claude-code
@@ -683,6 +771,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "002"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 充
+    keyword: fill
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -870,6 +967,32 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 刊
+    keyword: publication
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 刑
+    keyword: penalty
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 列
+    keyword: row
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 初
     keyword: first
     drafted_by: claude-code
@@ -918,6 +1041,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "005"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 刻
+    keyword: engrave
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -988,6 +1120,14 @@ entries:
     packet: "001"
     prompt_version: "1"
     date: 2026-11-30
+    status: draft
+  - kanji: 功
+    keyword: merit
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
     status: draft
   - kanji: 加
     keyword: add
@@ -1080,6 +1220,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "007"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 包
+    keyword: wrap
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -1220,6 +1369,14 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "006"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 却
+    keyword: conversely
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -1436,6 +1593,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 君
+    keyword: you
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 否
     keyword: deny
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -1558,6 +1724,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 喪
+    keyword: mourning
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 営
     keyword: operate
     drafted_by: claude-code
@@ -1607,6 +1782,14 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "002"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 困
+    keyword: troubled
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -1688,6 +1871,15 @@ entries:
     prompt_version: "1"
     date: 2026-11-30
     status: draft
+  - kanji: 坂
+    keyword: incline
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 均
     keyword: average
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -1766,6 +1958,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 塚
+    keyword: mound
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 境
     keyword: frontier
     drafted_by: claude-code
@@ -1836,6 +2037,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 夕
+    keyword: evening
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 外
     keyword: outside
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -1860,6 +2070,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "005"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 夢
+    keyword: dream
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -1922,6 +2141,14 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "007"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 契
+    keyword: contract
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -2019,6 +2246,14 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 季
+    keyword: season
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 学
     keyword: learn
     drafted_by: claude-code
@@ -2032,6 +2267,15 @@ entries:
     drafted_by: claude-code
     model: claude-sonnet-5-5
     packet: "003"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 宇
+    keyword: eaves
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -2196,6 +2440,14 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 寺
+    keyword: temple
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 対
     keyword: oppose
     drafted_by: claude-code
@@ -2209,6 +2461,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "005"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 射
+    keyword: shoot
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -2254,6 +2515,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 尾
+    keyword: tail
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 局
     keyword: agency
     drafted_by: claude-code
@@ -2271,6 +2541,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 届
+    keyword: deliver
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 屋
     keyword: roof
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -2285,6 +2564,15 @@ entries:
     drafted_by: claude-code
     model: claude-sonnet-5-5
     packet: "003"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 属
+    keyword: belong
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -2395,12 +2683,30 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 巨
+    keyword: gigantic
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 差
     keyword: difference
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "004"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 巻
+    keyword: scroll
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -2412,6 +2718,24 @@ entries:
     packet: "001"
     prompt_version: "1"
     date: 2026-11-30
+    status: draft
+  - kanji: 布
+    keyword: cloth
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 希
+    keyword: rare
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
     status: draft
   - kanji: 師
     keyword: mentor
@@ -2525,6 +2849,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 底
+    keyword: bottom
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 店
     keyword: shop
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -2556,6 +2889,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "005"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 庫
+    keyword: warehouse
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -2628,6 +2970,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 弱
+    keyword: weak
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 張
     keyword: stretch
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -2645,6 +2996,15 @@ entries:
     packet: "001"
     prompt_version: "1"
     date: 2026-11-30
+    status: draft
+  - kanji: 弾
+    keyword: bullet
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
     status: draft
   - kanji: 当
     keyword: hit
@@ -2744,6 +3104,14 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 徴
+    keyword: indication
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 心
     keyword: heart
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -2811,6 +3179,33 @@ entries:
     packet: "001"
     prompt_version: "1"
     date: 2026-11-30
+    status: draft
+  - kanji: 恐
+    keyword: fear
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 息
+    keyword: breath
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 恵
+    keyword: kindness
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
     status: draft
   - kanji: 患
     keyword: ailment
@@ -2888,12 +3283,29 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 慮
+    keyword: prudence
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 憲
     keyword: constitution
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "005"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 懸
+    keyword: suspend
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -2929,6 +3341,14 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "005"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 戻
+    keyword: go back
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -3037,6 +3457,24 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 択
+    keyword: choose
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 抱
+    keyword: embrace
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 押
     keyword: push
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -3054,12 +3492,30 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 拒
+    keyword: refuse
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 招
     keyword: invite
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "007"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 拠
+    keyword: foothold
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -3142,6 +3598,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 探
+    keyword: grope
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 接
     keyword: contact
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -3169,6 +3634,24 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 掲
+    keyword: put up
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 描
+    keyword: sketch
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 提
     keyword: put forward
     drafted_by: claude-code
@@ -3182,6 +3665,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "006"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 揮
+    keyword: brandish
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -3453,6 +3945,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 星
+    keyword: star
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 映
     keyword: reflect
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -3524,12 +4025,30 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 曜
+    keyword: weekday
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 曲
     keyword: bend
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "007"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 更
+    keyword: renew
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -3565,6 +4084,15 @@ entries:
     drafted_by: claude-code
     model: claude-sonnet-5-5
     packet: "003"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 服
+    keyword: clothing
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -3630,6 +4158,15 @@ entries:
     prompt_version: "1"
     date: 2026-11-30
     status: draft
+  - kanji: 札
+    keyword: tag
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 材
     keyword: timber
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -3645,6 +4182,15 @@ entries:
     drafted_by: claude-code
     model: claude-sonnet-5-5
     packet: "003"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 束
+    keyword: bundle
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -3682,6 +4228,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 板
+    keyword: plank
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 林
     keyword: grove
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -3691,11 +4246,28 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 枚
+    keyword: sheet
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 果
     keyword: outcome
     drafted_by: claude-code
     model: claude-sonnet-5-5
     packet: "003"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 枠
+    keyword: frame
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -3714,6 +4286,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "002"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 栄
+    keyword: flourish
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -3764,6 +4345,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "002"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 棄
+    keyword: discard
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -3887,6 +4477,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 欠
+    keyword: lack
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 次
     keyword: next
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -3902,6 +4501,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "004"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 欲
+    keyword: greed
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -4062,11 +4670,29 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 永
+    keyword: eternity
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 求
     keyword: seek
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "002"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 汚
+    keyword: dirty
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -4096,6 +4722,14 @@ entries:
     packet: "001"
     prompt_version: "1"
     date: 2026-11-30
+    status: draft
+  - kanji: 沖
+    keyword: offshore
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
     status: draft
   - kanji: 沢
     keyword: wetland
@@ -4421,6 +5055,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 燃
+    keyword: burn
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 爆
     keyword: explode
     drafted_by: claude-code
@@ -4462,6 +5105,14 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "002"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 犯
+    keyword: offence
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -4694,6 +5345,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 痛
+    keyword: pain
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 療
     keyword: heal
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -4787,6 +5447,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "004"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 盤
+    keyword: tray
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -4965,6 +5634,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 秀
+    keyword: excel
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 私
     keyword: personal
     drafted_by: claude-code
@@ -4988,6 +5666,14 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "005"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 秘
+    keyword: hidden
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -5070,6 +5756,15 @@ entries:
     prompt_version: "1"
     date: 2026-11-30
     status: draft
+  - kanji: 端
+    keyword: edge
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 競
     keyword: compete
     drafted_by: claude-code
@@ -5084,6 +5779,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "005"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 笑
+    keyword: laugh
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -5148,12 +5852,29 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 節
+    keyword: joint
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 築
     keyword: build
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "007"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 籍
+    keyword: register
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -5294,6 +6015,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 絵
+    keyword: painting
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 絶
     keyword: cease
     drafted_by: claude-code
@@ -5346,6 +6076,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 緒
+    keyword: cord
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 線
     keyword: line
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -5372,11 +6111,29 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 緩
+    keyword: slacken
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 練
     keyword: hone
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "007"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 縮
+    keyword: shrink
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -5394,6 +6151,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "006"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 繰
+    keyword: reel
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -5568,6 +6334,14 @@ entries:
     prompt_version: "1"
     date: 2026-11-30
     status: draft
+  - kanji: 致
+    keyword: bring about
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 興
     keyword: revive
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -5691,6 +6465,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 著
+    keyword: renowned
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 葬
     keyword: bury
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -5768,6 +6551,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 街
+    keyword: street
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 衛
     keyword: defence
     drafted_by: claude-code
@@ -5832,6 +6624,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "005"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 複
+    keyword: duplicate
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -5917,6 +6718,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "002"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 触
+    keyword: touch
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -6019,6 +6829,14 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "002"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 誌
+    keyword: periodical
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -6192,6 +7010,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 貢
+    keyword: tribute
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 貨
     keyword: currency
     drafted_by: claude-code
@@ -6243,12 +7070,30 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 賃
+    keyword: rent
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 資
     keyword: resources
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "002"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 賛
+    keyword: approve
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -6267,6 +7112,14 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "004"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 購
+    keyword: purchase
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -6304,12 +7157,30 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 越
+    keyword: cross over
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 足
     keyword: foot
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
     drafted_by: claude-code
     model: claude-sonnet-5-5
     packet: "003"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 跡
+    keyword: tracks
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -6327,6 +7198,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "007"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 躍
+    keyword: leap
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -6472,6 +7352,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 迷
+    keyword: astray
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 追
     keyword: chase
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -6496,6 +7385,15 @@ entries:
     drafted_by: claude-code
     model: claude-sonnet-5-5
     packet: "003"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 逃
+    keyword: escape
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -6585,6 +7483,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 遊
+    keyword: play
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 運
     keyword: convey
     drafted_by: claude-code
@@ -6623,6 +7530,15 @@ entries:
     drafted_by: claude-code
     model: claude-sonnet-5-5
     packet: "003"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 遠
+    keyword: distant
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -6670,11 +7586,29 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 還
+    keyword: send back
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 邦
     keyword: homeland
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "006"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 邸
+    keyword: mansion
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -6693,6 +7627,15 @@ entries:
     packet: "001"
     prompt_version: "1"
     date: 2026-11-30
+    status: draft
+  - kanji: 郵
+    keyword: mail
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
     status: draft
   - kanji: 都
     keyword: metropolis
@@ -6755,6 +7698,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 鈴
+    keyword: small bell
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 鉄
     keyword: iron
     reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
@@ -6796,6 +7748,15 @@ entries:
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "004"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 閉
+    keyword: shut
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -6997,11 +7958,47 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 雨
+    keyword: rain
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 電
     keyword: electric
     drafted_by: claude-code
     model: claude-sonnet-5-5
     packet: "003"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 需
+    keyword: demand
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 震
+    keyword: quake
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 露
+    keyword: dew
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -7075,6 +8072,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 項
+    keyword: item
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 順
     keyword: in order
     drafted_by: claude-code
@@ -7133,6 +8139,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 願
+    keyword: petition
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 類
     keyword: category
     drafted_by: claude-code
@@ -7168,6 +8183,15 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 養
+    keyword: foster
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 館
     keyword: hall
     drafted_by: claude-code
@@ -7184,6 +8208,14 @@ entries:
     packet: "001"
     prompt_version: "1"
     date: 2026-11-30
+    status: draft
+  - kanji: 香
+    keyword: fragrance
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
     status: draft
   - kanji: 馬
     keyword: horse
@@ -7203,11 +8235,28 @@ entries:
     prompt_version: "1"
     date: 2026-12-01
     status: draft
+  - kanji: 駐
+    keyword: stationed
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
   - kanji: 験
     keyword: experiment
     drafted_by: claude-code
     model: claude-opus-5-5
     packet: "004"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 骨
+    keyword: bone
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
@@ -7226,6 +8275,15 @@ entries:
     drafted_by: claude-code
     model: claude-sonnet-5-5
     packet: "003"
+    prompt_version: "1"
+    date: 2026-12-01
+    status: draft
+  - kanji: 鹿
+    keyword: deer
+    reason: Core sense of the kanji; the plain dictionary word is the clearest keyword.
+    drafted_by: claude-code
+    model: claude-opus-5-5
+    packet: "008"
     prompt_version: "1"
     date: 2026-12-01
     status: draft
