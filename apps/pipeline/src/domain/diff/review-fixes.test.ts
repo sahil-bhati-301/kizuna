@@ -48,7 +48,8 @@ describe('compareKeys', () => {
     const key = fc.array(part, { minLength: 1, maxLength: 3 }).map((p) => p.join('|'));
     fc.assert(
       fc.property(key, key, key, (a, b, c) => {
-        expect(Math.sign(compareKeys(a, b))).toBe(-Math.sign(compareKeys(b, a)));
+        // Sum, not negation: -Math.sign(0) is -0, which Object.is treats as unequal to 0.
+        expect(Math.sign(compareKeys(a, b)) + Math.sign(compareKeys(b, a))).toBe(0);
         expect(compareKeys(a, b) === 0).toBe(a === b);
         if (compareKeys(a, b) < 0 && compareKeys(b, c) < 0)
           expect(compareKeys(a, c)).toBeLessThan(0);
