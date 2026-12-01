@@ -208,6 +208,23 @@ describe('per-kanji rules (AC 1): one fixture kanji per rule', () => {
     expect(r.atomic).toBe(2);
   });
 
+  it('decomposition (Q11): a kanji whose only rows were dropped is not atomic and fails', () => {
+    const t = base();
+    addKanji(t, '三', { decomposition: true }); // 三 is in SVGS; its KanjiVG rows were dropped
+    const dropped = [
+      { table: 'kanji_component', key: '三|2' },
+      { table: 'kanji_component', key: '三|1' },
+    ];
+    const r = validateRelease({ tables: t, strokeSvgs: SVGS, dropped });
+    expect(r.kanjiFailures).toEqual([{ kanji: '三', rules: ['decomposition'] }]);
+    expect(r.ruleCounts.decomposition).toBe(1);
+    expect(r.atomic).toBe(0);
+    expect(r.dropped).toEqual([
+      { table: 'kanji_component', key: '三|1' },
+      { table: 'kanji_component', key: '三|2' },
+    ]);
+  });
+
   it('decomposition (Q10): a kanji with neither kanji_component rows nor a stroke SVG fails', () => {
     const t = base();
     addKanji(t, '六', { decomposition: true }); // 六 is not in SVGS
