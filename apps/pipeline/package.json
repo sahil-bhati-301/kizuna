@@ -24,6 +24,7 @@
     "release:build": "node --experimental-strip-types src/release/cli.ts",
     "release:spot-check": "node --experimental-strip-types src/release/spot-check-cli.ts",
     "release:load": "node --experimental-strip-types src/release/load-cli.ts",
+    "sim:snapshot": "node --experimental-strip-types src/release/sim-snapshot-cli.ts",
     "release:publish": "node --experimental-strip-types src/publish/cli.ts"
   },
   "dependencies": {

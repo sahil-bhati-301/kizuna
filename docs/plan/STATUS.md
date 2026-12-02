@@ -4,11 +4,12 @@ Phase 0 · Week W04 (Scheduler core and simulation · Gate 0) · planned and app
 Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- Plan approved, all OPEN-Qs answered (recommendations taken). Start with `/wp W04-5` and `/wp W04-6` (day 1), W04-1 to W04-4 (days 2–5), `/gate 0`.
+- W04-5 and W04-6 done. Next: W04-1 to W04-4 (days 2–5), then `/gate 0`.
 - Gate 0 needs all 2,136 Jōyō kanji to pass validation (W04-5 closes the 54 core-reading failures) and O-10 (100-kanji spot check).
 
 ## Active WPs
-- W04-5: done, PR open (branch claude/clever-cori-cwa75y). `release:build --strict` exits 0; 0.1.1 fingerprint committed.
+- W04-5: merged (PR #38). `release:build --strict` exits 0; 0.1.1 fingerprint committed.
+- W04-6: done, PR #39 open (branch claude/funny-darwin-z2t26u). `content/sim/curriculum-0.1.1.json.gz` committed (2,136 kanji, 5,895 words, 175 KB).
 
 ## Merged in W03 (all 7 WPs)
 - W03-3 overrides (PR #27) · W03-2 feature tags (PR #28) · W03-6 keyword drafting (PR #29) · W03-1 relations v1 (PR #30) · keyword packets 002–018 (PRs #31, #32) · W03-5 release build (PR #33) · W03-4 validation and diff (PR #34) · W03-7 publish (PR #35)

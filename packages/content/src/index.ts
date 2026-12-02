@@ -2,3 +2,11 @@ export * from './schema/index.js';
 export * from './types/index.js';
 export { buildReadingId, parseReadingId } from './domain/reading-id.js';
 export type { ReadingIdParts, ReadingKind } from './domain/reading-id.js';
+export { SIM_SNAPSHOT_FORMAT, parseSimSnapshot } from './domain/sim-snapshot.js';
+export type {
+  SimCoreReading,
+  SimKanji,
+  SimReadingKind,
+  SimSnapshot,
+  SimWord,
+} from './domain/sim-snapshot.js';
