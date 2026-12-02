@@ -2,6 +2,7 @@
 export {
   SPOT_CHECK_COLUMNS,
   SPOT_CHECK_SIZE,
+  parseSeed,
   sample,
   seededRng,
   spotCheckCsv,

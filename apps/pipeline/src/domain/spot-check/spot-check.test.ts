@@ -1,6 +1,6 @@
 /** W04-5 AC 4: the sampler is deterministic and the sheet has the agreed columns. */
 import { describe, expect, it } from 'vitest';
-import { SPOT_CHECK_COLUMNS, sample, spotCheckCsv, spotCheckRows } from './index.ts';
+import { SPOT_CHECK_COLUMNS, parseSeed, sample, spotCheckCsv, spotCheckRows } from './index.ts';
 import type { SpotTables } from './index.ts';
 
 const kanji = Array.from({ length: 300 }, (_, i) => ({
@@ -104,5 +104,15 @@ describe('spot-check sheet', () => {
   it('samples without repeats', () => {
     const s = sample([1, 2, 3, 4, 5], 5, 42);
     expect([...s].sort()).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe('seed parsing', () => {
+  it('accepts integers from 0 to 2^32 - 1', () => {
+    expect(parseSeed('0')).toBe(0);
+    expect(parseSeed('4294967295')).toBe(4294967295);
+  });
+  it.each(['4294967296', '-1', '1.5', 'abc', '', undefined])('rejects %s', (v) => {
+    expect(() => parseSeed(v)).toThrow(/--seed/);
   });
 });

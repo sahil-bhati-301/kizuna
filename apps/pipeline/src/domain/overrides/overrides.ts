@@ -249,13 +249,15 @@ export function applyOverrides(tables: Tables, overrides: readonly Override[]): 
   return { tables: Object.fromEntries(state), applied };
 }
 
+/** The count line of the build summary (W04-5): the same text `overrideSummaryLines` starts with. */
+export function overrideCountLine(applied: readonly AppliedOverride[]): string {
+  const changed = applied.filter((a) => a.changed).length;
+  return `overrides applied: ${applied.length} (${changed} changed rows)`;
+}
+
 /** Build summary lines (Q1 a): every applied override by id, file and author. */
 export function overrideSummaryLines(applied: readonly AppliedOverride[]): string[] {
-  const changed = applied.filter((a) => a.changed).length;
-  return [
-    `overrides applied: ${applied.length} (${changed} changed rows)`,
-    ...applied.map((a) => `  ${a.id} (${a.file}, ${a.author})`),
-  ];
+  return [overrideCountLine(applied), ...applied.map((a) => `  ${a.id} (${a.file}, ${a.author})`)];
 }
 
 export interface ProvenanceGap {

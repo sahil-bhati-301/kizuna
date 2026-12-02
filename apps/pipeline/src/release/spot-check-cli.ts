@@ -6,16 +6,20 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spotCheckCsv } from '../domain/spot-check/index.ts';
+import { parseSeed, spotCheckCsv } from '../domain/spot-check/index.ts';
 import { CURRENT_RELEASE_SEMVER } from './build.ts';
 import { parseReleaseGz } from './serialise.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const args = process.argv.slice(2);
 const at = args.indexOf('--seed');
-const seed = at >= 0 ? Number(args[at + 1]) : Number.NaN;
-if (!Number.isInteger(seed) || seed < 0) {
-  console.error('usage: release:spot-check --seed <non-negative integer> [release.json.gz]');
+let seed: number;
+try {
+  seed = parseSeed(args[at + 1]);
+} catch (e) {
+  console.error(
+    `${e instanceof Error ? e.message : String(e)}\nusage: release:spot-check --seed <n> [release.json.gz]`,
+  );
   process.exit(1);
 }
 const file = args.find((a, i) => !a.startsWith('--') && i !== at + 1);

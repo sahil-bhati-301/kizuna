@@ -1,7 +1,11 @@
 /** W04-5: overrides in the manifest, tag counts in the summary, readings that gained is_core. */
 import { describe, expect, it } from 'vitest';
 import { coreGained, diffReleases, fingerprint } from '../domain/diff/index.ts';
-import { validateOverrideDocument } from '../domain/overrides/index.ts';
+import {
+  overrideCountLine,
+  overrideSummaryLines,
+  validateOverrideDocument,
+} from '../domain/overrides/index.ts';
 import { buildRelease } from './build.ts';
 import { fixtureIo } from './fixture.ts';
 import { diffJson, diffSummaryLines } from './report.ts';
@@ -65,5 +69,14 @@ describe('Gate 0 release content', () => {
     expect(diffSummaryLines(diff, [String(target.id)]).at(-1)).toBe(
       'readings that gained is_core: 1 (see diff.json)',
     );
+  });
+
+  it('the summary count line is the one the helper puts first', () => {
+    const applied = [
+      { id: 'a', file: 'f.yaml', author: 'owner', table: 'kanji', changed: true },
+      { id: 'b', file: 'f.yaml', author: 'owner', table: 'kanji', changed: false },
+    ];
+    expect(overrideCountLine(applied)).toBe('overrides applied: 2 (1 changed rows)');
+    expect(overrideSummaryLines(applied)[0]).toBe(overrideCountLine(applied));
   });
 });

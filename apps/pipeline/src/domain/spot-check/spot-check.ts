@@ -144,3 +144,11 @@ export function spotCheckCsv(tables: SpotTables, seed: number, size = SPOT_CHECK
   const lines = [SPOT_CHECK_COLUMNS as readonly string[], ...spotCheckRows(tables, seed, size)];
   return `${lines.map((r) => r.map(quote).join(',')).join('\n')}\n`;
 }
+
+/** Parses a `--seed` value: an integer in 0..0xFFFFFFFF, else an error (no silent wrap-around). */
+export function parseSeed(text: string | undefined): number {
+  const n = text !== undefined && /^\d+$/.test(text) ? Number(text) : Number.NaN;
+  if (!Number.isSafeInteger(n) || n > 0xffffffff)
+    throw new Error(`--seed must be an integer from 0 to 4294967295, got ${String(text)}`);
+  return n;
+}
