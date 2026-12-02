@@ -4,7 +4,7 @@ Phase 0 · Week W04 (Scheduler core and simulation · Gate 0) · planned and app
 Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- All W04 WPs done; ADR-0002 accepted (O-11). Next: `/gate 0`.
+- All W04 WPs done; ADR-0002 accepted (O-11). Gate 0 reviewed (docs/plan/weeks/GATE-0.md): no-go until O-10 is done and main CI is fixed (`/hotfix`: `pnpm -s` in the workload step).
 - No facet set or new limit passes the workload gate (W04-4: 30 runs, 0.0% pass everywhere). ADR-0002 proposes the launch set at 5 new a day as least bad; the CI gate stays report-only until the W09 planner caps or defers reviews.
 - Gate 0 needs all 2,136 Jōyō kanji to pass validation (W04-5 closes the 54 core-reading failures) and O-10 (100-kanji spot check).
 
