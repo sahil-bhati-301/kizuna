@@ -3,11 +3,13 @@ import type { FacetFamily } from '@kizuna/memory';
 import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dayTime } from './day.js';
+import { reviewGroundTruth, startGroundTruth } from './memory.js';
 import {
   DEFAULT_WORKLOAD_CONFIG,
   LAUNCH_FACETS,
   gateVerdict,
   percentileMinutes,
+  reviewTruthForDay,
   runWorkloadGate,
   simulateLearner,
   summariseLearner,
@@ -110,6 +112,71 @@ describe('config (AC3, Q1, Q3)', () => {
   it('is deep-frozen so sweeps build new objects', () => {
     expect(Object.isFrozen(DEFAULT_WORKLOAD_CONFIG)).toBe(true);
     expect(Object.isFrozen(DEFAULT_WORKLOAD_CONFIG.facets)).toBe(true);
+  });
+
+  it('caps relearn at 2 steps per trace per day by default (stub-only, Q8 context)', () => {
+    expect(DEFAULT_WORKLOAD_CONFIG.maxRelearnSteps).toBe(2);
+  });
+});
+
+describe('reviewTruthForDay (Q8a: at most one lapse per trace per day)', () => {
+  const T0 = new Date('2026-01-05T09:00:00.000Z');
+  const at = (min: number) => new Date(T0.getTime() + 2 * 86_400_000 + min * 60_000);
+  const params = { ...DEFAULT_WORKLOAD_CONFIG.sim.memory, a: 3 };
+  // lapseFraction 0.3 (W04-2 default): 10 days → 3 days.
+  const truth = { ...startGroundTruth(T0, DEFAULT_WORKLOAD_CONFIG.sim.memory), stability: 10 };
+
+  it('applies the lapse (S × lapseFraction) on the first failure of the day', () => {
+    const r = reviewTruthForDay(truth, { correct: false, at: at(0), difficulty: 0 }, params, false);
+    expect(r.truth.stability).toBeCloseTo(3, 12);
+    expect(r.lapsed).toBe(true);
+  });
+
+  it('leaves S unchanged on a second failure the same day', () => {
+    const first = reviewTruthForDay(
+      truth,
+      { correct: false, at: at(0), difficulty: 0 },
+      params,
+      false,
+    );
+    const second = reviewTruthForDay(
+      first.truth,
+      { correct: false, at: at(2), difficulty: 0 },
+      params,
+      first.lapsed,
+    );
+    expect(second.truth.stability).toBe(first.truth.stability);
+    expect(second.lapsed).toBe(true);
+  });
+
+  it('grows S by the normal rule on a correct relearn after the lapse', () => {
+    const first = reviewTruthForDay(
+      truth,
+      { correct: false, at: at(0), difficulty: 0.2 },
+      params,
+      false,
+    );
+    const review = { correct: true, at: at(3), difficulty: 0.2 };
+    const relearn = reviewTruthForDay(first.truth, review, params, true);
+    expect(relearn.truth.stability).toBe(reviewGroundTruth(first.truth, review, params).stability);
+    expect(relearn.lapsed).toBe(true);
+  });
+
+  it('matches reviewGroundTruth when no lapse happened yet today', () => {
+    for (const correct of [true, false]) {
+      const review = { correct, at: at(0), difficulty: 0.1 };
+      expect(reviewTruthForDay(truth, review, params, false).truth.stability).toBe(
+        reviewGroundTruth(truth, review, params).stability,
+      );
+    }
+  });
+
+  it('does not mutate its input', () => {
+    const frozen = Object.freeze({ ...truth });
+    expect(() =>
+      reviewTruthForDay(frozen, { correct: false, at: at(0), difficulty: 0 }, params, false),
+    ).not.toThrow();
+    expect(frozen.stability).toBe(10);
   });
 });
 
@@ -309,6 +376,88 @@ describe('simulateLearner invariants (Test plan)', () => {
       }),
       { numRuns: 8 },
     );
+  });
+
+  it('starts no lesson (kanji or word) once the day has spent its budget (Q5a, Q9a)', () => {
+    fc.assert(
+      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
+        for (const day of run.days) {
+          let elapsed = 0;
+          for (const item of day.items) {
+            if (item.kind === 'lesson') expect(elapsed).toBeLessThan(GOAL_MS);
+            elapsed += item.latencyMs;
+          }
+        }
+      }),
+      { numRuns: 8 },
+    );
+  });
+
+  it("makes a word's first prompt per facet a lesson, and only the first (Q9a)", () => {
+    fc.assert(
+      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
+        const seen = new Set<string>();
+        let wordLessons = 0;
+        for (const day of run.days) {
+          for (const item of day.items) {
+            if (item.facet !== 'context' && item.facet !== 'word_meaning') continue;
+            expect(item.kind === 'lesson', `${item.traceId} first=${!seen.has(item.traceId)}`).toBe(
+              !seen.has(item.traceId),
+            );
+            if (item.kind === 'lesson') wordLessons++;
+            seen.add(item.traceId);
+          }
+        }
+        // 40 days of 10 new kanji a day unlock words, so word lessons do happen.
+        expect(wordLessons).toBeGreaterThan(0);
+      }),
+      { numRuns: 8 },
+    );
+  });
+
+  it('keeps word lessons out of review time but in total study time (Q9a)', () => {
+    fc.assert(
+      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
+        for (const day of run.days) {
+          const wordLessonMs = day.items
+            .filter((i) => i.kind === 'lesson' && i.facet !== 'meaning')
+            .reduce((sum, i) => sum + i.latencyMs, 0);
+          const counted = day.items
+            .filter((i) => i.kind !== 'lesson')
+            .reduce((sum, i) => sum + i.latencyMs, 0);
+          expect(day.reviewMs).toBe(counted);
+          expect(day.totalMs).toBeGreaterThanOrEqual(day.reviewMs + wordLessonMs);
+        }
+      }),
+      { numRuns: 5 },
+    );
+  });
+
+  it('lapses ground truth at most once per trace per day; later failures leave S unchanged (Q8a)', () => {
+    let repeats = 0;
+    fc.assert(
+      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
+        const last = new Map<string, number>();
+        for (const day of run.days) {
+          const lapsed = new Set<string>();
+          for (const item of day.items) {
+            expect(typeof item.truthStability).toBe('number');
+            const before = last.get(item.traceId);
+            if (before !== undefined && !item.correct && lapsed.has(item.traceId)) repeats++;
+            if (before !== undefined && !item.correct) {
+              if (lapsed.has(item.traceId)) expect(item.truthStability).toBe(before);
+              else expect(item.truthStability).toBeLessThan(before);
+            }
+            // Any failure, the lesson included, is the day's one lapse for that trace.
+            if (!item.correct) lapsed.add(item.traceId);
+            last.set(item.traceId, item.truthStability);
+          }
+        }
+      }),
+      { numRuns: 8 },
+    );
+    // Same-day failures after a lapse do occur across these runs, so the check is not vacuous.
+    expect(repeats).toBeGreaterThan(0);
   });
 
   it('daily time is the sum of item latencies (Q2a)', () => {

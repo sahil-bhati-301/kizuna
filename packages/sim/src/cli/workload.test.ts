@@ -44,6 +44,34 @@ describe('sim:workload CLI', () => {
     expect((JSON.parse(out) as { verdict: string }).verdict).toBe('fail');
     expect(code).toBe(1);
   }, 120_000);
+
+  // Q11a: report-only mode for CI until the W04-4 ADR; a failed verdict still prints, exits 0.
+  const OVERLOADED = [
+    '--learners',
+    '5',
+    '--days',
+    '180',
+    '--seed',
+    '3',
+    '--facets',
+    'meaning,context,word_meaning,reading_on,reading_kun,recognition',
+    '--new-limit',
+    '30',
+  ];
+
+  it('with --report-only exits 0 on a failed verdict and still prints verdict and summary (Q11a)', async () => {
+    const { code, out } = await run([...OVERLOADED, '--report-only']);
+    const summary = JSON.parse(out) as { verdict: string; passRate: number; learners: unknown[] };
+    expect(summary.verdict).toBe('fail');
+    expect(summary.learners).toHaveLength(5);
+    expect(typeof summary.passRate).toBe('number');
+    expect(code).toBe(0);
+  }, 120_000);
+
+  it('--report-only does not change the summary bytes (Q11a)', async () => {
+    const args = ['--learners', '2', '--days', '20', '--seed', '9'];
+    expect((await run([...args, '--report-only'])).out).toBe((await run(args)).out);
+  }, 60_000);
 });
 
 describe('CI wiring (AC5)', () => {
@@ -56,5 +84,12 @@ describe('CI wiring (AC5)', () => {
 
   it('runs pnpm sim:workload in the CI workflow', () => {
     expect(readFileSync(`${ROOT}.github/workflows/ci.yml`, 'utf8')).toMatch(/pnpm sim:workload/);
+  });
+
+  it('runs the CI step report-only until the W04-4 ADR (Q11a)', () => {
+    const ci = readFileSync(`${ROOT}.github/workflows/ci.yml`, 'utf8');
+    const calls = ci.split('\n').filter((l) => /pnpm sim:workload/.test(l));
+    expect(calls.length).toBeGreaterThan(0);
+    for (const line of calls) expect(line).toMatch(/pnpm sim:workload\b.*--report-only/);
   });
 });
