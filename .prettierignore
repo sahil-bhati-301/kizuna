@@ -14,3 +14,5 @@ scripts/fixtures
 .vitest-report.json
 # Byte-exact toMatchFileSnapshot goldens (no trailing newline).
 packages/memory/src/domain/__golden__
+# Byte-exact sim workload golden (W04-3).
+packages/sim/src/domain/__golden__

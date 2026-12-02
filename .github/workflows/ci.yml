@@ -45,6 +45,16 @@ jobs:
       - name: Verify
         run: pnpm verify
 
+      # W04-3 AC5: workload gate on the launch facet set (platform 8.6). Report-only until the
+      # W04-4 ADR fixes the launch set (Q11a): the verdict and summary go to the job log, exit 0.
+      # The wall time is printed so the < 2 min budget stays visible.
+      - name: Workload gate (report-only)
+        run: |
+          start=$(date +%s)
+          pnpm sim:workload --report-only > "$RUNNER_TEMP/workload.json"
+          echo "workload gate took $(( $(date +%s) - start )) s"
+          node -e 'const s=require(process.argv[1]); console.log(`verdict ${s.verdict}, pass rate ${s.passRate}, p50 ${s.p50DailyMinutes} min, p90 ${s.p90DailyMinutes} min`)' "$RUNNER_TEMP/workload.json"
+
   release-determinism:
     name: release-determinism
     runs-on: ubuntu-latest

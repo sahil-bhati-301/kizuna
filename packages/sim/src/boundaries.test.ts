@@ -34,6 +34,12 @@ const importsOf = (text: string) =>
   [...text.matchAll(/(?:from\s+|import\s*\(\s*|require\s*\(\s*)['"]([^'"]+)['"]/g)].map(
     (m) => m[1]!,
   );
+/** `file` is relative to src/. Node builtins (`node:` prefix only) are allowed in src/cli/ only. */
+const importAllowed = (file: string, spec: string) =>
+  spec.startsWith('.') ||
+  spec === '@kizuna/kernel' ||
+  spec === '@kizuna/memory' ||
+  (file.startsWith('cli/') && spec.startsWith('node:'));
 
 describe('package (AC6)', () => {
   const pkg = JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf8'));
@@ -70,16 +76,24 @@ describe('package (AC6)', () => {
     }
   });
 
-  it('sources import only kernel, memory or relative paths', () => {
+  it('sources import only kernel, memory or relative paths (plus node: builtins in src/cli/)', () => {
     expect(simSources.length).toBeGreaterThan(0);
     for (const { file, text } of simSources) {
       for (const spec of importsOf(text)) {
-        expect(
-          spec.startsWith('.') || spec === '@kizuna/kernel' || spec === '@kizuna/memory',
-          `${file} imports ${spec}`,
-        ).toBe(true);
+        expect(importAllowed(file, spec), `${file} imports ${spec}`).toBe(true);
       }
     }
+  });
+
+  it('allows node: builtins only under src/cli/ (W04-3 CLI reads the snapshot)', () => {
+    expect(importAllowed('cli/workload.ts', 'node:fs')).toBe(true);
+    expect(importAllowed('cli/workload.ts', 'node:zlib')).toBe(true);
+    expect(importAllowed('domain/workload.ts', 'node:fs')).toBe(false);
+    expect(importAllowed('domain/planner.ts', 'node:zlib')).toBe(false);
+    expect(importAllowed('index.ts', 'node:fs')).toBe(false);
+    // Bare builtins and other packages stay rejected, even in src/cli/.
+    expect(importAllowed('cli/workload.ts', 'fs')).toBe(false);
+    expect(importAllowed('cli/workload.ts', '@kizuna/content')).toBe(false);
   });
 });
 
