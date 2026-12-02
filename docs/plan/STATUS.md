@@ -8,7 +8,7 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 - Gate 0 needs all 2,136 Jōyō kanji to pass validation (W04-5 closes the 54 core-reading failures) and O-10 (100-kanji spot check).
 
 ## Active WPs
-- (none). All 7 W03 WPs merged.
+- W04-5: paused on Q2 (owner picks a Jōyō reading for 34 kanji in content/review/core-reading-gate0.csv). 20 of 54 closed; branch claude/clever-cori-cwa75y @ 7841804; resume with `/wp W04-5`.
 
 ## Merged in W03 (all 7 WPs)
 - W03-3 overrides (PR #27) · W03-2 feature tags (PR #28) · W03-6 keyword drafting (PR #29) · W03-1 relations v1 (PR #30) · keyword packets 002–018 (PRs #31, #32) · W03-5 release build (PR #33) · W03-4 validation and diff (PR #34) · W03-7 publish (PR #35)
@@ -30,7 +30,7 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 - (none)
 
 ## OPEN-Q
-- (none)
+- W04-5 Q2 (blocks Gate 0): owner picks readings for 34 kanji. Q3: is the 40-line limit for the tag block only (summary is 67 lines)? Recommendation: yes.
 
 ## Last decisions
 - W03-7 Q2–Q4 (owner, after retro): Tatoeba chunks keep the sentence link only (authors before launch, backlog); LICENSE keeps notices and URLs, no full legal code; only dangling references block publish by default, `--strict` for Gate 0 and public releases.
