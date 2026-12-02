@@ -4,11 +4,12 @@ Phase 0 · Week W04 (Scheduler core and simulation · Gate 0) · planned and app
 Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W04-5, W04-6, W04-1, W04-2 and W04-3 done. Next: W04-4 (calibrate the sim ground truth, sweep facets and new rate, ADR for the launch set), then `/gate 0`.
-- The launch set fails the workload gate under the current sim (W04-3); the CI gate is report-only until the W04-4 ADR.
+- All W04 WPs done. Next: owner O-11 (accept or amend ADR-0002), then `/gate 0`.
+- No facet set or new limit passes the workload gate (W04-4: 30 runs, 0.0% pass everywhere). ADR-0002 proposes the launch set at 5 new a day as least bad; the CI gate stays report-only until the W09 planner caps or defers reviews.
 - Gate 0 needs all 2,136 Jōyō kanji to pass validation (W04-5 closes the 54 core-reading failures) and O-10 (100-kanji spot check).
 
 ## Active WPs
+- W04-4: done, PR #43 open (branch claude/adoring-goldberg-afyllr). `pnpm sim:facets`, report docs/plan/reports/W04-facet-experiment.md, ADR-0002 proposed. Lightest run p50 17.66 / p90 32.97 min. Full verify green, 879 tests.
 - W04-3: done, PR #42 open (branch claude/beautiful-mccarthy-uv7ixj). Stub planner, day loop and workload gate in `packages/sim`; `pnpm sim:workload --report-only` in CI. Launch set FAILS (0/200 pass, p50 20.9 / p90 32.81 min): lapse ×0.3 with no floor traps items; median-based capacity runs ≈ 11.2 min. Full verify green, 875 tests.
 - W04-2: done, PR #41 open (branch claude/peaceful-gates-3368sf). `packages/sim` synthetic learner: exponential ground truth with spacing effect, typed/MC answers, latency, adherence, population; dev and CI only. Full verify green, 798 tests.
 - W04-1: done, PR #40 open (branch claude/awesome-fermat-i9oh3a). `packages/memory` domain: grades, Learning flow, ts-fsrs 5.4.2 per facet family, stages. Full verify green, 722 tests.
@@ -27,7 +28,7 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 ## Owner tasks
 - O-6: re-verify licences at source (KANJIDIC2, KRADFILE, KanjiVG, JMdict, JmdictFurigana, Tatoeba, Unihan); open, needed before the dataset is used publicly.
 - O-7: triage content/review/queue.yaml (4,552 items). W02-3 D7: confirm ち/つ → じ/ず is rendaku.
-- O-9: review keyword drafts from content/authoring/keyword-review.csv (about 120 a week). O-10 and O-11 fall in W04. O-10 sheet: content/review/spot-check-0.1.1.csv (seed 1).
+- O-9: review keyword drafts from content/authoring/keyword-review.csv (about 120 a week). O-10 and O-11 fall in W04 (O-11: accept or amend ADR-0002). O-10 sheet: content/review/spot-check-0.1.1.csv (seed 1).
 - Send /usage figures at the end of every session; note when the weekly window resets.
 - Hosts: Tatoeba and Unicode allowed. GitHub release files stay refused in cloud sessions (owner uploads, or bundle from a pinned commit).
 
