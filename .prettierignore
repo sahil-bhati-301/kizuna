@@ -12,3 +12,5 @@ CLAUDE.md
 scripts/claude
 scripts/fixtures
 .vitest-report.json
+# Byte-exact toMatchFileSnapshot goldens (no trailing newline).
+packages/memory/src/domain/__golden__

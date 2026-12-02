@@ -1,0 +1,82 @@
+[
+  {
+    "stability": 2.3065,
+    "difficulty": 2.11810397,
+    "lastReviewAt": "2026-01-05T09:00:00.000Z",
+    "dueAt": "2026-01-08T09:00:00.000Z",
+    "reps": 1,
+    "lapses": 0
+  },
+  {
+    "stability": 7.31530068,
+    "difficulty": 2.11121424,
+    "lastReviewAt": "2026-01-06T09:00:00.000Z",
+    "dueAt": "2026-01-12T09:00:00.000Z",
+    "reps": 2,
+    "lapses": 0
+  },
+  {
+    "stability": 1.14804494,
+    "difficulty": 7.39223814,
+    "lastReviewAt": "2026-01-09T21:00:00.000Z",
+    "dueAt": "2026-01-10T21:00:00.000Z",
+    "reps": 3,
+    "lapses": 1
+  },
+  {
+    "stability": 3.12080693,
+    "difficulty": 7.38007427,
+    "lastReviewAt": "2026-01-10T21:00:00.000Z",
+    "dueAt": "2026-01-13T21:00:00.000Z",
+    "reps": 4,
+    "lapses": 1
+  },
+  {
+    "stability": 6.72700033,
+    "difficulty": 7.36792257,
+    "lastReviewAt": "2026-01-12T21:00:00.000Z",
+    "dueAt": "2026-01-19T21:00:00.000Z",
+    "reps": 5,
+    "lapses": 1
+  },
+  {
+    "stability": 16.58414655,
+    "difficulty": 7.35578302,
+    "lastReviewAt": "2026-01-19T03:00:00.000Z",
+    "dueAt": "2026-02-07T03:00:00.000Z",
+    "reps": 6,
+    "lapses": 1
+  },
+  {
+    "stability": 1.77973976,
+    "difficulty": 9.11609223,
+    "lastReviewAt": "2026-02-08T03:00:00.000Z",
+    "dueAt": "2026-02-10T03:00:00.000Z",
+    "reps": 7,
+    "lapses": 2
+  },
+  {
+    "stability": 0.44489026,
+    "difficulty": 9.69469389,
+    "lastReviewAt": "2026-02-09T03:00:00.000Z",
+    "dueAt": "2026-02-10T03:00:00.000Z",
+    "reps": 8,
+    "lapses": 3
+  },
+  {
+    "stability": 1.0488608,
+    "difficulty": 9.68022757,
+    "lastReviewAt": "2026-02-10T03:00:00.000Z",
+    "dueAt": "2026-02-13T03:00:00.000Z",
+    "reps": 9,
+    "lapses": 3
+  },
+  {
+    "stability": 2.70131462,
+    "difficulty": 9.66577571,
+    "lastReviewAt": "2026-02-14T03:00:00.000Z",
+    "dueAt": "2026-02-17T03:00:00.000Z",
+    "reps": 10,
+    "lapses": 3
+  }
+]

@@ -51,3 +51,5 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W04-5) Tags are computed before overrides, so `tags reading` and `reading_kind` ignore owner core choices; move overrides before tags if that matters.
 - (W04-5) 宛先/宛名 align to the KANJIDIC2 suffix reading 宛:kun:-あて (not Jōyō), not to the Jōyō あ.てる (stem あて). Not an alignment bug: the stem form is not matched to the Jōyō okurigana reading. Decide whether Jōyō verb readings should also match their stem (あて = あ.てる minus る) in W02-3 alignment rules (Tier A).
 - (W04-5) Release manifest `overrides` entries list id, file, author and table only; add `reason` so the manifest alone shows provenance.
+- (W04-1 review) D₀ per facet family has no separate setting: it comes from FSRS weights w[4]/w[5], which also drive mean reversion. Before a hand-set D₀ ADR (Q2), add a `d0` field to the family params rather than editing w[4]/w[5].
+- (W04-1) `Trace.cameBack` (marks the first come-back day, Q4a/Q7) has no column in `memory_trace` (§7.5). W07 persistence must store it or derive it.

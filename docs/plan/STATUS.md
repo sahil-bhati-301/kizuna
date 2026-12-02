@@ -4,10 +4,11 @@ Phase 0 · Week W04 (Scheduler core and simulation · Gate 0) · planned and app
 Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W04-5 and W04-6 done. Next: W04-1 to W04-4 (days 2–5), then `/gate 0`.
+- W04-5, W04-6 and W04-1 done. Next: W04-2 to W04-4, then `/gate 0`.
 - Gate 0 needs all 2,136 Jōyō kanji to pass validation (W04-5 closes the 54 core-reading failures) and O-10 (100-kanji spot check).
 
 ## Active WPs
+- W04-1: done, PR #40 open (branch claude/awesome-fermat-i9oh3a). `packages/memory` domain: grades, Learning flow, ts-fsrs 5.4.2 per facet family, stages. Full verify green, 722 tests.
 - W04-5: merged (PR #38). `release:build --strict` exits 0; 0.1.1 fingerprint committed.
 - W04-6: done, PR #39 open (branch claude/funny-darwin-z2t26u). `content/sim/curriculum-0.1.1.json.gz` committed (2,136 kanji, 5,895 words, 175 KB).
 
@@ -34,6 +35,7 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 - (none)
 
 ## Last decisions
+- W04-1 Q5–Q7 (owner): pin ts-fsrs 5.4.2 (FSRS-6; 6.x needs Node ≥ 24, repo is on 22); `enable_short_term=false`; lesson-day typed misses keep the next learning day, the 2-day step starts from the come-back day.
 - W04-5 Q2 (owner): all 34 suggested core readings accepted, written as owner overrides (`content/overrides/gate0-q2.yaml`).
 - W04-5 Q3 (owner): the 40-line summary limit covers the tag-count block only; the full summary (67 lines) stands.
 - W03-7 Q2–Q4 (owner, after retro): Tatoeba chunks keep the sentence link only (authors before launch, backlog); LICENSE keeps notices and URLs, no full legal code; only dangling references block publish by default, `--strict` for Gate 0 and public releases.
