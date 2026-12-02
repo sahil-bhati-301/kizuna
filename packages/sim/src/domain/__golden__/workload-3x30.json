@@ -1,0 +1,53 @@
+{
+  "format": "kizuna-sim-workload@1",
+  "curriculum": "0.0.0",
+  "config": {
+    "facets": [
+      "meaning",
+      "context",
+      "word_meaning"
+    ],
+    "newLimit": 10,
+    "goalMinutes": 10,
+    "days": 30,
+    "learners": 3,
+    "retention": 0.9
+  },
+  "verdict": "fail",
+  "learnersPassed": 0,
+  "passRate": 0,
+  "p50DailyMinutes": 12.09,
+  "p90DailyMinutes": 22.01,
+  "p50TotalMinutes": 12.09,
+  "p90TotalMinutes": 22.01,
+  "adherent": {
+    "daysStudied": 30,
+    "daysWithinGoal": 10,
+    "catchUpDays": 0,
+    "passed": false,
+    "kanjiIntroduced": 88
+  },
+  "learners": [
+    {
+      "daysStudied": 25,
+      "daysWithinGoal": 12,
+      "catchUpDays": 0,
+      "passed": false,
+      "kanjiIntroduced": 120
+    },
+    {
+      "daysStudied": 29,
+      "daysWithinGoal": 9,
+      "catchUpDays": 0,
+      "passed": false,
+      "kanjiIntroduced": 88
+    },
+    {
+      "daysStudied": 23,
+      "daysWithinGoal": 11,
+      "catchUpDays": 0,
+      "passed": false,
+      "kanjiIntroduced": 110
+    }
+  ]
+}

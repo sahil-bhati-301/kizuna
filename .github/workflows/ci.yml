@@ -45,6 +45,16 @@ jobs:
       - name: Verify
         run: pnpm verify
 
+      # W04-3 AC5: workload gate on the launch facet set (platform 8.6). Exits 1 on a failed
+      # verdict; the wall time is printed so the < 2 min budget stays visible.
+      - name: Workload gate
+        run: |
+          start=$(date +%s)
+          pnpm sim:workload > "$RUNNER_TEMP/workload.json" && status=0 || status=$?
+          echo "workload gate took $(( $(date +%s) - start )) s"
+          node -e 'const s=require(process.argv[1]); console.log(`verdict ${s.verdict}, pass rate ${s.passRate}, p50 ${s.p50DailyMinutes} min, p90 ${s.p90DailyMinutes} min`)' "$RUNNER_TEMP/workload.json"
+          exit $status
+
   release-determinism:
     name: release-determinism
     runs-on: ubuntu-latest

@@ -14,3 +14,24 @@ export type { AnswerPrompt, AnswerResult } from './domain/answer.js';
 export { drawLatencyMs } from './domain/latency.js';
 export { simulateAdherence } from './domain/adherence.js';
 export type { AdherenceDay } from './domain/adherence.js';
+// W04-3: runtime names stay out until src/exports.test.ts (frozen, W04-2) lists them.
+export type {
+  CurriculumKanji,
+  CurriculumReading,
+  CurriculumWord,
+  DayPlan,
+  ExerciseMode,
+  MedianLatency,
+  PlanInput,
+  PlannerTrace,
+  SimCurriculum,
+} from './domain/planner.js';
+export type { DayItem, DayTime } from './domain/day.js';
+export type {
+  LearnerRun,
+  LearnerSummary,
+  SimDay,
+  WorkloadConfig,
+  WorkloadResult,
+  WorkloadSummary,
+} from './domain/workload.js';
