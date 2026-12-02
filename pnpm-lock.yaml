@@ -113,6 +113,19 @@ importers:
 
   packages/placeholder: {}
 
+  packages/sim:
+    dependencies:
+      '@kizuna/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+      '@kizuna/memory':
+        specifier: workspace:*
+        version: link:../memory
+    devDependencies:
+      fast-check:
+        specifier: ^4.11.0
+        version: 4.11.0
+
 packages:
 
   '@balena/dockerignore@1.0.2':
