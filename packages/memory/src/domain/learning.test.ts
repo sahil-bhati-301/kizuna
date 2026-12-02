@@ -42,7 +42,11 @@ const afterMcGood = applyAnswer(started, answer('mc', 'good', at(L, 5 * MIN)), c
 const lessonMissAt = at(L, 10 * MIN);
 const afterLessonMiss = applyAnswer(afterMcGood, answer('typed', 'again', lessonMissAt), ctx).trace;
 const comeBackAt = at(LD1, 2 * 3_600_000);
-const afterComeBackMiss = applyAnswer(afterLessonMiss, answer('typed', 'again', comeBackAt), ctx).trace;
+const afterComeBackMiss = applyAnswer(
+  afterLessonMiss,
+  answer('typed', 'again', comeBackAt),
+  ctx,
+).trace;
 const graduatedAt = at(L, 10 * MIN);
 const graduated = applyAnswer(afterMcGood, answer('typed', 'good', graduatedAt), ctx).trace;
 
@@ -50,7 +54,17 @@ interface Row {
   name: string;
   from: Trace;
   ans: { mode: 'mc' | 'typed'; grade: Grade; at: Date };
-  expect: (prev: Trace, ans: Row['ans']) => { state: Trace['state']; step?: Trace['step']; memoryNull?: true; memory?: ReturnType<typeof scheduleTyped>; dueAt: Date; counts: boolean };
+  expect: (
+    prev: Trace,
+    ans: Row['ans'],
+  ) => {
+    state: Trace['state'];
+    step?: Trace['step'];
+    memoryNull?: true;
+    memory?: ReturnType<typeof scheduleTyped>;
+    dueAt: Date;
+    counts: boolean;
+  };
 }
 
 const rows: Row[] = [
@@ -58,13 +72,25 @@ const rows: Row[] = [
     name: 'learning/mc + MC again: nothing long-term moves',
     from: started,
     ans: answer('mc', 'again', at(L, 3 * MIN)),
-    expect: (p) => ({ state: 'learning', step: 'mc', memoryNull: true, dueAt: p.dueAt, counts: false }),
+    expect: (p) => ({
+      state: 'learning',
+      step: 'mc',
+      memoryNull: true,
+      dueAt: p.dueAt,
+      counts: false,
+    }),
   },
   {
     name: 'learning/mc + MC good: only the in-session step moves to typed',
     from: started,
     ans: answer('mc', 'good', at(L, 3 * MIN)),
-    expect: (p) => ({ state: 'learning', step: 'typed', memoryNull: true, dueAt: p.dueAt, counts: false }),
+    expect: (p) => ({
+      state: 'learning',
+      step: 'typed',
+      memoryNull: true,
+      dueAt: p.dueAt,
+      counts: false,
+    }),
   },
   {
     name: 'learning/typed + first typed Good: first FSRS rating, graduates, FSRS due_at',
@@ -214,14 +240,19 @@ describe('Learning flow invariants (property)', () => {
 
   it('an MC answer never changes S, D or due_at and never counts for scheduling', () => {
     fc.assert(
-      fc.property(steps, fc.constantFrom<Grade>('again', 'good'), fc.integer({ min: 0, max: 5 * DAY }), (s, g, gap) => {
-        const { t, when } = walk(s);
-        const r = applyAnswer(t, answer('mc', g, at(when, gap)), ctx);
-        expect(r.countsForScheduling).toBe(false);
-        expect(r.trace.memory).toEqual(t.memory);
-        expect(r.trace.dueAt.getTime()).toBe(t.dueAt.getTime());
-        expect(r.trace.state).toBe(t.state);
-      }),
+      fc.property(
+        steps,
+        fc.constantFrom<Grade>('again', 'good'),
+        fc.integer({ min: 0, max: 5 * DAY }),
+        (s, g, gap) => {
+          const { t, when } = walk(s);
+          const r = applyAnswer(t, answer('mc', g, at(when, gap)), ctx);
+          expect(r.countsForScheduling).toBe(false);
+          expect(r.trace.memory).toEqual(t.memory);
+          expect(r.trace.dueAt.getTime()).toBe(t.dueAt.getTime());
+          expect(r.trace.state).toBe(t.state);
+        },
+      ),
     );
   });
 

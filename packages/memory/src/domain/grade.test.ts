@@ -36,7 +36,9 @@ describe('gradeAnswer (FSRS grade mapping, v1 two grades)', () => {
 
   it('never produces Hard or Easy; good iff correct, unhinted, first try (property)', () => {
     const facts = fc.record({
-      result: fc.constantFrom('correct', 'wrong', 'dont_know') as fc.Arbitrary<AnswerFacts['result']>,
+      result: fc.constantFrom('correct', 'wrong', 'dont_know') as fc.Arbitrary<
+        AnswerFacts['result']
+      >,
       hinted: fc.boolean(),
       attempt: fc.integer({ min: 1, max: 5 }),
     });

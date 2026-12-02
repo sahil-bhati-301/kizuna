@@ -109,7 +109,14 @@ describe('facet families and parameters (Q2a)', () => {
     );
   });
 
-  it.each(['meaning', 'context', 'word_meaning', 'reading_on', 'reading_kun', 'recognition'] as const)(
+  it.each([
+    'meaning',
+    'context',
+    'word_meaning',
+    'reading_on',
+    'reading_kun',
+    'recognition',
+  ] as const)(
     '%s holds its own entry equal to the ts-fsrs FSRS-6 defaults (21 weights)',
     (family) => {
       const w = FAMILY_PARAMS[family].w;
@@ -125,7 +132,9 @@ describe('facet families and parameters (Q2a)', () => {
 
 describe('desired retention range 0.80-0.95', () => {
   it.each([0.8, 0.85, 0.9, 0.95])('accepts r = %s', (r) => {
-    expect(() => scheduleTyped(null, 'good', T0, { family: 'meaning', retention: r })).not.toThrow();
+    expect(() =>
+      scheduleTyped(null, 'good', T0, { family: 'meaning', retention: r }),
+    ).not.toThrow();
   });
 
   it.each([0.7999, 0.9501, 0, 1, -0.9, Number.NaN, Number.POSITIVE_INFINITY])(
@@ -255,15 +264,21 @@ describe('scheduler invariants (property)', () => {
 
   it('same state and elapsed time: interval after Good >= interval after Again', () => {
     fc.assert(
-      fc.property(family, retention, history, fc.integer({ min: 0, max: 400 * DAY }), (fam, r, h, gap) => {
-        const { at, mem } = replay(fam, r, h);
-        const when = new Date(at.getTime() + gap);
-        const good = scheduleTyped(mem, 'good', when, { family: fam, retention: r });
-        const again = scheduleTyped(mem, 'again', when, { family: fam, retention: r });
-        expect(good.dueAt.getTime() - when.getTime()).toBeGreaterThanOrEqual(
-          again.dueAt.getTime() - when.getTime(),
-        );
-      }),
+      fc.property(
+        family,
+        retention,
+        history,
+        fc.integer({ min: 0, max: 400 * DAY }),
+        (fam, r, h, gap) => {
+          const { at, mem } = replay(fam, r, h);
+          const when = new Date(at.getTime() + gap);
+          const good = scheduleTyped(mem, 'good', when, { family: fam, retention: r });
+          const again = scheduleTyped(mem, 'again', when, { family: fam, retention: r });
+          expect(good.dueAt.getTime() - when.getTime()).toBeGreaterThanOrEqual(
+            again.dueAt.getTime() - when.getTime(),
+          );
+        },
+      ),
     );
   });
 
