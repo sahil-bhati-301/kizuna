@@ -8,7 +8,7 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 - Gate 0 needs all 2,136 Jōyō kanji to pass validation (W04-5 closes the 54 core-reading failures) and O-10 (100-kanji spot check).
 
 ## Active WPs
-- W04-5: paused on Q2 (owner picks a Jōyō reading for 34 kanji in content/review/core-reading-gate0.csv). 20 of 54 closed; branch claude/clever-cori-cwa75y @ 7841804; resume with `/wp W04-5`.
+- W04-5: done, PR open (branch claude/clever-cori-cwa75y). `release:build --strict` exits 0; 0.1.1 fingerprint committed.
 
 ## Merged in W03 (all 7 WPs)
 - W03-3 overrides (PR #27) · W03-2 feature tags (PR #28) · W03-6 keyword drafting (PR #29) · W03-1 relations v1 (PR #30) · keyword packets 002–018 (PRs #31, #32) · W03-5 release build (PR #33) · W03-4 validation and diff (PR #34) · W03-7 publish (PR #35)
@@ -22,7 +22,7 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 ## Owner tasks
 - O-6: re-verify licences at source (KANJIDIC2, KRADFILE, KanjiVG, JMdict, JmdictFurigana, Tatoeba, Unihan); open, needed before the dataset is used publicly.
 - O-7: triage content/review/queue.yaml (4,552 items). W02-3 D7: confirm ち/つ → じ/ず is rendaku.
-- O-9: review keyword drafts from content/authoring/keyword-review.csv (about 120 a week). O-10 and O-11 fall in W04.
+- O-9: review keyword drafts from content/authoring/keyword-review.csv (about 120 a week). O-10 and O-11 fall in W04. O-10 sheet: content/review/spot-check-0.1.1.csv (seed 1).
 - Send /usage figures at the end of every session; note when the weekly window resets.
 - Hosts: Tatoeba and Unicode allowed. GitHub release files stay refused in cloud sessions (owner uploads, or bundle from a pinned commit).
 
@@ -30,9 +30,10 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 - (none)
 
 ## OPEN-Q
-- W04-5 Q2 (blocks Gate 0): owner picks readings for 34 kanji.
+- (none)
 
 ## Last decisions
+- W04-5 Q2 (owner): all 34 suggested core readings accepted, written as owner overrides (`content/overrides/gate0-q2.yaml`).
 - W04-5 Q3 (owner): the 40-line summary limit covers the tag-count block only; the full summary (67 lines) stands.
 - W03-7 Q2–Q4 (owner, after retro): Tatoeba chunks keep the sentence link only (authors before launch, backlog); LICENSE keeps notices and URLs, no full legal code; only dangling references block publish by default, `--strict` for Gate 0 and public releases.
 - W03 retro: calibration 0.80 over seven WPs (≈2.5% per M-eq); pooled with W02 ≈2.7; capacity ≈22 M-eq. Schedule kept.
