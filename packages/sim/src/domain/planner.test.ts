@@ -3,6 +3,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   budgetToItems,
+  dailyCapacity,
   kanjiFacetsAtLesson,
   planDay,
   recognitionUnlocked,
@@ -16,25 +17,98 @@ import {
 // Spec: drills §6.2 (due ordering, budget, backlog guard, catch-up), §6.5 (vocabulary unlock),
 // §6.6 (relearn after about 5 items), memory §4.1 (facets; recognition unlocks at meaning Young),
 // platform §8.6 (the planner never exceeds its budget).
+// Q4a: capacity = goal ÷ median latency weighted by the type mix of that day's due items.
+// Q5a: lessons spend simulated time, so the budget stop for new kanji is enforced by the day
+// simulation (see workload.test.ts); the planner offers at most the new limit, 0 on catch-up.
 
 const DAY = 86_400_000;
 const NOW = new Date('2026-03-02T09:00:00.000Z');
 const ago = (days: number) => new Date(NOW.getTime() - days * DAY);
 const RETENTION = 0.9;
+/** Equal medians of 1 s make capacity exactly `cap` items whatever the type mix. */
+const budget = (cap: number) => ({
+  goalMs: cap * 1000,
+  medianMs: { typed: 1000, mc: 1000 },
+});
 
-const learning = (id: string, dueAt: Date): PlannerTrace => ({
+const learning = (id: string, dueAt: Date, mode: 'typed' | 'mc' = 'mc'): PlannerTrace => ({
   id,
   state: 'learning',
+  mode,
   dueAt,
   retrievability: null,
 });
-const graduated = (id: string, retrievability: number): PlannerTrace => ({
+const graduated = (
+  id: string,
+  retrievability: number,
+  mode: 'typed' | 'mc' = 'typed',
+): PlannerTrace => ({
   id,
   state: 'graduated',
+  mode,
   dueAt: ago(1),
   retrievability,
 });
 const ids = (traces: readonly PlannerTrace[]) => traces.map((t) => t.id);
+
+describe('dailyCapacity (Q4a)', () => {
+  it('divides the goal by the median latency weighted by the due type mix, rounding down', () => {
+    // 3 typed at 7,000 ms and 1 MC at 4,000 ms → mean 6,250 ms → 600,000 / 6,250 = 96.
+    expect(dailyCapacity(600_000, { typed: 7000, mc: 4000 }, { typed: 3, mc: 1 })).toBe(96);
+    // All typed: 600,000 / 7,000 = 85.7 → 85. All MC: 150.
+    expect(dailyCapacity(600_000, { typed: 7000, mc: 4000 }, { typed: 10, mc: 0 })).toBe(85);
+    expect(dailyCapacity(600_000, { typed: 7000, mc: 4000 }, { typed: 0, mc: 2 })).toBe(150);
+    // 1 typed, 1 MC → mean 5,500 ms → 109.09 → 109.
+    expect(dailyCapacity(600_000, { typed: 7000, mc: 4000 }, { typed: 1, mc: 1 })).toBe(109);
+  });
+
+  it('is what planDay uses for the day', () => {
+    const plan = planDay({
+      now: NOW,
+      traces: [
+        graduated('G1', 0.5, 'typed'),
+        graduated('G2', 0.6, 'typed'),
+        graduated('G3', 0.7, 'typed'),
+        learning('L', ago(1), 'mc'),
+        graduated('Gnot', 0.95, 'mc'),
+      ],
+      curriculum: [],
+      goalMs: 600_000,
+      medianMs: { typed: 7000, mc: 4000 },
+      newLimit: 0,
+      retention: RETENTION,
+    });
+    expect(plan.capacity).toBe(96);
+  });
+
+  it('switches the day to catch-up against the weighted capacity', () => {
+    // 4 typed due at 10 s each, goal 15 s → capacity 1 → 4 > 2 → catch-up.
+    // With MC at 1 s the same goal would give capacity 15, so the mix matters.
+    const traces = Array.from({ length: 4 }, (_, i) => graduated(`G${i}`, 0.5 + i / 100, 'typed'));
+    const typed = planDay({
+      now: NOW,
+      traces,
+      curriculum: [],
+      goalMs: 15_000,
+      medianMs: { typed: 10_000, mc: 1000 },
+      newLimit: 0,
+      retention: RETENTION,
+    });
+    expect(typed.capacity).toBe(1);
+    expect(typed.catchUp).toBe(true);
+    const mc = planDay({
+      now: NOW,
+      traces: traces.map((t) => ({ ...t, mode: 'mc' as const })),
+      curriculum: [],
+      goalMs: 15_000,
+      medianMs: { typed: 10_000, mc: 1000 },
+      newLimit: 0,
+      retention: RETENTION,
+    });
+    expect(mc.capacity).toBe(15);
+    expect(mc.catchUp).toBe(false);
+  });
+});
 
 describe('planDay: due ordering (drills §6.2)', () => {
   it('takes due Learning traces first (oldest due_at), then graduated with R ≤ r, lowest R first', () => {
@@ -50,7 +124,7 @@ describe('planDay: due ordering (drills §6.2)', () => {
         graduated('G70', 0.7),
       ],
       curriculum: ['a', 'b', 'c', 'd'],
-      capacity: 10,
+      ...budget(10),
       newLimit: 3,
       retention: RETENTION,
     });
@@ -63,7 +137,7 @@ describe('planDay: due ordering (drills §6.2)', () => {
       now: NOW,
       traces: [graduated('Gr', RETENTION)],
       curriculum: [],
-      capacity: 10,
+      ...budget(10),
       newLimit: 0,
       retention: RETENTION,
     });
@@ -75,40 +149,39 @@ describe('planDay: due ordering (drills §6.2)', () => {
       now: NOW,
       traces: [learning('L', new Date(NOW.getTime() + 60_000))],
       curriculum: [],
-      capacity: 10,
+      ...budget(10),
       newLimit: 0,
       retention: RETENTION,
     });
     expect(plan.due).toEqual([]);
   });
+
+  it('takes due items up to capacity only (budget claimed first, up to 100%)', () => {
+    const traces = Array.from({ length: 8 }, (_, i) => graduated(`G${i}`, 0.5 + i / 100));
+    const plan = planDay({
+      now: NOW,
+      traces,
+      curriculum: [],
+      ...budget(5),
+      newLimit: 0,
+      retention: RETENTION,
+    });
+    expect(plan.catchUp).toBe(false);
+    expect(ids(plan.due)).toEqual(['G0', 'G1', 'G2', 'G3', 'G4']);
+  });
 });
 
-describe('planDay: new kanji (AC1, Q1)', () => {
-  it('adds new kanji in curriculum order up to the daily new limit while time remains', () => {
+describe('planDay: new kanji (AC1, Q1, Q5a)', () => {
+  it('offers new kanji in curriculum order up to the daily new limit', () => {
     const plan = planDay({
       now: NOW,
       traces: [learning('L1', ago(1)), graduated('G', 0.5)],
       curriculum: ['a', 'b', 'c', 'd', 'e'],
-      capacity: 50,
+      ...budget(50),
       newLimit: 3,
       retention: RETENTION,
     });
     expect(plan.newKanji).toEqual(['a', 'b', 'c']);
-  });
-
-  it('adds no new kanji when due items fill the budget', () => {
-    const traces = Array.from({ length: 5 }, (_, i) => graduated(`G${i}`, 0.5 + i / 100));
-    const plan = planDay({
-      now: NOW,
-      traces,
-      curriculum: ['a', 'b'],
-      capacity: 5,
-      newLimit: 10,
-      retention: RETENTION,
-    });
-    expect(plan.due).toHaveLength(5);
-    expect(plan.newKanji).toEqual([]);
-    expect(plan.catchUp).toBe(false);
   });
 
   it('stops at the end of the curriculum', () => {
@@ -116,7 +189,7 @@ describe('planDay: new kanji (AC1, Q1)', () => {
       now: NOW,
       traces: [],
       curriculum: ['a'],
-      capacity: 50,
+      ...budget(50),
       newLimit: 10,
       retention: RETENTION,
     });
@@ -133,7 +206,7 @@ describe('planDay: backlog guard and catch-up (drills §6.2)', () => {
       now: NOW,
       traces: dueTraces(10),
       curriculum: ['a'],
-      capacity: 5,
+      ...budget(5),
       newLimit: 10,
       retention: RETENTION,
     });
@@ -145,7 +218,7 @@ describe('planDay: backlog guard and catch-up (drills §6.2)', () => {
       now: NOW,
       traces: dueTraces(11),
       curriculum: ['a', 'b'],
-      capacity: 5,
+      ...budget(5),
       newLimit: 10,
       retention: RETENTION,
     });
@@ -162,7 +235,7 @@ describe('planDay: backlog guard and catch-up (drills §6.2)', () => {
       now: NOW,
       traces,
       curriculum: ['a'],
-      capacity: 5,
+      ...budget(5),
       newLimit: 10,
       retention: RETENTION,
     });
@@ -180,7 +253,7 @@ describe('planDay: backlog guard and catch-up (drills §6.2)', () => {
         learning('L', ago(1)),
       ],
       curriculum: [],
-      capacity: 2,
+      ...budget(2),
       newLimit: 0,
       retention: RETENTION,
     });
@@ -199,7 +272,7 @@ describe('planDay: backlog guard and catch-up (drills §6.2)', () => {
         graduated('G55', 0.55),
       ],
       curriculum: [],
-      capacity: 2,
+      ...budget(2),
       newLimit: 0,
       retention: RETENTION,
     });
@@ -212,10 +285,12 @@ describe('planDay: invariants (Test plan, platform §8.6)', () => {
     fc.record({
       state: fc.constant('learning' as const),
       dueOffsetMin: fc.integer({ min: -20 * 1440, max: 5 * 1440 }),
+      mode: fc.constantFrom('typed' as const, 'mc' as const),
     }),
     fc.record({
       state: fc.constant('graduated' as const),
       r: fc.double({ min: 0, max: 1, noNaN: true }),
+      mode: fc.constantFrom('typed' as const, 'mc' as const),
     }),
   );
   const inputArb = fc.record({
@@ -231,11 +306,18 @@ describe('planDay: invariants (Test plan, platform §8.6)', () => {
       fc.property(inputArb, ({ raw, capacity, newLimit, retention, curriculumSize }) => {
         const traces: PlannerTrace[] = raw.map((t, i) =>
           t.state === 'learning'
-            ? learning(`L${i}`, new Date(NOW.getTime() + t.dueOffsetMin * 60_000))
-            : graduated(`G${i}`, t.r),
+            ? learning(`L${i}`, new Date(NOW.getTime() + t.dueOffsetMin * 60_000), t.mode)
+            : graduated(`G${i}`, t.r, t.mode),
         );
         const curriculum = Array.from({ length: curriculumSize }, (_, i) => `k${i}`);
-        const plan = planDay({ now: NOW, traces, curriculum, capacity, newLimit, retention });
+        const plan = planDay({
+          now: NOW,
+          traces,
+          curriculum,
+          ...budget(capacity),
+          newLimit,
+          retention,
+        });
 
         const eligible = traces.filter((t) =>
           t.state === 'learning'
@@ -247,7 +329,7 @@ describe('planDay: invariants (Test plan, platform §8.6)', () => {
         const eligibleIds = new Set(ids(eligible));
         for (const id of dueIds) expect(eligibleIds.has(id)).toBe(true);
 
-        expect(plan.due.length + plan.newKanji.length).toBeLessThanOrEqual(capacity);
+        expect(plan.due.length).toBeLessThanOrEqual(capacity);
         expect(plan.newKanji.length).toBeLessThanOrEqual(newLimit);
         expect(plan.newKanji).toEqual(curriculum.slice(0, plan.newKanji.length));
 

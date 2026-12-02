@@ -7,6 +7,7 @@ import {
   DEFAULT_WORKLOAD_CONFIG,
   LAUNCH_FACETS,
   gateVerdict,
+  percentileMinutes,
   runWorkloadGate,
   simulateLearner,
   summariseLearner,
@@ -184,6 +185,57 @@ describe('summariseLearner (Q3a)', () => {
     // Break on days 5-7; day 12 is the 5th day after it.
     expect(summariseLearner(withBreak(3, 12), { goalMs: GOAL_MS }).passed).toBe(false);
   });
+
+  // Q6b: the grace is the first 3 *study* days back, not calendar days.
+  /** 'S' study, 'B' short break, 'L' long break; catch-up on the listed day indices. */
+  const pattern = (p: string, catchUpAt: readonly number[]): D[] =>
+    [...p].map((c, d) =>
+      c === 'S' ? study(5, catchUpAt.includes(d)) : off(c === 'L' ? 'long_break' : 'break'),
+    );
+
+  it('fails catch-up on the 4th study day back (Q6b)', () => {
+    // Break 5-7; study days back are 8, 9, 10, 11.
+    const days = pattern('SSSSSBBBSSSSSSSS', [11]);
+    expect(summariseLearner(days, { goalMs: GOAL_MS }).passed).toBe(false);
+  });
+
+  it('counts study days, not calendar days, for the grace (Q6b)', () => {
+    // 3-day break on 5-7, study on 8, a 2-day break on 9-10, study on 11 and 12.
+    // Day 12 is the 3rd study day back (calendar day 5 after the break): allowed.
+    const days = pattern('SSSSSBBBSBBSSSSS', [12]);
+    expect(summariseLearner(days, { goalMs: GOAL_MS }).passed).toBe(true);
+    // Day 13 is the 4th study day back: not allowed (the 2-day break does not restart the grace).
+    expect(summariseLearner(pattern('SSSSSBBBSBBSSSSS', [13]), { goalMs: GOAL_MS }).passed).toBe(
+      false,
+    );
+  });
+
+  it('allows catch-up on each of the first 3 study days back after a long break (Q6b)', () => {
+    const days = pattern('SSSSSLLLLLLLSSSSS', [12, 13, 14]);
+    const s = summariseLearner(days, { goalMs: GOAL_MS });
+    expect(s.catchUpDays).toBe(3);
+    expect(s.passed).toBe(true);
+  });
+});
+
+describe('percentileMinutes (Q7a: pooled studied days, nearest rank, 0.01 min)', () => {
+  const min = (m: number) => m * 60_000;
+
+  it('takes the nearest-rank percentile of review minutes', () => {
+    const ten = [7, 3, 10, 1, 5, 9, 2, 8, 6, 4].map(min);
+    // N = 10: p50 rank ceil(5) = 5 → 5 min; p90 rank ceil(9) = 9 → 9 min.
+    expect(percentileMinutes(ten, 50)).toBe(5);
+    expect(percentileMinutes(ten, 90)).toBe(9);
+    // N = 3: p50 rank ceil(1.5) = 2; p90 rank ceil(2.7) = 3.
+    expect(percentileMinutes([min(3), min(1), min(2)], 50)).toBe(2);
+    expect(percentileMinutes([min(3), min(1), min(2)], 90)).toBe(3);
+  });
+
+  it('rounds to 0.01 minutes', () => {
+    // 123,456 ms = 2.0576 min → 2.06; 100,000 ms = 1.6667 min → 1.67.
+    expect(percentileMinutes([123_456], 50)).toBe(2.06);
+    expect(percentileMinutes([100_000], 90)).toBe(1.67);
+  });
 });
 
 describe('gateVerdict (Q3a: ≥ 90% of learners pass)', () => {
@@ -233,6 +285,26 @@ describe('simulateLearner invariants (Test plan)', () => {
           }
           if (day.adherence !== 'study') expect(day.items).toEqual([]);
           expect(day.newKanji.length).toBeLessThanOrEqual(DEFAULT_WORKLOAD_CONFIG.newLimit);
+        }
+      }),
+      { numRuns: 8 },
+    );
+  });
+
+  it('starts no kanji lesson once the day has spent its 10-minute budget (Q5a)', () => {
+    // Launch set: each kanji lesson is one `meaning` lesson item. Lessons spend their simulated
+    // latency against the budget (total study time), so no lesson may start at or after the goal.
+    fc.assert(
+      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
+        for (const day of run.days) {
+          let elapsed = 0;
+          for (const item of day.items) {
+            if (item.kind === 'lesson' && item.facet === 'meaning')
+              expect(elapsed).toBeLessThan(GOAL_MS);
+            elapsed += item.latencyMs;
+          }
+          const lessons = day.items.filter((i) => i.kind === 'lesson' && i.facet === 'meaning');
+          expect(lessons).toHaveLength(day.newKanji.length);
         }
       }),
       { numRuns: 8 },
@@ -320,6 +392,9 @@ describe('runWorkloadGate (AC4)', () => {
     expect(summary.verdict).toBe(verdict);
     expect(summary.p50DailyMinutes).toBeGreaterThanOrEqual(0);
     expect(summary.p90DailyMinutes).toBeGreaterThanOrEqual(summary.p50DailyMinutes);
+    // Q7a: rounded to 0.01 min.
+    for (const p of [summary.p50DailyMinutes, summary.p90DailyMinutes])
+      expect(Math.round(p * 100) / 100).toBe(p);
     // Q3: the fully adherent learner (option b) is reported alongside.
     expect(summary.adherent.daysStudied).toBe(30);
   });
