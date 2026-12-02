@@ -30,9 +30,10 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 - (none)
 
 ## OPEN-Q
-- W04-5 Q2 (blocks Gate 0): owner picks readings for 34 kanji. Q3: is the 40-line limit for the tag block only (summary is 67 lines)? Recommendation: yes.
+- W04-5 Q2 (blocks Gate 0): owner picks readings for 34 kanji.
 
 ## Last decisions
+- W04-5 Q3 (owner): the 40-line summary limit covers the tag-count block only; the full summary (67 lines) stands.
 - W03-7 Q2–Q4 (owner, after retro): Tatoeba chunks keep the sentence link only (authors before launch, backlog); LICENSE keeps notices and URLs, no full legal code; only dangling references block publish by default, `--strict` for Gate 0 and public releases.
 - W03 retro: calibration 0.80 over seven WPs (≈2.5% per M-eq); pooled with W02 ≈2.7; capacity ≈22 M-eq. Schedule kept.
 - W03-7: one chunk per kanji, words and sentences in chunks of 1,000 with hashed names; the dataset excludes `kizuna*` sources and original tables; publish writes the fingerprint (equal: no-op, different: refused).
