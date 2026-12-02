@@ -20,7 +20,9 @@ export interface FamilyParams {
 }
 
 // W04-1 Q2a: the ts-fsrs FSRS-6 defaults for every family until fitted parameters exist.
-const defaultParams = (): FamilyParams => ({ w: Object.freeze([...generatorParameters().w]) });
+// Deep-frozen: neither the family object nor its weights can change at runtime.
+const defaultParams = (): FamilyParams =>
+  Object.freeze({ w: Object.freeze([...generatorParameters().w]) });
 
 export const FAMILY_PARAMS: Readonly<Record<FacetFamily, FamilyParams>> = Object.freeze({
   meaning: defaultParams(),
