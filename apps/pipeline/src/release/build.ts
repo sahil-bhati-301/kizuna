@@ -19,11 +19,7 @@ import type { TatoebaImportResult } from '../import/tatoeba.ts';
 import { RELATION_SOURCE_VERSION } from '../domain/relations/index.ts';
 import type { CuratedPair } from '../domain/relations/index.ts';
 import { TAG_SOURCE_VERSION } from '../domain/tags/index.ts';
-import {
-  applyOverrides,
-  assertProvenance,
-  overrideSummaryLines,
-} from '../domain/overrides/index.ts';
+import { applyOverrides, assertProvenance, overrideCountLine } from '../domain/overrides/index.ts';
 import type { Override } from '../domain/overrides/index.ts';
 import type { Provenance } from '../domain/kanjidic/index.ts';
 import { rowKey } from '../domain/diff/index.ts';
@@ -32,8 +28,11 @@ import { RELEASE_TABLES, canonicalRows } from './tables.ts';
 import type { Row } from './tables.ts';
 import type { SourceRecord } from './sources-check.ts';
 
-/** This week's release version (AC 5). */
+/** The version `buildRelease` records unless told otherwise (fixture builds and tests). */
 export const RELEASE_SEMVER = '0.1.0';
+
+/** The release the CLIs build: 0.1.1 is the Gate 0 data fix, a patch on 0.1.0 (W04-5 AC 5). */
+export const CURRENT_RELEASE_SEMVER = '0.1.1';
 
 /** Engine versions recorded in the manifest (AC 5). */
 export const ENGINE_VERSIONS = {
@@ -100,6 +99,15 @@ export interface ReleaseManifest {
   readonly semver: string;
   readonly engines: Readonly<Record<string, string>>;
   readonly sources: readonly SourceRecord[];
+  /** Every applied override (W04-5 AC 2), sorted by ID; empty when there are none. */
+  readonly overrides: readonly ManifestOverride[];
+}
+
+export interface ManifestOverride {
+  readonly id: string;
+  readonly file: string;
+  readonly author: string;
+  readonly table: string;
 }
 
 export interface Release {
@@ -313,7 +321,8 @@ export async function buildRelease(io: ReleaseIo, opts: BuildOptions = {}): Prom
     },
     await io.overrides(),
   );
-  report.push(...overrideSummaryLines(overridden.applied));
+  // The summary keeps the count line only; the manifest lists every override (W04-5 AC 2, 3).
+  report.push(overrideCountLine(overridden.applied));
 
   const raw: Record<string, Row[]> = {
     radical: radicals,
@@ -335,7 +344,14 @@ export async function buildRelease(io: ReleaseIo, opts: BuildOptions = {}): Prom
   report.push(...dangling.lines);
 
   const release: Release = {
-    manifest: { semver, engines: { ...ENGINE_VERSIONS }, sources },
+    manifest: {
+      semver,
+      engines: { ...ENGINE_VERSIONS },
+      sources,
+      overrides: overridden.applied
+        .map(({ id, file, author, table }) => ({ id, file, author, table }))
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+    },
     tables,
   };
   stage('validate');

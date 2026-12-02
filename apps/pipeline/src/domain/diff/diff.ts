@@ -251,6 +251,19 @@ function coreLost(prev: Fingerprint, next: Fingerprint): MeaningChange[] {
   return ids.map((readingId) => ({ type: 'core-lost', readingId }));
 }
 
+/**
+ * Readings both releases hold that were not core and now are (W04-5 AC 5: owner overrides), sorted
+ * by ID. Not a meaning change (gaining is_core does not affect traces), so it is listed apart.
+ */
+export function coreGained(prev: Fingerprint, next: Fingerprint): string[] {
+  const ids: string[] = [];
+  for (const [id, r] of Object.entries(next.readings)) {
+    const before = prev.readings[id];
+    if (r.isCore && before !== undefined && !before.isCore) ids.push(id);
+  }
+  return ids.sort(compareCodePoints);
+}
+
 function alignmentChanges(prev: Fingerprint, next: Fingerprint): MeaningChange[] {
   const prevWords = prev.tables.word ?? {};
   const nextWords = next.tables.word ?? {};

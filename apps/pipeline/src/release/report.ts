@@ -5,6 +5,7 @@
 import { gunzipSync, gzipSync } from 'node:zlib';
 import {
   compareKeys,
+  coreGained,
   diffReleases,
   EMPTY_FINGERPRINT,
   fingerprint,
@@ -48,16 +49,18 @@ export function reportJson(report: ValidationReport): string {
 }
 
 /** The diff as Prettier-shaped JSON (2-space indent), ending in '\n'. */
-export function diffJson(diff: ReleaseDiff): string {
+export function diffJson(diff: ReleaseDiff, gained: readonly string[] = []): string {
   return `${stringify({
     from: diff.from,
     to: diff.to,
     tables: diff.tables,
     meaningChanges: diff.meaningChanges,
+    // W04-5 AC 5: only present when a reading gained is_core, so other releases' diffs keep their shape.
+    ...(gained.length > 0 ? { coreGained: gained } : {}),
   })}\n`;
 }
 /** Human lines for the diff: counts per table and meaning changes by type. */
-export function diffSummaryLines(diff: ReleaseDiff): string[] {
+export function diffSummaryLines(diff: ReleaseDiff, gained: readonly string[] = []): string[] {
   const types = ['primary-changed', 'core-lost', 'alignment-changed'] as const;
   return [
     `release diff ${diff.from ?? '(empty baseline)'} -> ${diff.to}`,
@@ -67,6 +70,9 @@ export function diffSummaryLines(diff: ReleaseDiff): string[] {
     `meaning changes: ${types
       .map((type) => `${type} ${diff.meaningChanges.filter((c) => c.type === type).length}`)
       .join(', ')}`,
+    ...(gained.length > 0
+      ? [`readings that gained is_core: ${gained.length} (see diff.json)`]
+      : []),
   ];
 }
 
@@ -145,6 +151,8 @@ export interface ValidationRun {
   readonly verdict: CiVerdict;
   readonly fingerprint: Fingerprint;
   readonly diff: ReleaseDiff;
+  /** Reading IDs that gained is_core since the previous release (W04-5 AC 5). */
+  readonly coreGained: readonly string[];
 }
 
 export interface ValidationHookOptions {
@@ -177,6 +185,7 @@ export function validationHook(opts: ValidationHookOptions): ValidationHook {
         verdict: ciVerdict(report, { previous: previous.ruleCounts, strict: opts.strict === true }),
         fingerprint: fp,
         diff: diffReleases(previous, fp),
+        coreGained: coreGained(previous, fp),
       });
     }
     return { lines: summaryLines(report) };

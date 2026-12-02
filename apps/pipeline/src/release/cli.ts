@@ -7,7 +7,7 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RELEASE_SEMVER, buildRelease } from './build.ts';
+import { CURRENT_RELEASE_SEMVER, buildRelease } from './build.ts';
 import { fileIo } from './io.ts';
 import {
   diffJson,
@@ -29,7 +29,7 @@ const outArg = args.find((a) => !a.startsWith('--'));
 const started = performance.now();
 try {
   const committed = await readdir(releasesDir).catch(() => [] as string[]);
-  const prevVersion = previousSemver(committed, RELEASE_SEMVER);
+  const prevVersion = previousSemver(committed, CURRENT_RELEASE_SEMVER);
   const previous =
     prevVersion === null
       ? null
@@ -50,6 +50,7 @@ try {
       },
     },
     {
+      semver: CURRENT_RELEASE_SEMVER,
       onStage: (s) => console.log(`stage ${s}`),
       validate: validationHook({
         strokeSvgs,
@@ -71,9 +72,9 @@ try {
   await writeFile(join(dir, 'release.json.gz'), gz);
   await writeFile(join(dir, 'summary.txt'), summaryText(release, reportLines));
   await writeFile(join(dir, 'report.json'), reportJson(run.report));
-  await writeFile(join(dir, 'diff.json'), diffJson(run.diff));
+  await writeFile(join(dir, 'diff.json'), diffJson(run.diff, run.coreGained));
   console.log(`${join(dir, 'release.json.gz')}\nsha256 ${sha256(gz)}`);
-  console.log(diffSummaryLines(run.diff).join('\n'));
+  console.log(diffSummaryLines(run.diff, run.coreGained).join('\n'));
   if (flags.has('--write-fingerprint')) {
     const fpDir = join(releasesDir, release.manifest.semver);
     await mkdir(fpDir, { recursive: true });

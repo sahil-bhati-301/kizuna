@@ -8,7 +8,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import { RELEASE_SEMVER } from '../release/build.ts';
+import { CURRENT_RELEASE_SEMVER } from '../release/build.ts';
 import { parseReleaseGz } from '../release/serialise.ts';
 import { writeReleaseFingerprint } from './fingerprint.ts';
 import { PublishRefusedError, publish } from './publish.ts';
@@ -18,7 +18,7 @@ const args = process.argv.slice(2);
 const strict = args.includes('--strict');
 const dirArg = args.find((a) => !a.startsWith('--'));
 try {
-  const dir = resolve(dirArg ?? join(root, 'apps/pipeline/dist/release', RELEASE_SEMVER));
+  const dir = resolve(dirArg ?? join(root, 'apps/pipeline/dist/release', CURRENT_RELEASE_SEMVER));
   const release = parseReleaseGz(await readFile(join(dir, 'release.json.gz')));
   const report = JSON.parse(await readFile(join(dir, 'report.json'), 'utf8'));
   const kanjivgPin = release.manifest.sources.find((s) => s.id === 'kanjivg');

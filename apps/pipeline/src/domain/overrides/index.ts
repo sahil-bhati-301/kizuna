@@ -7,6 +7,7 @@ export {
   applyOverrides,
   assertProvenance,
   findProvenanceGaps,
+  overrideCountLine,
   overrideSummaryLines,
   validateOverrideDocument,
   validateOverrideFiles,

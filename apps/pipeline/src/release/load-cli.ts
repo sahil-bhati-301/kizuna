@@ -3,13 +3,13 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { RELEASE_SEMVER } from './build.ts';
+import { CURRENT_RELEASE_SEMVER } from './build.ts';
 import { loadRelease } from './load.ts';
 import { parseReleaseGz } from './serialise.ts';
 
 const here = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const path = resolve(
-  process.argv[2] ?? join(here, 'dist/release', RELEASE_SEMVER, 'release.json.gz'),
+  process.argv[2] ?? join(here, 'dist/release', CURRENT_RELEASE_SEMVER, 'release.json.gz'),
 );
 const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL ?? 'postgres://kizuna:kizuna@localhost:5432/kizuna',

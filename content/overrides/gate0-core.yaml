@@ -1,0 +1,323 @@
+# Gate 0 core-reading overrides (W04-5, owner Q1 a): the most-used Jōyō reading of each kanji that no common word uses
+# becomes core and primary of its kind. Each names the word that uses it. Generated from content/review/core-reading-gate0.csv.
+overrides:
+  - id: gate0-core:U+4E32
+    target: { table: readings, key: { id: 串:kun:くし } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 串; くし is its most-used (1 loaded words), e.g. 串 (くし)'
+    author: owner
+    evidence: { word: 串, entSeq: 1246450, wordKana: くし, loadedWords: 1 }
+  - id: gate0-primary:U+4E32
+    target: { table: readings, key: { id: 串:kun:くし } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 串; くし is its most-used (1 loaded words), e.g. 串 (くし)'
+    author: owner
+    evidence: { word: 串, entSeq: 1246450, wordKana: くし, loadedWords: 1 }
+  - id: gate0-core:U+51B6
+    target: { table: readings, key: { id: 冶:on:や } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 冶; や is its most-used (1 loaded words), e.g. 冶金 (やきん)'
+    author: owner
+    evidence: { word: 冶金, entSeq: 1536310, wordKana: やきん, loadedWords: 1 }
+  - id: gate0-primary:U+51B6
+    target: { table: readings, key: { id: 冶:on:や } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 冶; や is its most-used (1 loaded words), e.g. 冶金 (やきん)'
+    author: owner
+    evidence: { word: 冶金, entSeq: 1536310, wordKana: やきん, loadedWords: 1 }
+  - id: gate0-core:U+54BD
+    target: { table: readings, key: { id: 咽:on:いん } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 咽; いん is its most-used (1 loaded words), e.g. 耳鼻咽喉科 (じびいんこうか)'
+    author: owner
+    evidence: { word: 耳鼻咽喉科, entSeq: 1317290, wordKana: じびいんこうか, loadedWords: 1 }
+  - id: gate0-primary:U+54BD
+    target: { table: readings, key: { id: 咽:on:いん } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 咽; いん is its most-used (1 loaded words), e.g. 耳鼻咽喉科 (じびいんこうか)'
+    author: owner
+    evidence: { word: 耳鼻咽喉科, entSeq: 1317290, wordKana: じびいんこうか, loadedWords: 1 }
+  - id: gate0-core:U+54FA
+    target: { table: readings, key: { id: 哺:on:ほ } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 哺; ほ is its most-used (2 loaded words), e.g. 哺乳類 (ほにゅうるい)'
+    author: owner
+    evidence: { word: 哺乳類, entSeq: 1565260, wordKana: ほにゅうるい, loadedWords: 2 }
+  - id: gate0-primary:U+54FA
+    target: { table: readings, key: { id: 哺:on:ほ } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 哺; ほ is its most-used (2 loaded words), e.g. 哺乳類 (ほにゅうるい)'
+    author: owner
+    evidence: { word: 哺乳類, entSeq: 1565260, wordKana: ほにゅうるい, loadedWords: 2 }
+  - id: gate0-core:U+582A
+    target: { table: readings, key: { id: 堪:on:かん } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 堪; かん is its most-used (1 loaded words), e.g. 堪忍袋 (かんにんぶくろ)'
+    author: owner
+    evidence: { word: 堪忍袋, entSeq: 1684720, wordKana: かんにんぶくろ, loadedWords: 1 }
+  - id: gate0-primary:U+582A
+    target: { table: readings, key: { id: 堪:on:かん } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 堪; かん is its most-used (1 loaded words), e.g. 堪忍袋 (かんにんぶくろ)'
+    author: owner
+    evidence: { word: 堪忍袋, entSeq: 1684720, wordKana: かんにんぶくろ, loadedWords: 1 }
+  - id: gate0-core:U+5B54
+    target: { table: readings, key: { id: 孔:on:こう } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 孔; こう is its most-used (2 loaded words), e.g. 孔子 (こうし)'
+    author: owner
+    evidence: { word: 孔子, entSeq: 1277810, wordKana: こうし, loadedWords: 2 }
+  - id: gate0-primary:U+5B54
+    target: { table: readings, key: { id: 孔:on:こう } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 孔; こう is its most-used (2 loaded words), e.g. 孔子 (こうし)'
+    author: owner
+    evidence: { word: 孔子, entSeq: 1277810, wordKana: こうし, loadedWords: 2 }
+  - id: gate0-core:U+6028
+    target: { table: readings, key: { id: 怨:on:おん } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 怨; おん is its most-used (2 loaded words), e.g. 怨念 (おんねん)'
+    author: owner
+    evidence: { word: 怨念, entSeq: 1176590, wordKana: おんねん, loadedWords: 2 }
+  - id: gate0-primary:U+6028
+    target: { table: readings, key: { id: 怨:on:おん } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 怨; おん is its most-used (2 loaded words), e.g. 怨念 (おんねん)'
+    author: owner
+    evidence: { word: 怨念, entSeq: 1176590, wordKana: おんねん, loadedWords: 2 }
+  - id: gate0-core:U+6063
+    target: { table: readings, key: { id: 恣:on:し } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 恣; し is its most-used (1 loaded words), e.g. 恣意 (しい)'
+    author: owner
+    evidence: { word: 恣意, entSeq: 1566800, wordKana: しい, loadedWords: 1 }
+  - id: gate0-primary:U+6063
+    target: { table: readings, key: { id: 恣:on:し } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 恣; し is its most-used (1 loaded words), e.g. 恣意 (しい)'
+    author: owner
+    evidence: { word: 恣意, entSeq: 1566800, wordKana: しい, loadedWords: 1 }
+  - id: gate0-core:U+6144
+    target: { table: readings, key: { id: 慄:on:りつ } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 慄; りつ is its most-used (1 loaded words), e.g. 戦慄 (せんりつ)'
+    author: owner
+    evidence: { word: 戦慄, entSeq: 1390690, wordKana: せんりつ, loadedWords: 1 }
+  - id: gate0-primary:U+6144
+    target: { table: readings, key: { id: 慄:on:りつ } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 慄; りつ is its most-used (1 loaded words), e.g. 戦慄 (せんりつ)'
+    author: owner
+    evidence: { word: 戦慄, entSeq: 1390690, wordKana: せんりつ, loadedWords: 1 }
+  - id: gate0-core:U+61AC
+    target: { table: readings, key: { id: 憬:on:けい } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 憬; けい is its most-used (1 loaded words), e.g. 憧憬 (どうけい)'
+    author: owner
+    evidence: { word: 憧憬, entSeq: 1453820, wordKana: どうけい, loadedWords: 1 }
+  - id: gate0-primary:U+61AC
+    target: { table: readings, key: { id: 憬:on:けい } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 憬; けい is its most-used (1 loaded words), e.g. 憧憬 (どうけい)'
+    author: owner
+    evidence: { word: 憧憬, entSeq: 1453820, wordKana: どうけい, loadedWords: 1 }
+  - id: gate0-core:U+690E
+    target: { table: readings, key: { id: 椎:on:つい } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 椎; つい is its most-used (3 loaded words), e.g. 脊椎 (せきつい)'
+    author: owner
+    evidence: { word: 脊椎, entSeq: 1383130, wordKana: せきつい, loadedWords: 3 }
+  - id: gate0-primary:U+690E
+    target: { table: readings, key: { id: 椎:on:つい } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 椎; つい is its most-used (3 loaded words), e.g. 脊椎 (せきつい)'
+    author: owner
+    evidence: { word: 脊椎, entSeq: 1383130, wordKana: せきつい, loadedWords: 3 }
+  - id: gate0-core:U+754F
+    target: { table: readings, key: { id: 畏:on:い } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 畏; い is its most-used (2 loaded words), e.g. 畏敬 (いけい)'
+    author: owner
+    evidence: { word: 畏敬, entSeq: 1157450, wordKana: いけい, loadedWords: 2 }
+  - id: gate0-primary:U+754F
+    target: { table: readings, key: { id: 畏:on:い } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 畏; い is its most-used (2 loaded words), e.g. 畏敬 (いけい)'
+    author: owner
+    evidence: { word: 畏敬, entSeq: 1157450, wordKana: いけい, loadedWords: 2 }
+  - id: gate0-core:U+7F9E
+    target: { table: readings, key: { id: 羞:on:しゅう } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 羞; しゅう is its most-used (1 loaded words), e.g. 羞恥 (しゅうち)'
+    author: owner
+    evidence: { word: 羞恥, entSeq: 1570630, wordKana: しゅうち, loadedWords: 1 }
+  - id: gate0-primary:U+7F9E
+    target: { table: readings, key: { id: 羞:on:しゅう } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 羞; しゅう is its most-used (1 loaded words), e.g. 羞恥 (しゅうち)'
+    author: owner
+    evidence: { word: 羞恥, entSeq: 1570630, wordKana: しゅうち, loadedWords: 1 }
+  - id: gate0-core:U+81FC
+    target: { table: readings, key: { id: 臼:kun:うす } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 臼; うす is its most-used (1 loaded words), e.g. 臼 (うす)'
+    author: owner
+    evidence: { word: 臼, entSeq: 1172280, wordKana: うす, loadedWords: 1 }
+  - id: gate0-primary:U+81FC
+    target: { table: readings, key: { id: 臼:kun:うす } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 臼; うす is its most-used (1 loaded words), e.g. 臼 (うす)'
+    author: owner
+    evidence: { word: 臼, entSeq: 1172280, wordKana: うす, loadedWords: 1 }
+  - id: gate0-core:U+8237
+    target: { table: readings, key: { id: 舷:on:げん } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 舷; げん is its most-used (2 loaded words), e.g. 右舷 (うげん)'
+    author: owner
+    evidence: { word: 右舷, entSeq: 1171110, wordKana: うげん, loadedWords: 2 }
+  - id: gate0-primary:U+8237
+    target: { table: readings, key: { id: 舷:on:げん } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 舷; げん is its most-used (2 loaded words), e.g. 右舷 (うげん)'
+    author: owner
+    evidence: { word: 右舷, entSeq: 1171110, wordKana: うげん, loadedWords: 2 }
+  - id: gate0-core:U+8A03
+    target: { table: readings, key: { id: 訃:on:ふ } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 訃; ふ is its most-used (1 loaded words), e.g. 訃報 (ふほう)'
+    author: owner
+    evidence: { word: 訃報, entSeq: 1572550, wordKana: ふほう, loadedWords: 1 }
+  - id: gate0-primary:U+8A03
+    target: { table: readings, key: { id: 訃:on:ふ } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 訃; ふ is its most-used (1 loaded words), e.g. 訃報 (ふほう)'
+    author: owner
+    evidence: { word: 訃報, entSeq: 1572550, wordKana: ふほう, loadedWords: 1 }
+  - id: gate0-core:U+8A63
+    target: { table: readings, key: { id: 詣:on:けい } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 詣; けい is its most-used (2 loaded words), e.g. 参詣 (さんけい)'
+    author: owner
+    evidence: { word: 参詣, entSeq: 1302260, wordKana: さんけい, loadedWords: 2 }
+  - id: gate0-primary:U+8A63
+    target: { table: readings, key: { id: 詣:on:けい } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 詣; けい is its most-used (2 loaded words), e.g. 参詣 (さんけい)'
+    author: owner
+    evidence: { word: 参詣, entSeq: 1302260, wordKana: さんけい, loadedWords: 2 }
+  - id: gate0-core:U+8AE7
+    target: { table: readings, key: { id: 諧:on:かい } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 諧; かい is its most-used (1 loaded words), e.g. 俳諧 (はいかい)'
+    author: owner
+    evidence: { word: 俳諧, entSeq: 1471990, wordKana: はいかい, loadedWords: 1 }
+  - id: gate0-primary:U+8AE7
+    target: { table: readings, key: { id: 諧:on:かい } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 諧; かい is its most-used (1 loaded words), e.g. 俳諧 (はいかい)'
+    author: owner
+    evidence: { word: 俳諧, entSeq: 1471990, wordKana: はいかい, loadedWords: 1 }
+  - id: gate0-core:U+9013
+    target: { table: readings, key: { id: 逓:on:てい } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 逓; てい is its most-used (1 loaded words), e.g. 逓信 (ていしん)'
+    author: owner
+    evidence: { word: 逓信, entSeq: 1436780, wordKana: ていしん, loadedWords: 1 }
+  - id: gate0-primary:U+9013
+    target: { table: readings, key: { id: 逓:on:てい } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 逓; てい is its most-used (1 loaded words), e.g. 逓信 (ていしん)'
+    author: owner
+    evidence: { word: 逓信, entSeq: 1436780, wordKana: ていしん, loadedWords: 1 }
+  - id: gate0-core:U+91C7
+    target: { table: readings, key: { id: 采:on:さい } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 采; さい is its most-used (2 loaded words), e.g. 納采 (のうさい)'
+    author: owner
+    evidence: { word: 納采, entSeq: 1792170, wordKana: のうさい, loadedWords: 2 }
+  - id: gate0-primary:U+91C7
+    target: { table: readings, key: { id: 采:on:さい } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'Q1 a: no common word uses a Jōyō reading of 采; さい is its most-used (2 loaded words), e.g. 納采 (のうさい)'
+    author: owner
+    evidence: { word: 納采, entSeq: 1792170, wordKana: のうさい, loadedWords: 2 }
