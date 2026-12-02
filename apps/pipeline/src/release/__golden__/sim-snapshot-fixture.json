@@ -1,0 +1,6 @@
+{"format":"kizuna-sim-curriculum@1","release":{"semver":"0.1.0","fingerprintSha256":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"},"kanji":[
+{"literal":"日","order":1,"hasCoreOn":false,"hasCoreKun":false,"coreReadings":[]},
+{"literal":"生","order":2,"hasCoreOn":false,"hasCoreKun":false,"coreReadings":[]},
+{"literal":"本","order":3,"hasCoreOn":true,"hasCoreKun":false,"coreReadings":[{"id":"本:on:ほん","kind":"on","kana":"ほん","isPrimaryOfKind":true,"words":[]}]}
+],"words":[
+]}

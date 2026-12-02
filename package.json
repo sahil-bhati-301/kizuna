@@ -15,7 +15,8 @@
     "verify:affected": "node scripts/verify-summary.mjs run --affected",
     "db:up": "docker compose up -d --wait --wait-timeout 60 && echo 'Postgres healthy (limit: 60 s).'",
     "db:down": "docker compose down",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "sim:snapshot": "pnpm --filter @kizuna/pipeline sim:snapshot"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
