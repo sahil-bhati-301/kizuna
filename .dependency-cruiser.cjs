@@ -66,6 +66,20 @@ module.exports = {
       to: { path: '^packages/(content|memory|insights|drills|account|ui|sim)/' },
     },
     {
+      name: 'sim-dev-and-ci-only',
+      comment: 'packages/sim is dev and CI only: no app or other module may import it (arch 8.2).',
+      severity: 'error',
+      from: { pathNot: '^packages/sim/' },
+      to: { path: '^packages/sim/' },
+    },
+    {
+      name: 'sim-imports-kernel-and-memory-only',
+      comment: 'packages/sim may import only kernel and memory among the workspace packages.',
+      severity: 'error',
+      from: { path: '^packages/sim/' },
+      to: { path: '^packages/', pathNot: '^packages/(sim|kernel|memory)/' },
+    },
+    {
       name: 'no-app-to-app',
       comment: 'An app may not import another app (arch 8.2).',
       severity: 'error',
