@@ -54,3 +54,69 @@ jobs:
           pnpm sim:workload --report-only > "$RUNNER_TEMP/workload.json"
           echo "workload gate took $(( $(date +%s) - start )) s"
           node -e 'const s=require(process.argv[1]); console.log(`verdict ${s.verdict}, pass rate ${s.passRate}, p50 ${s.p50DailyMinutes} min, p90 ${s.p90DailyMinutes} min`)' "$RUNNER_TEMP/workload.json"
+
+  release-determinism:
+    name: release-determinism
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the content package
+        run: pnpm --filter @kizuna/content build
+
+      # Two full builds from the committed sources; the sha256 of release.json.gz must match.
+      # Tatoeba needs bzip2 and tar, which the runner image has.
+      # Each build also validates the release (W03-4 Q4 a) and exits 1 when the verdict fails:
+      # any dangling reference, or a per-kanji rule count above the previous release's fingerprint
+      # in content/releases/ (none for 0.1.0, the empty baseline, Q5; 0.1.1 compares with 0.1.0).
+      - name: Build and validate the release twice
+        run: |
+          start=$(date +%s)
+          pnpm --filter @kizuna/pipeline release:build "$RUNNER_TEMP/release-a"
+          pnpm --filter @kizuna/pipeline release:build "$RUNNER_TEMP/release-b"
+          echo "two builds took $(( $(date +%s) - start )) s"
+          a=$(sha256sum "$RUNNER_TEMP/release-a/0.1.1/release.json.gz" | cut -d' ' -f1)
+          b=$(sha256sum "$RUNNER_TEMP/release-b/0.1.1/release.json.gz" | cut -d' ' -f1)
+          echo "a=$a"
+          echo "b=$b"
+          test "$a" = "$b"
+
+      # Publish both builds (W03-7 AC 5). manifest.json lists the sha256 of every file, so equal
+      # manifests mean equal chunks, stroke SVGs and attribution; the dataset is compared directly.
+      - name: Publish twice and compare
+        run: |
+          pnpm --filter @kizuna/pipeline release:publish "$RUNNER_TEMP/release-a/0.1.1"
+          pnpm --filter @kizuna/pipeline release:publish "$RUNNER_TEMP/release-b/0.1.1"
+          for f in manifest.json attribution.json kizuna-dataset-0.1.1.tar.gz; do
+            a=$(sha256sum "$RUNNER_TEMP/release-a/0.1.1/$f" | cut -d' ' -f1)
+            b=$(sha256sum "$RUNNER_TEMP/release-b/0.1.1/$f" | cut -d' ' -f1)
+            echo "$f a=$a b=$b"
+            test "$a" = "$b"
+          done
+
+      - name: Validation summary and release diff
+        if: always()
+        run: |
+          dir="$RUNNER_TEMP/release-a/0.1.1"
+          test -f "$dir/summary.txt" || exit 0
+          {
+            echo '### Release validation'
+            echo '```'
+            sed -n '/^validation:/,$p' "$dir/summary.txt"
+            echo '```'
+            echo '### Release diff'
+            echo '```'
+            cat "$dir/diff.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
