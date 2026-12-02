@@ -1,5 +1,5 @@
 # ADR-0002: Launch facet set and default new-kanji limit
-Status: proposed · Date: 2026-12-02
+Status: accepted · Date: 2026-12-02
 
 ## Context
 Memory §4.1 puts `meaning`, `context` and `word_meaning` on at launch and keeps `reading_on`, `reading_kun` and `recognition` off until the workload gate passes (arch §4.1, §8.6; open decisions §14 items 4 and 9). The gate: at least 90% of simulated learners keep daily review time within 10 minutes on 90% of study days, with catch-up days only in the grace after a break.

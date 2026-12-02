@@ -4,7 +4,7 @@ Phase 0 · Week W04 (Scheduler core and simulation · Gate 0) · planned and app
 Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- All W04 WPs done. Next: owner O-11 (accept or amend ADR-0002), then `/gate 0`.
+- All W04 WPs done; ADR-0002 accepted (O-11). Next: `/gate 0`.
 - No facet set or new limit passes the workload gate (W04-4: 30 runs, 0.0% pass everywhere). ADR-0002 proposes the launch set at 5 new a day as least bad; the CI gate stays report-only until the W09 planner caps or defers reviews.
 - Gate 0 needs all 2,136 Jōyō kanji to pass validation (W04-5 closes the 54 core-reading failures) and O-10 (100-kanji spot check).
 
@@ -39,6 +39,7 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 - (none)
 
 ## Last decisions
+- O-11 (owner, 2026-12-02): ADR-0002 accepted. Launch set meaning, context, word_meaning; default new limit 5; flagged facets off. Gate 0 may pass with the workload gate failing, noted; rerun `pnpm sim:facets` when the W09 planner lands.
 - W04-3 Q4–Q11 (owner): capacity = goal ÷ median latency weighted by the due mix; lessons spend budget (out of review time); catch-up grace = first 3 study days after a break ≥ 3 days; p50/p90 pooled over studied learner-days, nearest rank; at most one ground-truth lapse per trace per day; a word's first prompt per facet is a lesson; capacity keeps the median; CI gate report-only until the W04-4 ADR.
 - W04-2 Q3–Q6 (owner): "I don't know" on typed answers only (MC always guesses); 85% is the overall study rate including 7-day breaks; difficulty shrinks stability, R = exp(−t / (s·e^(−d))); implementer's ground-truth defaults accepted as provisional, W04-4 sweeps them.
 - W04-1 Q5–Q7 (owner): pin ts-fsrs 5.4.2 (FSRS-6; 6.x needs Node ≥ 24, repo is on 22); `enable_short_term=false`; lesson-day typed misses keep the next learning day, the 2-day step starts from the come-back day.
