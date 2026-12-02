@@ -16,38 +16,38 @@
   "verdict": "fail",
   "learnersPassed": 0,
   "passRate": 0,
-  "p50DailyMinutes": 12.09,
-  "p90DailyMinutes": 22.01,
-  "p50TotalMinutes": 12.09,
-  "p90TotalMinutes": 22.01,
+  "p50DailyMinutes": 10.08,
+  "p90DailyMinutes": 23.07,
+  "p50TotalMinutes": 10.09,
+  "p90TotalMinutes": 23.07,
   "adherent": {
     "daysStudied": 30,
-    "daysWithinGoal": 10,
+    "daysWithinGoal": 13,
     "catchUpDays": 0,
     "passed": false,
-    "kanjiIntroduced": 88
+    "kanjiIntroduced": 125
   },
   "learners": [
     {
       "daysStudied": 25,
-      "daysWithinGoal": 12,
-      "catchUpDays": 0,
-      "passed": false,
-      "kanjiIntroduced": 120
-    },
-    {
-      "daysStudied": 29,
-      "daysWithinGoal": 9,
-      "catchUpDays": 0,
-      "passed": false,
-      "kanjiIntroduced": 88
-    },
-    {
-      "daysStudied": 23,
       "daysWithinGoal": 11,
       "catchUpDays": 0,
       "passed": false,
       "kanjiIntroduced": 110
+    },
+    {
+      "daysStudied": 29,
+      "daysWithinGoal": 14,
+      "catchUpDays": 0,
+      "passed": false,
+      "kanjiIntroduced": 135
+    },
+    {
+      "daysStudied": 23,
+      "daysWithinGoal": 13,
+      "catchUpDays": 0,
+      "passed": false,
+      "kanjiIntroduced": 130
     }
   ]
 }

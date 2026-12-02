@@ -1,7 +1,8 @@
 /**
  * `pnpm sim:workload [--snapshot file] [--seed n] [--learners n] [--days n] [--facets a,b]
- * [--new-limit n]` (W04-3 AC4, AC5): runs the workload gate on the W04-6 curriculum snapshot,
- * prints the JSON summary and exits 1 on a failed verdict (2 on bad input). Defaults: the launch
+ * [--new-limit n] [--report-only]` (W04-3 AC4, AC5): runs the workload gate on the W04-6
+ * curriculum snapshot, prints the JSON summary and exits 1 on a failed verdict (0 with
+ * `--report-only`, Q11a; 2 on bad input). Defaults: the launch
  * facet set and DEFAULT_WORKLOAD_CONFIG on content/sim/curriculum-0.1.1.json.gz, seed 20260302.
  */
 import { readFileSync } from 'node:fs';
@@ -30,8 +31,13 @@ class UsageError extends Error {}
 
 function parseArgs(argv: readonly string[]) {
   const opts: Record<string, string> = {};
+  let reportOnly = false;
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i]!;
+    if (flag === '--report-only') {
+      reportOnly = true;
+      continue;
+    }
     const value = argv[i + 1];
     if (!flag.startsWith('--') || value === undefined)
       throw new UsageError(`bad argument: ${flag}`);
@@ -65,6 +71,7 @@ function parseArgs(argv: readonly string[]) {
     days: int('days', 1, 3650),
     newLimit: int('new-limit', 0, 1000),
     facets,
+    reportOnly,
   };
 }
 
@@ -96,7 +103,8 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
   };
   const { json, verdict } = runWorkloadGate(createSeededRng(args.seed), config, curriculum);
   io.stdout(json);
-  return verdict === 'pass' ? 0 : 1;
+  // Q11a: report-only prints the same summary but exits 0 on a failed verdict.
+  return verdict === 'pass' || args.reportOnly ? 0 : 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

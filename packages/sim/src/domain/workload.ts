@@ -218,6 +218,9 @@ export function simulateLearner(
   const recognitionStarted = new Set<string>();
   /** Kanji whose meaning was rated since the last unlock check (catch-up days defer it). */
   const unlockCandidates = new Set<string>();
+  /** Lessons waiting for budget: facets of introduced kanji first, then unlocked words (Q9a). */
+  const kanjiLessons: { readonly literal: string; readonly facet: FacetFamily }[] = [];
+  const wordLessons: { readonly wordId: number; readonly facet: FacetFamily }[] = [];
 
   const createTrace = (
     id: string,
@@ -291,27 +294,46 @@ export function simulateLearner(
       st: byId.get(p.id)!,
       kind: p.state === 'learning' ? 'learning' : 'review',
     }));
-    const lessons = [...plan.newKanji];
+    const offered = [...plan.newKanji];
     const newKanji: string[] = [];
     const items: DayItem[] = [];
     const touched = new Set<SimTrace>();
     const relearnSteps = new Map<SimTrace, number>();
+    /** Q8a: traces whose ground truth already lapsed today. */
+    const lapsedToday = new Set<SimTrace>();
     let atMs = now.getTime();
     let elapsed = 0;
 
     for (;;) {
       if (queue.length === 0) {
-        // Q5a: lessons spend the budget; no lesson starts once the goal is spent.
-        if (lessons.length === 0 || elapsed >= goalMs) break;
-        const literal = lessons.shift()!;
-        newKanji.push(literal);
-        nextKanji++;
+        // Q5a, Q9a: lessons spend the budget, one at a time; none starts once the goal is spent,
+        // and none on catch-up days. Order: open kanji facets, new kanji, then unlocked words.
+        if (plan.catchUp || elapsed >= goalMs) break;
         const lessonAt = new Date(atMs);
-        for (const facet of kanjiFacetsAtLesson(facets, kanjiByLiteral.get(literal)!)) {
+        const kanjiLesson = kanjiLessons.shift();
+        if (kanjiLesson) {
+          const { literal, facet } = kanjiLesson;
           const st = createTrace(`${literal}:${facet}`, facet, literal, lessonAt);
           if (facet === 'meaning') meaningTraces.set(literal, st);
           queue.push({ st, kind: 'lesson' });
+          continue;
         }
+        const literal = offered.shift();
+        if (literal !== undefined) {
+          newKanji.push(literal);
+          nextKanji++;
+          for (const facet of kanjiFacetsAtLesson(facets, kanjiByLiteral.get(literal)!)) {
+            kanjiLessons.push({ literal, facet });
+          }
+          continue;
+        }
+        const wordLesson = wordLessons.shift();
+        if (!wordLesson) break;
+        const { wordId, facet } = wordLesson;
+        queue.push({
+          st: createTrace(`w${wordId}:${facet}`, facet, null, lessonAt),
+          kind: 'lesson',
+        });
         continue;
       }
 
@@ -331,7 +353,14 @@ export function simulateLearner(
       const grade = gradeAnswer({ result, hinted: false, attempt: 1 });
 
       st.trace = nextTrace(st, entry.kind, mode, grade, at, config.retention);
-      st.truth = reviewGroundTruth(st.truth, { correct, at, difficulty: st.difficulty }, growth);
+      const truth = reviewTruthForDay(
+        st.truth,
+        { correct, at, difficulty: st.difficulty },
+        growth,
+        lapsedToday.has(st),
+      );
+      st.truth = truth.truth;
+      if (truth.lapsed) lapsedToday.add(st);
       touched.add(st);
       if (st.facet === 'meaning' && st.kanji !== null && st.trace.memory !== null) {
         const s = st.trace.state === 'graduated' ? st.trace.memory.stability : 0;
@@ -347,6 +376,7 @@ export function simulateLearner(
         ...(mode === 'mc' ? { choices } : {}),
         correct,
         latencyMs,
+        truthStability: st.truth.stability,
       });
       atMs += latencyMs;
       elapsed += latencyMs;
@@ -379,11 +409,10 @@ export function simulateLearner(
           candidates.push(w);
         }
       }
+      // Q9a: an unlocked word waits for its lessons (one per facet) like a new item.
       for (const id of unlockWordsAmong(candidates, listed, meaningStability, unlocked)) {
         unlocked.add(id);
-        for (const facet of wordFacets(facets)) {
-          created.push(createTrace(`w${id}:${facet}`, facet, null, endAt));
-        }
+        for (const facet of wordFacets(facets)) wordLessons.push({ wordId: id, facet });
       }
       unlockCandidates.clear();
     }
@@ -407,6 +436,30 @@ export function simulateLearner(
     });
   }
   return { ability, days: out };
+}
+
+/**
+ * Q8a: one prompt's effect on the ground truth with at most one lapse per trace per day. The
+ * first failure of the day lapses S (W04-2 rule); a later failure the same day is not new
+ * forgetting, so S stays (the prompt still counts as an exposure). Correct answers follow the
+ * normal growth rule. Returns a new trace and whether the trace has lapsed today.
+ */
+export function reviewTruthForDay(
+  truth: GroundTruthTrace,
+  review: { readonly correct: boolean; readonly at: Date; readonly difficulty: number },
+  params: SimConfig['memory'] & { readonly a: number },
+  lapsedToday: boolean,
+): { readonly truth: GroundTruthTrace; readonly lapsed: boolean } {
+  if (!review.correct && lapsedToday) {
+    return {
+      truth: { stability: truth.stability, lastReviewAt: new Date(review.at.getTime()) },
+      lapsed: true,
+    };
+  }
+  return {
+    truth: reviewGroundTruth(truth, review, params),
+    lapsed: lapsedToday || !review.correct,
+  };
 }
 
 /**

@@ -16,6 +16,8 @@ export interface DayItem {
   readonly correct: boolean;
   /** Simulated latency in whole ms. */
   readonly latencyMs: number;
+  /** Ground-truth stability in days after this prompt (Q8a: at most one lapse a day). */
+  readonly truthStability: number;
 }
 
 export interface DayTime {
