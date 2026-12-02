@@ -4,6 +4,8 @@ export type FieldType = 'string' | 'integer' | 'boolean' | 'list';
 export interface FieldSpec {
   readonly type: FieldType;
   readonly nullable?: boolean;
+  /** Settable with `set`, but an `add` row may leave it out (enrichment fills it). */
+  readonly optional?: boolean;
 }
 
 export interface TableSpec {
@@ -19,6 +21,7 @@ const str: FieldSpec = { type: 'string' };
 const int: FieldSpec = { type: 'integer' };
 const nullableInt: FieldSpec = { type: 'integer', nullable: true };
 const bool: FieldSpec = { type: 'boolean' };
+const optionalBool: FieldSpec = { type: 'boolean', optional: true };
 const list: FieldSpec = { type: 'list' };
 const provenance = { source: str, sourceVersion: str, license: str };
 
@@ -46,6 +49,9 @@ export const TABLES: Readonly<Record<string, TableSpec>> = {
       kana: str,
       okurigana: { type: 'string', nullable: true },
       isJoyo: bool,
+      // W04-5 Q1 a: owner choices that close core-reading failures (set only).
+      isCore: optionalBool,
+      isPrimaryOfKind: optionalBool,
       ...provenance,
     },
   },

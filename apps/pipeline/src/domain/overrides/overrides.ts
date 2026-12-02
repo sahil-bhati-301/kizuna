@@ -118,7 +118,8 @@ export function validateOverrideDocument(doc: unknown, file: string): Override[]
         if (canon(row[k]) !== canon(key[k]))
           fail(`has a row whose "${k}" differs from its target key`);
       for (const [f, fs] of Object.entries(spec.fields))
-        if (!(f in row) && !fs.nullable) fail(`has a row without the required field "${f}"`);
+        if (!(f in row) && !fs.nullable && !fs.optional)
+          fail(`has a row without the required field "${f}"`);
       return { ...base, change: { op: 'add', row } };
     }
     const field = e.field;

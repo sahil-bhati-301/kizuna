@@ -1,4 +1,4 @@
-{"manifest":{"semver":"0.1.0","engines":{"alignment":"alignment@1","enrichment":"enrich@1","relations":"relations@1","tags":"tags@1","keywords":"keywords@1","overrides":"overrides@1","release":"release-build@1"},"sources":[{"id":"jmdict","version":"fixture","file":"JMdict.gz","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","license":"CC BY-SA 4.0"},{"id":"kanjidic2","version":"2026-331","file":"kanjidic2.xml.gz","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","license":"CC BY-SA 4.0"}]},"tables":{"radical":[
+{"manifest":{"semver":"0.1.0","engines":{"alignment":"alignment@1","enrichment":"enrich@1","relations":"relations@1","tags":"tags@1","keywords":"keywords@1","overrides":"overrides@1","release":"release-build@1"},"sources":[{"id":"jmdict","version":"fixture","file":"JMdict.gz","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","license":"CC BY-SA 4.0"},{"id":"kanjidic2","version":"2026-331","file":"kanjidic2.xml.gz","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","license":"CC BY-SA 4.0"}],"overrides":[{"id":"grade:U+672C","file":"fixture.yaml","author":"owner","table":"kanji"}]},"tables":{"radical":[
 {"number":1,"literal":"一","variantForms":[],"strokes":null,"source":"unicode-kangxi-radicals","sourceVersion":"Unicode Kangxi Radicals block (U+2F00-U+2FD5), NFKC","license":"Unicode License v3"},
 {"number":2,"literal":"丨","variantForms":[],"strokes":null,"source":"unicode-kangxi-radicals","sourceVersion":"Unicode Kangxi Radicals block (U+2F00-U+2FD5), NFKC","license":"Unicode License v3"},
 {"number":3,"literal":"丶","variantForms":[],"strokes":null,"source":"unicode-kangxi-radicals","sourceVersion":"Unicode Kangxi Radicals block (U+2F00-U+2FD5), NFKC","license":"Unicode License v3"},
@@ -302,4 +302,3 @@ tags reading_kind: 1
 tags strokes: 3
 keywords: 3 (drafts 1, reviewed 0, placeholders from KANJIDIC2 2); draft entries for unknown kanji: 0
 overrides applied: 1 (1 changed rows)
-  grade:U+672C (fixture.yaml, owner)

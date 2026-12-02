@@ -6,6 +6,7 @@ export {
   HASH_HEX_CHARS,
   KEY_FIELDS,
   compareKeys,
+  coreGained,
   diffReleases,
   fingerprint,
   rowKey,
