@@ -1,0 +1,27 @@
+# ADR-0002: Launch facet set and default new-kanji limit
+Status: proposed · Date: 2026-12-02
+
+## Context
+Memory §4.1 puts `meaning`, `context` and `word_meaning` on at launch and keeps `reading_on`, `reading_kun` and `recognition` off until the workload gate passes (arch §4.1, §8.6; open decisions §14 items 4 and 9). The gate: at least 90% of simulated learners keep daily review time within 10 minutes on 90% of study days, with catch-up days only in the grace after a break.
+
+W04-4 ran the W04-3 gate on 30 configurations: five facet sets, new-kanji limits 5, 10 and 15, typed latency median 6 s and 10 s (200 learners, 180 days, seed 20260302). Evidence: [W04-facet-experiment.md](../reports/W04-facet-experiment.md). It uses a stub planner and simulated learners with provisional parameters, and has no real data.
+
+## Decision
+Result: **no configuration passes**. Every run has a 0.0% learner pass rate. Even the lightest (run 1: launch set, 5 new a day, typed 6 s) has p50 17.66 min and p90 32.97 min of daily review. Run 10 (launch + recognition, 5 a day, 6 s) has the lowest p50, 16.64 min.
+
+Recommendation, least bad and provisional:
+- Launch set: `meaning`, `context` and `word_meaning` only. `reading_on`, `reading_kun` and both together with the rest raise p50 over the launch set at 5 a day (runs 4, 7 against 1; 19, 22 against 16). `recognition` lowers p50 a little (runs 10 and 25 against 1 and 16) but raises p90 (33.31 and 33.94 against 32.97 and 33.06), and no run is near the goal, so the evidence does not support enabling any flagged facet.
+- Default new limit: 5 a day. It has the lowest p50 for every facet set at both latencies and the lowest catch-up rate at typed 10 s (runs 16 to 18).
+- Flagged facets stay off, as the spec already says. Nothing here should be read as passing the gate.
+
+Because the gate fails everywhere, the limit and set cannot be tuned out of this. What must change before Gate 0 can call the workload acceptable:
+- The W09 planner must cap or defer reviews so a day fits the goal (the stub planner does not), then rerun this matrix.
+- The simulated learners' ground-truth defaults (W04-2, provisional) and the 10-minute goal should be checked, since p50 is already above the goal at the lightest load.
+
+Default desired retention (0.85 vs 0.90, §14 item 4): not borderline, so no extra row; kept in the backlog.
+
+## Consequences
+- Easier: the launch set is the smallest, so it is the cheapest to ship and measure.
+- Harder: the gate cannot be marked passed; CI keeps it report-only (W04-3 Q11).
+- Reopen when: the W09 planner lands (rerun `pnpm sim:facets` and revise this ADR); the ground-truth parameters are fitted; beta data arrives in Phase 3 (replace the simulated learners with measured review times).
+- The facet set is config. No code or spec digest changes until the owner accepts this ADR (O-11).

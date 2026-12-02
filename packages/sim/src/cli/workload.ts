@@ -75,7 +75,7 @@ function parseArgs(argv: readonly string[]) {
   };
 }
 
-function readSnapshot(file: string): SimCurriculum {
+export function readSnapshot(file: string): SimCurriculum {
   const data = JSON.parse(gunzipSync(readFileSync(file)).toString('utf8')) as SimCurriculum;
   if (data.format !== 'kizuna-sim-curriculum@1') {
     throw new UsageError(`${file}: not a kizuna-sim-curriculum@1 snapshot`);
