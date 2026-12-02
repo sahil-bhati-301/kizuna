@@ -16,7 +16,7 @@ import {
 } from './sim-snapshot.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const GOLDEN = join(here, '__golden__/sim-snapshot-fixture.json');
+const GOLDEN = join(here, '__golden__/sim-snapshot-fixture.txt');
 const root = join(here, '../../../..');
 const FP = 'f'.repeat(64);
 
