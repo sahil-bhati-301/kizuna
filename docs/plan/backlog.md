@@ -53,3 +53,5 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W04-5) Release manifest `overrides` entries list id, file, author and table only; add `reason` so the manifest alone shows provenance.
 - (W04-1 review) D₀ per facet family has no separate setting: it comes from FSRS weights w[4]/w[5], which also drive mean reversion. Before a hand-set D₀ ADR (Q2), add a `d0` field to the family params rather than editing w[4]/w[5].
 - (W04-1) `Trace.cameBack` (marks the first come-back day, Q4a/Q7) has no column in `memory_trace` (§7.5). W07 persistence must store it or derive it.
+- (W04-2 review) dependency-cruiser never resolves `@kizuna/*` package imports (package exports point to dist/, which the config excludes), so module-boundary rules only catch relative-path imports. Add a resolver alias to src (tsConfig paths or `enhancedResolveOptions`) and re-check every cross-module rule. Until then, `packages/sim/src/boundaries.test.ts` enforces "nothing imports sim".
+- (W04-2 review) sim adherence: a short geometric break can start the day after a 7-day break, lengthening it slightly; `answer.dontKnowRate` is not range-checked to [0, 1].
