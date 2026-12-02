@@ -28,6 +28,39 @@ const withRows = (r: Release, name: string, extra: Record<string, unknown>[]): R
   tables: { ...r.tables, [name]: [...(r.tables[name] ?? []), ...extra] },
 });
 
+const READING_ID = '日:on:にち';
+/** The fixture plus five synthetic words on 日:on:にち: three candidates, one uncommon, one with 猫. */
+async function syntheticRelease(): Promise<Release> {
+  const r = await fixtureRelease();
+  const reading = r.tables.reading!.map((x) => (x.id === READING_ID ? { ...x, isCore: true } : x));
+  const mk = (entSeq: number, freqRank: number, isCommon = true) => ({
+    entSeq,
+    headword: '日',
+    kana: 'にち',
+    altForms: [],
+    senses: [],
+    freqRank,
+    isCommon,
+    jlptApprox: null,
+  });
+  const wk = (entSeq: number, kanji = '日') => ({
+    wordEntSeq: entSeq,
+    position: 0,
+    kanjiLiteral: kanji,
+    readingId: READING_ID,
+    surfaceKana: 'にち',
+    phenomenon: 'regular',
+  });
+  const x = withRows({ ...r, tables: { ...r.tables, reading } }, 'word', [
+    mk(10, 30),
+    mk(11, 10),
+    mk(12, 20),
+    mk(13, 1, false),
+    mk(14, 1),
+  ]);
+  return withRows(x, 'word_kanji', [wk(10), wk(11), wk(12), wk(13), wk(14, '猫')]);
+}
+
 describe('sim snapshot', () => {
   it('orders by frequency rank, then grade, strokes and code point; unranked after', async () => {
     const r = await fixtureRelease();
@@ -52,42 +85,15 @@ describe('sim snapshot', () => {
   });
 
   it('keeps only common words whose kanji are all in the snapshot, at most 2 per reading', async () => {
-    const r = await fixtureRelease();
-    const readingId = '日:on:にち';
-    const mk = (entSeq: number, freqRank: number | null, isCommon = true) => ({
-      entSeq,
-      headword: '日',
-      kana: 'にち',
-      altForms: [],
-      senses: [],
-      freqRank,
-      isCommon,
-      jlptApprox: null,
-    });
-    const wk = (entSeq: number, kanji = '日', rid: string | null = readingId) => ({
-      wordEntSeq: entSeq,
-      position: 0,
-      kanjiLiteral: kanji,
-      readingId: rid,
-      surfaceKana: 'にち',
-      phenomenon: 'regular',
-    });
-    let x = withRows(r, 'word', [mk(10, 30), mk(11, 10), mk(12, 20), mk(13, 1, false), mk(14, 1)]);
-    x = withRows(x, 'word_kanji', [
-      wk(10),
-      wk(11),
-      wk(12),
-      wk(13),
-      wk(14, '猫'), // not Jōyō in the snapshot
-    ]);
-    const s = buildSimSnapshot(x, FP);
+    const s = buildSimSnapshot(await syntheticRelease(), FP);
     const core = s.kanji
       .find((k) => k.literal === '日')!
-      .coreReadings.find((c) => c.id === readingId);
-    if (core) expect(core.words.filter((w) => w >= 10)).toEqual([11, 12]);
+      .coreReadings.find((c) => c.id === READING_ID);
+    expect(core).toBeDefined();
+    expect(core!.words).toEqual([11, 12]); // frequency order, capped at 2; 10 is third
     const ids = new Set(s.words.map((w) => w.id));
-    expect(ids.has(13)).toBe(false);
-    expect(ids.has(14)).toBe(false);
+    expect(ids.has(13)).toBe(false); // not common
+    expect(ids.has(14)).toBe(false); // has a kanji outside the snapshot
   });
 
   it('rejects a snapshot with a word whose kanji are missing', async () => {
@@ -107,7 +113,7 @@ describe('sim snapshot', () => {
   });
 
   it('matches the golden fixture snapshot byte for byte', async () => {
-    const text = simSnapshotJson(buildSimSnapshot(await fixtureRelease(), FP));
+    const text = simSnapshotJson(buildSimSnapshot(await syntheticRelease(), FP));
     if (!existsSync(GOLDEN)) writeFileSync(GOLDEN, text);
     expect(text).toBe(readFileSync(GOLDEN, 'utf8'));
   });

@@ -69,7 +69,7 @@ export interface ValidationReport {
 }
 
 const KEYWORD_SOURCE = 'kizuna-keywords';
-const ALIGNED_WITHOUT_READING = new Set(['jukujikun', 'ateji']);
+export const ALIGNED_WITHOUT_READING = new Set(['jukujikun', 'ateji']);
 const KIND_ORDER: Readonly<Record<string, number>> = { on: 0, kun: 1, nanori: 2 };
 
 const cp = (s: string): number => s.codePointAt(0) ?? 0;

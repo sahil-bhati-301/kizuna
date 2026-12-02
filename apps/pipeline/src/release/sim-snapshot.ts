@@ -8,12 +8,11 @@
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { SIM_SNAPSHOT_FORMAT, parseSimSnapshot } from '@kizuna/content';
 import type { SimCoreReading, SimKanji, SimSnapshot, SimWord } from '@kizuna/content';
+import { ALIGNED_WITHOUT_READING } from '../domain/validate/index.ts';
 import type { Release } from './build.ts';
 import type { Row } from './tables.ts';
 
 export const WORDS_PER_READING = 2;
-/** Same rule as the validation's curriculum words (domain/validate): these need no reading ID. */
-const ALIGNED_WITHOUT_READING = new Set(['jukujikun', 'ateji']);
 
 const rows = (r: Release, name: string): readonly Row[] => r.tables[name] ?? [];
 const cp = (s: string): number => s.codePointAt(0) ?? 0;
@@ -36,7 +35,8 @@ export function buildSimSnapshot(release: Release, fingerprintSha256: string): S
     );
   const joyo = new Set(joyoRows.map((k) => String(k.literal)));
 
-  // Curriculum words: common, every kanji Jōyō (so each is in the snapshot), every position
+  // Curriculum words: common, and every kanji Jōyō so each is in the snapshot (stricter than
+  // validate's `some` Jōyō kanji rule, AC 2), every position
   // aligned to a reading (or a span with none).
   const byWord = new Map<number, Row[]>();
   for (const r of rows(release, 'word_kanji')) {
