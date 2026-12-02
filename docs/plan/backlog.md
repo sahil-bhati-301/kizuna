@@ -49,3 +49,4 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W03-4) 0.1.0 validation: 54 Jōyō kanji fail the core-reading rule, which blocks `release:build --strict` (Gate 0). Fix by overrides or owner review in W04.
 - (W03-4) 275 curriculum words fail the curriculum-word rule (irregular alignment). Report-only until W10 defines the curriculum (Q2, Q6).
 - (W04-5) Tags are computed before overrides, so `tags reading` and `reading_kind` ignore owner core choices; move overrides before tags if that matters.
+- (W04-5) 宛先/宛名 align to the KANJIDIC2 suffix reading 宛:kun:-あて (not Jōyō), not to the Jōyō あ.てる (stem あて). Not an alignment bug: the stem form is not matched to the Jōyō okurigana reading. Decide whether Jōyō verb readings should also match their stem (あて = あ.てる minus る) in W02-3 alignment rules (Tier A).

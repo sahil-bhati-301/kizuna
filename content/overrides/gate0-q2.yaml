@@ -1,0 +1,547 @@
+# Gate 0 core-reading overrides, owner picks (W04-5 Q2): the 34 kanji with no loaded word on a Jōyō reading.
+# The owner accepted the suggested reading of each in content/review/core-reading-gate0.csv (owner_pick=ok).
+overrides:
+  - id: gate0-q2-core:U+51C4
+    target: { table: readings, key: { id: 凄:on:せい } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: せい for 凄 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+51C4
+    target: { table: readings, key: { id: 凄:on:せい } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: せい for 凄 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+525D
+    target: { table: readings, key: { id: 剝:kun:は.がす } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: は for 剝 (剝がす is the everyday word; はく mostly in 剝奪/剝離)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+525D
+    target: { table: readings, key: { id: 剝:kun:は.がす } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: は for 剝 (剝がす is the everyday word; はく mostly in 剝奪/剝離)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+52C5
+    target: { table: readings, key: { id: 勅:on:ちょく } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: ちょく for 勅 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+52C5
+    target: { table: readings, key: { id: 勅:on:ちょく } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: ちょく for 勅 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+53D4
+    target: { table: readings, key: { id: 叔:on:しゅく } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: しゅく for 叔 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+53D4
+    target: { table: readings, key: { id: 叔:on:しゅく } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: しゅく for 叔 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+55E3
+    target: { table: readings, key: { id: 嗣:on:し } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: し for 嗣 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+55E3
+    target: { table: readings, key: { id: 嗣:on:し } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: し for 嗣 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+5861
+    target: { table: readings, key: { id: 塡:on:てん } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: てん for 塡 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+5861
+    target: { table: readings, key: { id: 塡:on:てん } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: てん for 塡 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+58F1
+    target: { table: readings, key: { id: 壱:on:いち } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: いち for 壱 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+58F1
+    target: { table: readings, key: { id: 壱:on:いち } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: いち for 壱 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+5A9B
+    target: { table: readings, key: { id: 媛:on:えん } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: えん for 媛 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+5A9B
+    target: { table: readings, key: { id: 媛:on:えん } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: えん for 媛 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+5B9B
+    target: { table: readings, key: { id: 宛:kun:あ.てる } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: あ for 宛 (only Jōyō reading; 宛先/宛名 (あて) look like okurigana-alignment misses, worth checking)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+5B9B
+    target: { table: readings, key: { id: 宛:kun:あ.てる } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: あ for 宛 (only Jōyō reading; 宛先/宛名 (あて) look like okurigana-alignment misses, worth checking)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+5F10
+    target: { table: readings, key: { id: 弐:on:に } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: に for 弐 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+5F10
+    target: { table: readings, key: { id: 弐:on:に } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: に for 弐 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+5F25
+    target: { table: readings, key: { id: 弥:kun:や } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: や for 弥 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+5F25
+    target: { table: readings, key: { id: 弥:kun:や } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: や for 弥 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+606D
+    target: { table: readings, key: { id: 恭:on:きょう } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: きょう for 恭 (on reading for 恭順/恭賀; うやうや.しい is literary)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+606D
+    target: { table: readings, key: { id: 恭:on:きょう } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: きょう for 恭 (on reading for 恭順/恭賀; うやうや.しい is literary)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+6591
+    target: { table: readings, key: { id: 斑:on:はん } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: はん for 斑 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+6591
+    target: { table: readings, key: { id: 斑:on:はん } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: はん for 斑 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+65A4
+    target: { table: readings, key: { id: 斤:on:きん } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: きん for 斤 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+65A4
+    target: { table: readings, key: { id: 斤:on:きん } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: きん for 斤 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+66FD
+    target: { table: readings, key: { id: 曽:on:そう } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: そう for 曽 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+66FD
+    target: { table: readings, key: { id: 曽:on:そう } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: そう for 曽 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+6715
+    target: { table: readings, key: { id: 朕:on:ちん } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: ちん for 朕 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+6715
+    target: { table: readings, key: { id: 朕:on:ちん } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: ちん for 朕 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+6803
+    target: { table: readings, key: { id: 栃:kun:とち } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: とち for 栃 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+6803
+    target: { table: readings, key: { id: 栃:kun:とち } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: とち for 栃 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+6C83
+    target: { table: readings, key: { id: 沃:on:よく } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: よく for 沃 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+6C83
+    target: { table: readings, key: { id: 沃:on:よく } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: よく for 沃 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+6DEB
+    target: { table: readings, key: { id: 淫:on:いん } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: いん for 淫 (on reading in every compound; みだ.ら is rare)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+6DEB
+    target: { table: readings, key: { id: 淫:on:いん } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: いん for 淫 (on reading in every compound; みだ.ら is rare)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+73A9
+    target: { table: readings, key: { id: 玩:on:がん } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: がん for 玩 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+73A9
+    target: { table: readings, key: { id: 玩:on:がん } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: がん for 玩 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+74BD
+    target: { table: readings, key: { id: 璽:on:じ } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: じ for 璽 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+74BD
+    target: { table: readings, key: { id: 璽:on:じ } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: じ for 璽 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+7FC1
+    target: { table: readings, key: { id: 翁:on:おう } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: おう for 翁 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+7FC1
+    target: { table: readings, key: { id: 翁:on:おう } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: おう for 翁 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+82DB
+    target: { table: readings, key: { id: 苛:on:か } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: か for 苛 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+82DB
+    target: { table: readings, key: { id: 苛:on:か } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: か for 苛 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+8328
+    target: { table: readings, key: { id: 茨:kun:いばら } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: いばら for 茨 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+8328
+    target: { table: readings, key: { id: 茨:kun:いばら } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: いばら for 茨 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+853D
+    target: { table: readings, key: { id: 蔽:on:へい } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: へい for 蔽 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+853D
+    target: { table: readings, key: { id: 蔽:on:へい } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: へい for 蔽 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+85AB
+    target: { table: readings, key: { id: 薫:kun:かお.る } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: かお for 薫 (薫る is the common word; くん mainly in names and 薫陶)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+85AB
+    target: { table: readings, key: { id: 薫:kun:かお.る } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: かお for 薫 (薫る is the common word; くん mainly in names and 薫陶)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+865E
+    target: { table: readings, key: { id: 虞:kun:おそれ } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: おそれ for 虞 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+865E
+    target: { table: readings, key: { id: 虞:kun:おそれ } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: おそれ for 虞 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+8B01
+    target: { table: readings, key: { id: 謁:on:えつ } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: えつ for 謁 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+8B01
+    target: { table: readings, key: { id: 謁:on:えつ } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: えつ for 謁 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+8C9E
+    target: { table: readings, key: { id: 貞:on:てい } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: てい for 貞 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+8C9E
+    target: { table: readings, key: { id: 貞:on:てい } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: てい for 貞 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+8FA3
+    target: { table: readings, key: { id: 辣:on:らつ } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: らつ for 辣 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+8FA3
+    target: { table: readings, key: { id: 辣:on:らつ } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: らつ for 辣 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+9644
+    target: { table: readings, key: { id: 附:on:ふ } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: ふ for 附 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+9644
+    target: { table: readings, key: { id: 附:on:ふ } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: ふ for 附 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+96BB
+    target: { table: readings, key: { id: 隻:on:せき } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: せき for 隻 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+96BB
+    target: { table: readings, key: { id: 隻:on:せき } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: せき for 隻 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+9830
+    target: { table: readings, key: { id: 頰:kun:ほお } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: ほお for 頰 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+9830
+    target: { table: readings, key: { id: 頰:kun:ほお } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: ほお for 頰 (only Jōyō reading)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-core:U+20B9F
+    target: { table: readings, key: { id: 𠮟:kun:しか.る } }
+    op: set
+    field: isCore
+    value: true
+    reason: 'W04-5 Q2 owner pick: しか for 𠮟 (𠮟る is the everyday word; しつ only in 𠮟責)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
+  - id: gate0-q2-primary:U+20B9F
+    target: { table: readings, key: { id: 𠮟:kun:しか.る } }
+    op: set
+    field: isPrimaryOfKind
+    value: true
+    reason: 'W04-5 Q2 owner pick: しか for 𠮟 (𠮟る is the everyday word; しつ only in 𠮟責)'
+    author: owner
+    evidence: { note: W04-5 Q2 owner pick, sheet: content/review/core-reading-gate0.csv }
