@@ -4,10 +4,12 @@ Phase 0 · Week W04 (Scheduler core and simulation · Gate 0) · planned and app
 Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W04-5, W04-6, W04-1 and W04-2 done. Next: W04-3 and W04-4, then `/gate 0`.
+- W04-5, W04-6, W04-1, W04-2 and W04-3 done. Next: W04-4 (calibrate the sim ground truth, sweep facets and new rate, ADR for the launch set), then `/gate 0`.
+- The launch set fails the workload gate under the current sim (W04-3); the CI gate is report-only until the W04-4 ADR.
 - Gate 0 needs all 2,136 Jōyō kanji to pass validation (W04-5 closes the 54 core-reading failures) and O-10 (100-kanji spot check).
 
 ## Active WPs
+- W04-3: done, PR #42 open (branch claude/beautiful-mccarthy-uv7ixj). Stub planner, day loop and workload gate in `packages/sim`; `pnpm sim:workload --report-only` in CI. Launch set FAILS (0/200 pass, p50 20.9 / p90 32.81 min): lapse ×0.3 with no floor traps items; median-based capacity runs ≈ 11.2 min. Full verify green, 875 tests.
 - W04-2: done, PR #41 open (branch claude/peaceful-gates-3368sf). `packages/sim` synthetic learner: exponential ground truth with spacing effect, typed/MC answers, latency, adherence, population; dev and CI only. Full verify green, 798 tests.
 - W04-1: done, PR #40 open (branch claude/awesome-fermat-i9oh3a). `packages/memory` domain: grades, Learning flow, ts-fsrs 5.4.2 per facet family, stages. Full verify green, 722 tests.
 - W04-5: merged (PR #38). `release:build --strict` exits 0; 0.1.1 fingerprint committed.
@@ -36,6 +38,7 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 - (none)
 
 ## Last decisions
+- W04-3 Q4–Q11 (owner): capacity = goal ÷ median latency weighted by the due mix; lessons spend budget (out of review time); catch-up grace = first 3 study days after a break ≥ 3 days; p50/p90 pooled over studied learner-days, nearest rank; at most one ground-truth lapse per trace per day; a word's first prompt per facet is a lesson; capacity keeps the median; CI gate report-only until the W04-4 ADR.
 - W04-2 Q3–Q6 (owner): "I don't know" on typed answers only (MC always guesses); 85% is the overall study rate including 7-day breaks; difficulty shrinks stability, R = exp(−t / (s·e^(−d))); implementer's ground-truth defaults accepted as provisional, W04-4 sweeps them.
 - W04-1 Q5–Q7 (owner): pin ts-fsrs 5.4.2 (FSRS-6; 6.x needs Node ≥ 24, repo is on 22); `enable_short_term=false`; lesson-day typed misses keep the next learning day, the 2-day step starts from the come-back day.
 - W04-5 Q2 (owner): all 34 suggested core readings accepted, written as owner overrides (`content/overrides/gate0-q2.yaml`).
