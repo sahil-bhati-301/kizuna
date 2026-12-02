@@ -55,3 +55,5 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W04-1) `Trace.cameBack` (marks the first come-back day, Q4a/Q7) has no column in `memory_trace` (§7.5). W07 persistence must store it or derive it.
 - (W04-2 review) dependency-cruiser never resolves `@kizuna/*` package imports (package exports point to dist/, which the config excludes), so module-boundary rules only catch relative-path imports. Add a resolver alias to src (tsConfig paths or `enhancedResolveOptions`) and re-check every cross-module rule. Until then, `packages/sim/src/boundaries.test.ts` enforces "nothing imports sim".
 - (W04-2 review) sim adherence: a short geometric break can start the day after a 7-day break, lengthening it slightly; `answer.dontKnowRate` is not range-checked to [0, 1].
+- (W04-3) dependency-cruiser `domain-no-io` omits `node:zlib` (and possibly other builtins); in `packages/sim/src/domain/` only `boundaries.test.ts` catches it. Extend the list to all `node:` builtins.
+- (W04-3 review) Stub planner caps due items by count only; also cap by time spent so a day of slow items cannot overrun the budget.
