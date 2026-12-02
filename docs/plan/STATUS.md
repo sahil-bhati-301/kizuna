@@ -8,7 +8,7 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 - Gate 0 needs all 2,136 Jōyō kanji to pass validation (W04-5 closes the 54 core-reading failures) and O-10 (100-kanji spot check).
 
 ## Active WPs
-- W04-2: done, PR open (branch claude/peaceful-gates-3368sf). `packages/sim` synthetic learner: exponential ground truth with spacing effect, typed/MC answers, latency, adherence, population; dev and CI only. Full verify green, 798 tests.
+- W04-2: done, PR #41 open (branch claude/peaceful-gates-3368sf). `packages/sim` synthetic learner: exponential ground truth with spacing effect, typed/MC answers, latency, adherence, population; dev and CI only. Full verify green, 798 tests.
 - W04-1: done, PR #40 open (branch claude/awesome-fermat-i9oh3a). `packages/memory` domain: grades, Learning flow, ts-fsrs 5.4.2 per facet family, stages. Full verify green, 722 tests.
 - W04-5: merged (PR #38). `release:build --strict` exits 0; 0.1.1 fingerprint committed.
 - W04-6: done, PR #39 open (branch claude/funny-darwin-z2t26u). `content/sim/curriculum-0.1.1.json.gz` committed (2,136 kanji, 5,895 words, 175 KB).
