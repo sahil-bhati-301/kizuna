@@ -1,12 +1,12 @@
 # STATUS
 
-Phase 0 · Week W04 (Scheduler core and simulation · Gate 0) · planned and approved · Updated: W04 planning
+Phase 0 complete · Gate 0 passed 2026-12-03 · Next: Phase 1 (W05) · Updated: Gate 0 decision
 Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- All W04 WPs done; ADR-0002 accepted (O-11). Gate 0 (docs/plan/weeks/GATE-0.md): O-10 done by agent at the owner's request (95 ok, 5 flagged to backlog); main CI fixed (hotfix PR #44, merged). All criteria pass; owner decides go.
-- No facet set or new limit passes the workload gate (W04-4: 30 runs, 0.0% pass everywhere). ADR-0002 proposes the launch set at 5 new a day as least bad; the CI gate stays report-only until the W09 planner caps or defers reviews.
-- Gate 0 needs all 2,136 Jōyō kanji to pass validation (W04-5 closes the 54 core-reading failures) and O-10 (100-kanji spot check).
+- Gate 0 passed (owner, 2026-12-03). Next: `/retro W04`, then `/plan-week W05`.
+- Carry into Phase 1: the workload gate fails under the stub planner (ADR-0002); rerun `pnpm sim:facets` when the W09 planner lands. CI gate stays report-only until then.
+- Spot-check flags (栃, 茨, 頰, 潰, 餌) are in backlog.md.
 
 ## Active WPs
 - W04-4: done, PR #43 open (branch claude/adoring-goldberg-afyllr). `pnpm sim:facets`, report docs/plan/reports/W04-facet-experiment.md, ADR-0002 proposed. Lightest run p50 17.66 / p90 32.97 min. Full verify green, 879 tests.
@@ -28,7 +28,7 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 ## Owner tasks
 - O-6: re-verify licences at source (KANJIDIC2, KRADFILE, KanjiVG, JMdict, JmdictFurigana, Tatoeba, Unihan); open, needed before the dataset is used publicly.
 - O-7: triage content/review/queue.yaml (4,552 items). W02-3 D7: confirm ち/つ → じ/ず is rendaku.
-- O-9: review keyword drafts from content/authoring/keyword-review.csv (about 120 a week). O-10 and O-11 fall in W04 (O-11: accept or amend ADR-0002). O-10 sheet: content/review/spot-check-0.1.1.csv (seed 1).
+- O-9: review keyword drafts from content/authoring/keyword-review.csv (about 120 a week). O-10 and O-11 done (W04). O-10 sheet: content/review/spot-check-0.1.1.csv (seed 1).
 - Send /usage figures at the end of every session; note when the weekly window resets.
 - Hosts: Tatoeba and Unicode allowed. GitHub release files stay refused in cloud sessions (owner uploads, or bundle from a pinned commit).
 
@@ -39,6 +39,7 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 - (none)
 
 ## Last decisions
+- Gate 0 (owner, 2026-12-03): go. Workload gate measured later at W09 (development-plan §9 row 2); O-10 done by agent.
 - O-10 (owner, 2026-12-03): delegated the 100-kanji spot check to Claude; 95 ok, 5 flagged (backlog). Recorded as an agent check, not a hand check.
 - O-11 (owner, 2026-12-02): ADR-0002 accepted. Launch set meaning, context, word_meaning; default new limit 5; flagged facets off. Gate 0 may pass with the workload gate failing, noted; rerun `pnpm sim:facets` when the W09 planner lands.
 - Hotfix (2026-12-03): CI workload step uses `pnpm -s` so the pnpm banner no longer corrupts workload.json; main's `verify` was red since cde0b0d.

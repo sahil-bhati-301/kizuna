@@ -5,6 +5,9 @@ Owner instruction (O-11): ADR-0002 accepted; pass Gate 0 with a note that the wo
 
 Update 2026-12-03 (later): owner delegated O-10 to Claude; hotfix PR #44 fixes main CI. Earlier re-review 2026-12-03: no change. The spot-check sheet still has 0 of 100 rows filled on any branch, and `verify` is still red on main (latest run on cde0b0d). The verdict stands.
 
+## Owner decision
+**Go**, 2026-12-03. PRs #43 (W04-4) and #44 (CI hotfix) merged. Phase 1 (W05) may start.
+
 ## Exit criteria
 
 | # | Criterion (arch §12 Phase 0) | Verdict | Evidence |
