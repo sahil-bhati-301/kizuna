@@ -8,6 +8,7 @@ Light: 🟢 green at W05-2 start (weekly 46% on day 4 of the window, line 60%). 
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
+- W05-4: failing tests committed (52c851a); blocked on OPEN-Q Q4 before implementer-core.
 - W05-2: PR #50 open, Sonnet review done (0 must-fix; 4 should-fix fixed), CI pending.
 - W05-3: merged (PR #49). Migration 0006 was edited before merge: reset local databases that applied it.
 - W05-1: merged (PR #48).
@@ -34,7 +35,7 @@ Light: 🟢 green at W05-2 start (weekly 46% on day 4 of the window, line 60%). 
 - (none)
 
 ## OPEN-Q
-- (none)
+- W05-4 Q4 (A): worker database role for pg-boss, relay and handlers. Recommendation: owner installs the `pgboss` schema only; worker runs as `kizuna_app` with grants. Blocks W05-4 implementation.
 
 ## Last decisions
 - W05 approval (owner, 2026-12-03): plan approved; all 12 OPEN-Q recommendations taken (W05-1 Q1–Q2, W05-2 Q1, W05-3 Q1–Q4, W05-4 Q1–Q3, W05-5 Q1–Q2).
