@@ -32,6 +32,7 @@ Synthetic learners for simulation and benchmarks (arch §8.2, §8.6). **Dev and 
 Provisional values are starting points, not fitted to data (fitting is out of scope).
 
 ## Rules
+- Import-graph rules (nothing imports sim; sim imports only kernel and memory) are enforced by dependency-cruiser and proven by `test/boundaries` (W05-6). `src/boundaries.test.ts` keeps only what it cannot express: package.json shape and dependencies, own CLAUDE.md, npm imports in sim sources, `node:` builtins only in `src/cli/`.
 - Everything lives in `src/domain/` and is pure: the kernel `Rng` and all times are injected. No `Date.now()`, no `Math.random()`, no `new Date()` without arguments, no I/O.
 - Never mutate an input trace; return new objects.
 - Same seed and inputs give identical output. Changing the order or number of `rng` draws changes every downstream result: treat it as a behaviour change.

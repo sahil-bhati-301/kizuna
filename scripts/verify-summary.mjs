@@ -105,7 +105,7 @@ function run(root, affected) {
   let scriptTests = 0;
   const toolFailures = [];
 
-  const scripts = sh('node', ['--test', 'scripts/**/*.test.mjs'], root);
+  const scripts = sh('node', ['--test', 'scripts/**/*.test.mjs', 'test/boundaries/*.test.mjs'], root);
   scriptTests = Number(/^# pass (\d+)/m.exec(scripts.out)?.[1] ?? 0);
   if (scripts.code !== 0) {
     const bad = scripts.out

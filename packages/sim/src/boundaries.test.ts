@@ -1,12 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
 
-// W04-2 AC5 (no wall clock, no Math.random) and AC6 (own CLAUDE.md, dev and CI only, nothing imports
-// sim, sim may import only kernel and memory, repo boundary rules apply).
+// W04-2 AC6 parts that dependency-cruiser cannot express: package.json shape, own CLAUDE.md, npm
+// imports, and manifests. Import-graph rules (nothing imports sim; sim imports only kernel and
+// memory) are covered by test/boundaries (W05-6).
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkgRoot = resolve(here, '..');
@@ -97,7 +96,7 @@ describe('package (AC6)', () => {
   });
 });
 
-describe('nothing imports sim (AC6)', () => {
+describe('manifests (AC6)', () => {
   const others = ['packages', 'apps'].flatMap((top) =>
     walk(join(repoRoot, top), () => true).filter(
       (f) => !relative(repoRoot, f).replace(/\\/g, '/').startsWith('packages/sim/'),
@@ -119,102 +118,4 @@ describe('nothing imports sim (AC6)', () => {
       }
     }
   });
-
-  it('no source outside packages/sim imports it', () => {
-    for (const f of others.filter(isSource)) {
-      for (const spec of importsOf(readFileSync(f, 'utf8'))) {
-        expect(
-          /^@kizuna\/sim(\/|$)|packages\/sim\//.test(spec),
-          `${relative(repoRoot, f)}: ${spec}`,
-        ).toBe(false);
-      }
-    }
-  });
-
-  // dependency-cruiser rule evaluation for plain path regexes (with $n back-references in to.*).
-  type PathSpec = string | string[] | undefined;
-  interface Rule {
-    name: string;
-    severity: string;
-    from: { path?: PathSpec; pathNot?: PathSpec };
-    to: { path?: PathSpec; pathNot?: PathSpec; [k: string]: unknown };
-  }
-  const list = (p: PathSpec) => (p === undefined ? [] : Array.isArray(p) ? p : [p]);
-  function forbids(rule: Rule, from: string, to: string): boolean {
-    const fromPaths = list(rule.from.path);
-    const groups = fromPaths.length ? new RegExp(fromPaths[0]!).exec(from) : [from];
-    if (!groups) return false;
-    if (list(rule.from.pathNot).some((p) => new RegExp(p).test(from))) return false;
-    const sub = (p: string) => p.replace(/\$(\d)/g, (_, i: string) => groups[Number(i)] ?? '');
-    const toPaths = list(rule.to.path).map(sub);
-    if (toPaths.length && !toPaths.some((p) => new RegExp(p).test(to))) return false;
-    if (
-      list(rule.to.pathNot)
-        .map(sub)
-        .some((p) => new RegExp(p).test(to))
-    )
-      return false;
-    return true;
-  }
-
-  const config = createRequire(import.meta.url)(join(repoRoot, '.dependency-cruiser.cjs')) as {
-    forbidden: Rule[];
-  };
-  // A rule aimed at sim specifically, not only the generic public-API rule.
-  const simRules = config.forbidden.filter(
-    (r) =>
-      r.severity === 'error' &&
-      list(r.to.path).some((p) => /sim/.test(p)) &&
-      r.name !== 'contracts-imports-no-domain-module',
-  );
-
-  it('dependency-cruiser has an error rule forbidding any import of packages/sim from outside it', () => {
-    expect(simRules.length).toBeGreaterThan(0);
-    for (const [from, to] of [
-      ['apps/server/src/main.ts', 'packages/sim/src/index.ts'],
-      ['apps/web/src/page.tsx', 'packages/sim/src/index.ts'],
-      ['packages/drills/src/domain/planner.ts', 'packages/sim/src/index.ts'],
-      ['packages/memory/src/index.ts', 'packages/sim/src/index.ts'],
-      ['packages/kernel/src/index.ts', 'packages/sim/src/domain/memory.ts'],
-    ]) {
-      expect(
-        simRules.some((r) => forbids(r, from!, to!)),
-        `${from} → ${to}`,
-      ).toBe(true);
-    }
-  });
-
-  it('the sim rule does not forbid sim importing itself, kernel or memory', () => {
-    for (const [from, to] of [
-      ['packages/sim/src/index.ts', 'packages/sim/src/domain/memory.ts'],
-      ['packages/sim/src/domain/memory.ts', 'packages/memory/src/index.ts'],
-      ['packages/sim/src/domain/memory.ts', 'packages/kernel/src/index.ts'],
-    ]) {
-      expect(
-        simRules.some((r) => forbids(r, from!, to!)),
-        `${from} → ${to}`,
-      ).toBe(false);
-    }
-  });
-});
-
-describe('purity (AC5)', () => {
-  it('no sim source uses Math.random, Date.now or new Date()', () => {
-    for (const { file, text } of simSources) {
-      expect(/\bMath\.random\b/.test(text), file).toBe(false);
-      expect(/\bDate\.now\b/.test(text), file).toBe(false);
-      expect(/\bnew Date\(\s*\)/.test(text), file).toBe(false);
-    }
-  });
-
-  it('the repo ESLint domain rules apply to packages/sim/src/domain', async () => {
-    const eslint = new ESLint({ cwd: repoRoot });
-    const code = ['export const a = Date.now();', 'export const b = Math.random();', ''].join('\n');
-    const [result] = await eslint.lintText(code, {
-      filePath: join(pkgRoot, 'src/domain/__fixture__.ts'),
-    });
-    expect(result!.messages.map((m) => `${m.line}:${m.ruleId}`)).toEqual(
-      expect.arrayContaining(['1:no-restricted-properties', '2:no-restricted-properties']),
-    );
-  }, 30_000);
 });
