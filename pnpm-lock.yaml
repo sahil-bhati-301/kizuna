@@ -97,6 +97,12 @@ importers:
 
   packages/kernel:
     devDependencies:
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
       fast-check:
         specifier: ^4.11.0
         version: 4.11.0
@@ -123,12 +129,18 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
     devDependencies:
+      '@kizuna/kernel':
+        specifier: workspace:*
+        version: link:../kernel
       '@testcontainers/postgresql':
         specifier: ^12.2.2
         version: 12.2.2(bare-buffer@3.7.3)
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
+      fast-check:
+        specifier: ^4.11.0
+        version: 4.11.0
       testcontainers:
         specifier: ^12.2.2
         version: 12.2.2(bare-buffer@3.7.3)

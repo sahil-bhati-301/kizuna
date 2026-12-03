@@ -13,9 +13,19 @@ const sources = readdirSync(here, { recursive: true, encoding: 'utf8' })
   .map((f) => ({ file: f.replace(/\\/g, '/'), text: readFileSync(join(here, f), 'utf8') }));
 
 describe('public surface (AC4)', () => {
-  it('package exports only "." (src/index.ts)', () => {
+  it('package exports "." (src/index.ts) and the server-only "./db" (src/infra/index.ts)', () => {
     const pkg = JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf8'));
-    expect(Object.keys(pkg.exports)).toEqual(['.']);
+    expect(Object.keys(pkg.exports)).toEqual(['.', './db']);
+    expect(pkg.exports['./db'].default).toBe('./dist/infra/index.js');
+  });
+
+  it('the main entry never imports infra/ or pg (W05-3 Q4a)', () => {
+    const main = sources.filter(
+      (s) => !s.file.startsWith('infra/') && !s.file.startsWith('schema/'),
+    );
+    for (const s of main) {
+      expect(s.text, s.file).not.toMatch(/from '(pg|\.\/infra\/[^']*)'/);
+    }
   });
 
   it('index re-exports every runtime API', () => {
@@ -95,6 +105,18 @@ describe('purity (AC2, AC5)', () => {
     });
     expect(result!.messages.filter((m) => m.severity === 2)).toEqual([]);
   }, 30_000);
+
+  it('dependency-cruiser bans @kizuna/kernel/db from contracts and apps/web (W05-3 Q4a)', async () => {
+    const { createRequire } = await import('node:module');
+    const config = createRequire(import.meta.url)(join(repoRoot, '.dependency-cruiser.cjs'));
+    const rule = config.forbidden.find((r: { name: string }) => r.name === 'kernel-db-server-only');
+    expect(rule?.severity).toBe('error');
+    const from = new RegExp(rule.from.path);
+    expect(from.test('packages/contracts/src/index.ts')).toBe(true);
+    expect(from.test('apps/web/src/page.ts')).toBe(true);
+    expect(from.test('apps/server/src/main.ts')).toBe(false);
+    expect(new RegExp(rule.to.path).test('packages/kernel/src/infra/index.ts')).toBe(true);
+  });
 
   it('dependency-cruiser forbids I/O modules from domain/', async () => {
     const { createRequire } = await import('node:module');

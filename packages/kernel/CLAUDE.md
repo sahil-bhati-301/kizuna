@@ -10,17 +10,24 @@ The small, pure foundation every module depends on (arch §2.2, §2.3). It depen
 - Logger: `Logger`, `LogLevel`, `LogFields`, `LogEntry`, `noopLogger`, `createMemoryLogger()` (test double).
 - Events: `DomainEvent<TType, TPayload>`, `createEvent({ newId, clock }, type, payload)`. Base types only; concrete events live in `packages/contracts`.
 
+## Server-only API (`@kizuna/kernel/db`; `src/infra/index.ts`, W05-3 Q4a)
+- `withUserTx(pool, ctx, fn)`: one transaction, `set_config('app.user_id', ctx.userId, true)`, passes `fn` a branded `UserTx`; commit on resolve, rollback and rethrow on throw. Repository functions for user-owned tables take `UserTx` only, so a pool or client is a compile error.
+- `withMaintenanceTx(pool, actor, reason, fn)`: `SET LOCAL ROLE kizuna_maint` (bypasses RLS), then a `kernel.audit_log` row (action `maintenance`, `meta.reason`) in the same transaction. Works only from the owner connection. `MaintenanceTx` is not a `UserTx`.
+- Types: `UserTx`, `UserScope`, `MaintenanceTx`, `TxQuery`; `MAINTENANCE_ROLE`.
+- Uses `pg` types only (`@types/pg` is a dev dependency); nothing in the main entry imports `infra/`. dependency-cruiser rule `kernel-db-server-only` bans it from `contracts` and `apps/web`.
+
 ## Layout
 - `src/domain/`: pure code (`clock.ts` types and fixed/fake clocks, `rng.ts`, `ids.ts`, `errors.ts`, `events.ts`). The repo ESLint and dependency-cruiser `domain/` rules apply here.
 - `src/clock.ts` (`systemClock`) and `src/logger.ts` stay outside `domain/` because they touch the wall clock or emit output.
-- `src/index.ts` is the only entry; `src/exports.test.ts` pins its runtime export list.
+- `src/index.ts` is the main entry; `src/exports.test.ts` pins its runtime export list. `src/infra/index.ts` is the `./db` entry (server only).
+- `src/schema/tables.ts`: Drizzle source of the `kernel` schema, read only by drizzle-kit (`drizzle.config.ts`); migrations live in `packages/persistence/drizzle/` (`0005_kernel_schema.sql`).
 
 ## Rules
 - `src/clock.ts` (`systemClock`) is the only kernel file that may read `Date.now()`. Inside `domain/` the repo ESLint rule forbids `Date.now`, `Math.random` and `new Date()`.
 - No `Math.random` anywhere. Randomness comes from an injected `Rng`.
-- No I/O, no Node built-ins, no runtime dependencies.
-- Everything new must be re-exported from `src/index.ts`; `package.json` exports only `"."`.
-- Out of scope here: persistence, the outbox, concrete events, config loading.
+- No Node built-ins and no runtime dependencies. The only I/O is in `src/infra/`, through a `pg` pool the caller passes in.
+- Everything new must be re-exported from `src/index.ts` (or `src/infra/index.ts` if it needs `pg`); `package.json` exports `"."` and `"./db"`.
+- Out of scope here: the outbox writer and relay (W05-4), concrete events, config loading.
 
 ## How to test
 - `pnpm verify:affected` from the repo root. Tests are `src/**/*.test.ts` (Vitest, fast-check for properties).

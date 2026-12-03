@@ -1,0 +1,262 @@
+// The isolation harness (W05-3 AC6, account §7.4): cross-user access attempts against every
+// repository method in `isolationRegistry`. Q3(a): the fixture table lives in test_fixture and is
+// created here, never by a migration. W06/W07 add their repository methods to the registry.
+import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
+import { withUserTx, type UserTx } from '@kizuna/kernel/db';
+import type pg from 'pg';
+import { APP_ROLE } from '../src/index.js';
+import type { TestDatabase } from './harness.js';
+
+export type RepoMethod<S> = (tx: UserTx, seeded: S) => Promise<unknown>;
+export type Setup<S> = (tx: UserTx) => Promise<S>;
+
+export interface IsolationEntry<S = unknown> {
+  /** Unique, e.g. `fixture.note.getById`. */
+  name: string;
+  /** Seeds rows as the owning user (runs in that user's `withUserTx`). */
+  setup: Setup<S>;
+  /** The repository method under test, called as another user with what `setup` returned. */
+  method: RepoMethod<S>;
+}
+
+/** Creates `test_fixture.note` with `kernel.enable_user_rls` and DML grants for the app role. */
+export async function createFixtureTable(db: TestDatabase): Promise<void> {
+  await db.pool.query('CREATE SCHEMA IF NOT EXISTS test_fixture');
+  await db.pool.query(
+    `CREATE TABLE IF NOT EXISTS test_fixture.note (
+       id uuid PRIMARY KEY DEFAULT kernel.uuid_v7(),
+       user_id uuid NOT NULL,
+       body text NOT NULL
+     )`,
+  );
+  await db.pool.query(`SELECT kernel.enable_user_rls('test_fixture.note'::regclass)`);
+  await db.pool.query(`GRANT USAGE ON SCHEMA test_fixture TO ${APP_ROLE}`);
+  await db.pool.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON test_fixture.note TO ${APP_ROLE}`);
+}
+
+/** A fixture repository written the way W06/W07 repositories will be: every method takes UserTx. */
+export const noteRepo = {
+  async create(tx: UserTx, body: string): Promise<{ id: string }> {
+    const { rows } = await tx.query<{ id: string }>(
+      `INSERT INTO test_fixture.note (user_id, body)
+       VALUES (current_setting('app.user_id')::uuid, $1) RETURNING id`,
+      [body],
+    );
+    return { id: rows[0]!.id };
+  },
+  async getById(tx: UserTx, id: string) {
+    return (await tx.query('SELECT * FROM test_fixture.note WHERE id = $1', [id])).rows[0];
+  },
+  async list(tx: UserTx) {
+    return (await tx.query('SELECT * FROM test_fixture.note ORDER BY id')).rows;
+  },
+  async rename(tx: UserTx, id: string, body: string) {
+    return (
+      await tx.query('UPDATE test_fixture.note SET body = $2 WHERE id = $1 RETURNING *', [id, body])
+    ).rows;
+  },
+  async remove(tx: UserTx, id: string) {
+    return (await tx.query('DELETE FROM test_fixture.note WHERE id = $1 RETURNING *', [id])).rows;
+  },
+};
+
+const entry = <S>(e: IsolationEntry<S>): IsolationEntry => e as unknown as IsolationEntry;
+const seedNote: Setup<{ id: string }> = (tx) => noteRepo.create(tx, 'secret');
+
+/** Every repository method over user-owned data. Add new methods here (W06 identity, W07 memory). */
+export const isolationRegistry: readonly IsolationEntry[] = [
+  entry({
+    name: 'fixture.note.getById',
+    setup: seedNote,
+    method: (tx, s) => noteRepo.getById(tx, s.id),
+  }),
+  entry({ name: 'fixture.note.list', setup: seedNote, method: (tx) => noteRepo.list(tx) }),
+  entry({
+    name: 'fixture.note.rename',
+    setup: seedNote,
+    method: (tx, s) => noteRepo.rename(tx, s.id, 'renamed'),
+  }),
+  entry({
+    name: 'fixture.note.remove',
+    setup: seedNote,
+    method: (tx, s) => noteRepo.remove(tx, s.id),
+  }),
+];
+
+/** One RLS-enabled table with a user_id column, as `schema.table` identifiers. */
+interface UserTable {
+  schema: string;
+  table: string;
+}
+
+async function userTables(pool: pg.Pool): Promise<UserTable[]> {
+  const { rows } = await pool.query<UserTable>(
+    `SELECT n.nspname AS schema, c.relname AS "table"
+       FROM pg_class c
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+       JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'user_id' AND NOT a.attisdropped
+      WHERE c.relkind IN ('r', 'p') AND c.relrowsecurity
+      ORDER BY 1, 2`,
+  );
+  return rows;
+}
+
+/** Every row of `userId` across user-owned tables, read as the owner (RLS bypassed), as JSON. */
+async function snapshot(pool: pg.Pool, tables: UserTable[], userId: string) {
+  const out: Record<string, string[]> = {};
+  for (const t of tables) {
+    const { rows: q } = await pool.query<{ sql: string }>(
+      `SELECT format('SELECT row_to_json(t)::text AS j FROM %I.%I t WHERE user_id = $1 ORDER BY 1', $1::text, $2::text) AS sql`,
+      [t.schema, t.table],
+    );
+    const { rows } = await pool.query<{ j: string }>(q[0]!.sql, [userId]);
+    out[`${t.schema}.${t.table}`] = rows.map((r) => r.j);
+  }
+  return out;
+}
+
+/** Strings reachable from a value (a pg Result contributes only its rows). */
+function strings(value: unknown, seen = new Set<unknown>(), out = new Set<string>()): Set<string> {
+  if (typeof value === 'string') out.add(value);
+  else if (value instanceof Date || value === null || typeof value !== 'object') return out;
+  else if (!seen.has(value)) {
+    seen.add(value);
+    for (const item of Object.values(resultView(value as Record<string, unknown>))) {
+      strings(item, seen, out);
+    }
+  }
+  return out;
+}
+
+/** A pg Result is compared by rows, rowCount and command only (its other fields are driver state). */
+function resultView(v: Record<string, unknown>): Record<string, unknown> {
+  return Array.isArray(v.rows) && typeof v.command === 'string'
+    ? { rows: v.rows, rowCount: v.rowCount, command: v.command }
+    : v;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Masks values that legitimately differ between runs (ids, times) so outcomes compare by content. */
+function normalise(value: unknown, seen = new Set<unknown>()): unknown {
+  if (typeof value === 'string') return UUID.test(value) ? '<uuid>' : value;
+  if (value instanceof Date) return '<date>';
+  if (value === null || typeof value !== 'object') return value;
+  if (seen.has(value)) return '<cycle>';
+  seen.add(value);
+  if (Array.isArray(value)) return value.map((x) => normalise(x, seen));
+  const view = resultView(value as Record<string, unknown>);
+  return Object.fromEntries(Object.entries(view).map(([k, x]) => [k, normalise(x, seen)]));
+}
+
+/** Every string value in a user's rows (ids, user_id and text columns such as `body`). */
+function rowStrings(snap: Record<string, string[]>): Set<string> {
+  const out = new Set<string>();
+  for (const rows of Object.values(snap)) {
+    for (const j of rows) strings(JSON.parse(j), new Set(), out);
+  }
+  out.delete('');
+  return out;
+}
+
+type Outcome = { ok: true; value: unknown } | { ok: false; error: string };
+
+class Captured extends Error {
+  constructor(readonly outcome: Outcome) {
+    super('captured');
+  }
+}
+
+/** Runs `repoMethod` as `userId` and rolls the transaction back, so the user's own state is unchanged. */
+async function runAs<S>(
+  app: pg.Pool,
+  userId: string,
+  repoMethod: RepoMethod<S>,
+  seeded: S,
+): Promise<Outcome> {
+  try {
+    await withUserTx(app, { userId }, async (tx) => {
+      let outcome: Outcome;
+      try {
+        outcome = { ok: true, value: await repoMethod(tx, seeded) };
+      } catch (error) {
+        outcome = { ok: false, error: error instanceof Error ? error.message : String(error) };
+      }
+      throw new Captured(outcome);
+    });
+  } catch (error) {
+    if (error instanceof Captured) return error.outcome;
+    throw error;
+  }
+  throw new Error('unreachable');
+}
+
+const appPools = new WeakMap<TestDatabase, pg.Pool>();
+function appPool(db: TestDatabase): pg.Pool {
+  let pool = appPools.get(db);
+  if (!pool || pool.ended) {
+    pool = db.createAppPool({ max: 2 });
+    appPools.set(db, pool);
+  }
+  return pool;
+}
+
+/**
+ * Seeds data as a fresh user A (`setup`) and calls `repoMethod` as a fresh user B. Throws if:
+ * - any string value of A's rows (ids, user_id, text columns) appears in B's result or error;
+ * - any of A's rows (in any RLS-enabled table) was changed or deleted, or A gained rows;
+ * - B's result depends on other users' data: B's call is repeated after A seeds again (when the
+ *   setup allows it) and a third user C seeds, and the two outcomes must match once ids and
+ *   timestamps are masked. This catches counts and aggregates over other users' rows.
+ * B's calls are rolled back, so B's own state is the same for both runs. Seed distinctive text.
+ */
+export async function assertIsolated<S>(
+  repoMethod: RepoMethod<S>,
+  setup: Setup<S>,
+  db: TestDatabase,
+): Promise<void> {
+  const app = appPool(db);
+  const [userA, userB, userC] = [randomUUID(), randomUUID(), randomUUID()];
+  const seeded = await withUserTx(app, { userId: userA }, setup);
+  const tables = await userTables(db.pool);
+
+  const callAsB = async (): Promise<Outcome> => {
+    const before = await snapshot(db.pool, tables, userA);
+    if (Object.values(before).every((rows) => rows.length === 0)) {
+      throw new Error('assertIsolated: setup seeded no rows for user A');
+    }
+    const outcome = await runAs(app, userB, repoMethod, seeded);
+    const after = await snapshot(db.pool, tables, userA);
+    if (!isDeepStrictEqual(before, after)) {
+      throw new Error(
+        `isolation breach: user A rows changed, deleted or added while acting as user B\n` +
+          `before: ${JSON.stringify(before)}\nafter: ${JSON.stringify(after)}`,
+      );
+    }
+    const others = rowStrings(before);
+    others.add(userA);
+    const leaked = [...strings(outcome)].filter((s) => others.has(s));
+    if (leaked.length > 0) {
+      throw new Error(`isolation breach: user B received user A data (${leaked.join(', ')})`);
+    }
+    return outcome;
+  };
+
+  const first = await callAsB();
+  // Change other users' data: more rows for A (if the setup can run twice) and a new user C.
+  await withUserTx(app, { userId: userA }, setup).catch(() => undefined);
+  await withUserTx(app, { userId: userC }, setup);
+  const second = await callAsB();
+  for (const s of rowStrings(await snapshot(db.pool, tables, userC))) {
+    if (strings(second).has(s)) {
+      throw new Error(`isolation breach: user B received user C data (${s})`);
+    }
+  }
+  if (!isDeepStrictEqual(normalise(first), normalise(second))) {
+    throw new Error(
+      `isolation breach: user B's result depends on other users' data\n` +
+        `first: ${JSON.stringify(normalise(first))}\nsecond: ${JSON.stringify(normalise(second))}`,
+    );
+  }
+}

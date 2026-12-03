@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./db": {
+      "types": "./dist/infra/index.d.ts",
+      "default": "./dist/infra/index.js"
     }
   },
   "scripts": {
@@ -19,6 +23,8 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "drizzle-orm": "^0.45.4",
     "fast-check": "^4.11.0"
   }
 }
