@@ -3,6 +3,8 @@
 // queue (AC4), and the end-to-end exactly-once run (AC5: N >= 50 TestPing events, relay restarts,
 // duplicate sends, in-process dispatch interleaved). Kernel-level checks without pg-boss live in
 // packages/persistence/test/outbox.test.ts.
+// Q4a: the owner migrates (Drizzle journal, then the pgboss schema) and reads results; the worker,
+// commands and handlers run as kizuna_app (app pool and app connection string).
 import {
   createEvent,
   createFakeClock,
@@ -20,12 +22,14 @@ import {
   type EventHandler,
   type TxQuery,
 } from '@kizuna/kernel/db';
-import { runMigrations } from '@kizuna/persistence';
+import { APP_ROLE, runMigrations, setAppRolePassword } from '@kizuna/persistence';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startEventWorker, type EventWorker } from './compose.js';
+import { installJobQueue } from './job-queue.js';
 
 function dockerAvailable(): boolean {
   try {
@@ -56,12 +60,16 @@ async function waitFor(check: () => Promise<boolean>, ms = 60_000, label = 'cond
 
 describe.skipIf(!run)('event worker with pg-boss (Testcontainers Postgres)', () => {
   let container: StartedPostgreSqlContainer;
+  /** kizuna_app connection string (pg-boss at runtime). */
   let uri: string;
+  /** Owner: migrations, fixtures and checks. */
+  let owner: pg.Pool;
+  /** kizuna_app: commands, relay and handlers (Q4a). */
   let pool: pg.Pool;
   const workers: EventWorker[] = [];
 
   const count = async (sql: string, values: unknown[] = []) =>
-    Number((await pool.query<{ n: string }>(sql, values)).rows[0]!.n);
+    Number((await owner.query<{ n: string }>(sql, values)).rows[0]!.n);
   const effects = (consumer: string) =>
     count('SELECT count(*) AS n FROM test_fx.effect WHERE consumer = $1', [consumer]);
   const distinctEffects = (consumer: string) =>
@@ -100,18 +108,28 @@ describe.skipIf(!run)('event worker with pg-boss (Testcontainers Postgres)', () 
 
   beforeAll(async () => {
     container = await new PostgreSqlContainer('postgres:16-alpine').start();
-    uri = container.getConnectionUri();
+    owner = new pg.Pool({ connectionString: container.getConnectionUri(), max: 5 });
+    await runMigrations(owner);
+    await installJobQueue(container.getConnectionUri());
+    const password = randomBytes(18).toString('base64url');
+    await setAppRolePassword(owner, password);
+    const app = new URL(container.getConnectionUri());
+    app.username = APP_ROLE;
+    app.password = password;
+    uri = app.toString();
     pool = new pg.Pool({ connectionString: uri, max: 20 });
-    await runMigrations(pool);
-    await pool.query('CREATE SCHEMA test_fx');
-    await pool.query(
+    await owner.query('CREATE SCHEMA test_fx');
+    await owner.query(
       'CREATE TABLE test_fx.effect (consumer text NOT NULL, event_id uuid NOT NULL)',
     );
+    await owner.query('GRANT USAGE ON SCHEMA test_fx TO kizuna_app');
+    await owner.query('GRANT SELECT, INSERT ON test_fx.effect TO kizuna_app');
   });
 
   afterAll(async () => {
     for (const w of workers) await w.stop().catch(() => {});
     await pool?.end().catch(() => {});
+    await owner?.end().catch(() => {});
     await container?.stop().catch(() => {});
   });
 
@@ -260,7 +278,7 @@ describe.skipIf(!run)('event worker with pg-boss (Testcontainers Postgres)', () 
       30_000,
       'first publish',
     );
-    await pool.query('UPDATE kernel.outbox SET published_at = NULL WHERE id = ANY($1)', [dupIds]);
+    await owner.query('UPDATE kernel.outbox SET published_at = NULL WHERE id = ANY($1)', [dupIds]);
     await Promise.all([
       current.relayOnce(),
       second.relayOnce(),

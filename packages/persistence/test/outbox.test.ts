@@ -4,6 +4,8 @@
 // over random interleavings of relay, duplicate sends and in-process dispatch (AC5).
 // The pg-boss path (two workers, retries, dead letter, N >= 50 end to end) is in
 // apps/server/src/event-worker.test.ts.
+// Q4a: every runtime path (commands, relay, handlers, dispatch) runs on an app pool (kizuna_app);
+// the owner pool only creates fixtures, resets tables and reads the results.
 import {
   createFakeClock,
   createIdGenerator,
@@ -55,10 +57,13 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres)', () => {
   let db: TestDatabase;
+  /** Owner: fixtures, resets and checks. */
+  let owner: pg.Pool;
+  /** kizuna_app: every runtime path (Q4a). */
   let pool: pg.Pool;
 
   const count = async (sql: string, values: unknown[] = []) =>
-    Number((await pool.query<{ n: string }>(sql, values)).rows[0]!.n);
+    Number((await owner.query<{ n: string }>(sql, values)).rows[0]!.n);
   const effects = (consumer: string, eventId?: string) =>
     eventId
       ? count('SELECT count(*) AS n FROM test_fx.effect WHERE consumer = $1 AND event_id = $2', [
@@ -71,24 +76,27 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
 
   beforeAll(async () => {
     db = await startTestDatabase();
-    pool = db.pool;
-    await pool.query('CREATE SCHEMA test_fx');
-    await pool.query(
+    owner = db.pool;
+    pool = db.createAppPool({ max: 20 });
+    await owner.query('CREATE SCHEMA test_fx');
+    await owner.query(
       'CREATE TABLE test_fx.effect (consumer text NOT NULL, event_id uuid NOT NULL)',
     );
+    await owner.query('GRANT USAGE ON SCHEMA test_fx TO kizuna_app');
+    await owner.query('GRANT SELECT, INSERT ON test_fx.effect TO kizuna_app');
   }, 120_000);
   afterAll(async () => {
     await db?.stop();
   });
   beforeEach(async () => {
-    await pool.query('TRUNCATE kernel.outbox, kernel.processed_event, test_fx.effect');
+    await owner.query('TRUNCATE kernel.outbox, kernel.processed_event, test_fx.effect');
   });
 
   describe('AC1: appendToOutbox in the caller transaction', () => {
     it('writes outbox.id = event.id and topic = event.type, unpublished', async () => {
       const e = ping('a');
       await withUserTx(pool, { userId: USER }, (tx) => appendToOutbox(tx, e));
-      const { rows } = await pool.query('SELECT id, topic, published_at FROM kernel.outbox');
+      const { rows } = await owner.query('SELECT id, topic, published_at FROM kernel.outbox');
       expect(rows).toEqual([{ id: e.id, topic: 'TestPing', published_at: null }]);
     });
 
@@ -354,7 +362,7 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
                 });
               else if (o.kind === 'duplicateSend') {
                 // A repeat send (e.g. a crash before the mark under at-least-once): unmark and relay again.
-                await pool.query('UPDATE kernel.outbox SET published_at = NULL WHERE id = $1', [
+                await owner.query('UPDATE kernel.outbox SET published_at = NULL WHERE id = $1', [
                   e.id,
                 ]);
                 await relayOnce({
