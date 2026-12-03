@@ -51,7 +51,7 @@ jobs:
       - name: Workload gate (report-only)
         run: |
           start=$(date +%s)
-          pnpm sim:workload --report-only > "$RUNNER_TEMP/workload.json"
+          pnpm -s sim:workload --report-only > "$RUNNER_TEMP/workload.json"
           echo "workload gate took $(( $(date +%s) - start )) s"
           node -e 'const s=require(process.argv[1]); console.log(`verdict ${s.verdict}, pass rate ${s.passRate}, p50 ${s.p50DailyMinutes} min, p90 ${s.p90DailyMinutes} min`)' "$RUNNER_TEMP/workload.json"
 

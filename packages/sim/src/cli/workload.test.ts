@@ -83,13 +83,22 @@ describe('CI wiring (AC5)', () => {
   });
 
   it('runs pnpm sim:workload in the CI workflow', () => {
-    expect(readFileSync(`${ROOT}.github/workflows/ci.yml`, 'utf8')).toMatch(/pnpm sim:workload/);
+    expect(readFileSync(`${ROOT}.github/workflows/ci.yml`, 'utf8')).toMatch(
+      /pnpm (-s |--silent )?sim:workload/,
+    );
   });
 
   it('runs the CI step report-only until the W04-4 ADR (Q11a)', () => {
     const ci = readFileSync(`${ROOT}.github/workflows/ci.yml`, 'utf8');
-    const calls = ci.split('\n').filter((l) => /pnpm sim:workload/.test(l));
+    const calls = ci.split('\n').filter((l) => /pnpm (-s |--silent )?sim:workload/.test(l));
     expect(calls.length).toBeGreaterThan(0);
-    for (const line of calls) expect(line).toMatch(/pnpm sim:workload\b.*--report-only/);
+    for (const line of calls) expect(line).toMatch(/sim:workload\b.*--report-only/);
+  });
+
+  it('silences the pnpm banner when CI pipes the JSON summary to a file', () => {
+    const ci = readFileSync(`${ROOT}.github/workflows/ci.yml`, 'utf8');
+    const piped = ci.split('\n').filter((l) => /sim:workload\b.*>/.test(l));
+    expect(piped.length).toBeGreaterThan(0);
+    for (const line of piped) expect(line).toMatch(/pnpm (-s|--silent) sim:workload\b/);
   });
 });
