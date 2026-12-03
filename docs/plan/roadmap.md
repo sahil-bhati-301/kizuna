@@ -7,7 +7,7 @@ Legend: 🔄 in progress · ⏸ paused · [x] done · [ ] not started. One line 
 - [x] W01 Pipeline I: Parse and normalise the core sources (all 7 WPs merged; calibration ≈2% per M-eq, schedule kept; owner task O-6 carried over)
 - [x] W02 Pipeline II: Components, words, alignment (all 6 WPs merged; calibration ≈3% per M-eq, capacity ≈20 M-eq, schedule kept; carry-overs: owner tasks O-6 and O-7, W02-3 D7 confirmation, W02-6 full-file run in W03)
 - [x] W03 Pipeline III and release 0.1: A deterministic, validated release (all 7 WPs merged, PRs #27–#35; calibration ≈2.5% per M-eq, capacity ≈22 M-eq, schedule kept; carry-overs: O-6, O-7, D7, O-9; 54 core-reading failures for Gate 0; W03-2 AC4 tag counts)
-- [ ] W04 Scheduler core and simulation · Gate 0: Decide the launch facet set with evidence
+- [x] W04 Scheduler core and simulation · Gate 0: Decide the launch facet set with evidence (all 6 WPs merged, PRs #38–#43; hotfix #44; Gate 0 passed 2026-12-03; calibration ≈2.4% per M-eq, capacity ≈23 M-eq, schedule kept; carry-overs: workload gate rerun at W09 (ADR-0002), spot-check flags, O-6, O-7, D7, O-9)
 
 ## Phase 1 (W05–W18)
 - [ ] W05 Server foundation: The composition root and its rails
