@@ -5,6 +5,21 @@ const { join } = require('node:path');
 // Every Node builtin, with and without the node: prefix (fs/promises included).
 const builtinPattern = builtinModules.join('|');
 
+const diffHashFiles = '^apps/pipeline/src/domain/diff/diff(\\.test)?\\.ts$';
+const ioTarget = {
+  dependencyTypes: [
+    'core',
+    'npm',
+    'npm-dev',
+    'npm-peer',
+    'npm-optional',
+    'npm-bundled',
+    'npm-no-pkg',
+    'npm-unknown',
+  ],
+  path: `^(node:)?(${builtinPattern})$|node_modules/(pg|pg-boss|fastify|undici|axios)(/|$)`,
+};
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -49,21 +64,16 @@ module.exports = {
       comment:
         'domain/ is pure: no I/O modules (arch 2.3). Date.now and Math.random are caught by ESLint.',
       severity: 'error',
-      // Exception: diff hashes with node:crypto (pure, deterministic); see docs/plan/backlog.md (W05-6).
-      from: { path: '/src/domain/', pathNot: '^apps/pipeline/src/domain/diff/' },
-      to: {
-        dependencyTypes: [
-          'core',
-          'npm',
-          'npm-dev',
-          'npm-peer',
-          'npm-optional',
-          'npm-bundled',
-          'npm-no-pkg',
-          'npm-unknown',
-        ],
-        path: `^(node:)?(${builtinPattern})$|node_modules/(pg|pg-boss|fastify|undici|axios)(/|$)`,
-      },
+      from: { path: '/src/domain/', pathNot: diffHashFiles },
+      to: ioTarget,
+    },
+    {
+      name: 'domain-no-io-diff-hash',
+      comment:
+        'Exception: apps/pipeline diff.ts (and its test) may import node:crypto to hash; every other I/O module stays banned there. See docs/plan/backlog.md (W05-6).',
+      severity: 'error',
+      from: { path: diffHashFiles },
+      to: { ...ioTarget, pathNot: '^(node:)?crypto$' },
     },
     {
       name: 'contracts-imports-no-domain-module',

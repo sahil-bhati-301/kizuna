@@ -23,6 +23,8 @@ const cruise = () => {
     ],
     { cwd: fixture, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   );
+  // depcruise exits non-zero when it finds errors, so check for a spawn failure or empty output instead.
+  assert.ok(!run.error && run.stdout, `depcruise failed to run: ${run.error ?? run.stderr}`);
   return JSON.parse(run.stdout);
 };
 const result = cruise();
@@ -35,7 +37,8 @@ for (const v of result.summary.violations) {
 
 const expected = {
   'module-public-api-only': ['packages/content/src/index.ts'],
-  'domain-no-io': ['packages/memory/src/domain/io.ts'],
+  'domain-no-io': ['apps/pipeline/src/domain/diff/other.ts', 'packages/memory/src/domain/io.ts'],
+  'domain-no-io-diff-hash': ['apps/pipeline/src/domain/diff/diff.ts'],
   'domain-not-to-infra': ['packages/memory/src/domain/layering.ts'],
   'contracts-imports-no-domain-module': ['packages/contracts/src/index.ts'],
   'sim-dev-and-ci-only': ['packages/memory/src/index.ts'],
@@ -50,6 +53,20 @@ for (const [rule, files] of Object.entries(expected)) {
     assert.deepEqual([...(fired[rule] ?? [])].sort(), files);
   });
 }
+
+test('the diff exception allows node:crypto in diff.ts only, and still bans other builtins there', () => {
+  const diff = 'apps/pipeline/src/domain/diff/diff.ts';
+  const hits = result.summary.violations.filter((v) => v.from === diff);
+  assert.deepEqual(
+    hits.map((v) => v.to),
+    ['fs'],
+  );
+  const other = result.summary.violations.filter((v) => v.from.endsWith('diff/other.ts'));
+  assert.deepEqual(
+    other.map((v) => v.to),
+    ['crypto'],
+  );
+});
 
 test('no other rule fires in the fixture', () => {
   assert.deepEqual(Object.keys(fired).sort(), Object.keys(expected).sort());
