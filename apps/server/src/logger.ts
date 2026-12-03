@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto';
+import type { Logger } from '@kizuna/kernel';
 import type { FastifyBaseLogger } from 'fastify';
 import pino, { type DestinationStream } from 'pino';
 import type { Config } from './config.js';
@@ -52,4 +53,15 @@ export function createLogger(
     redact: ['*.DATABASE_URL', '*.LOG_HASH_KEY', 'req.headers.authorization', 'req.headers.cookie'],
   };
   return destination ? pino(options, destination) : pino(options);
+}
+
+/** The kernel `Logger` shape (message first) over pino (fields first), for kernel code such as the event worker. */
+export function toKernelLogger(log: AppLogger): Logger {
+  return {
+    debug: (msg, fields) => log.debug(fields ?? {}, msg),
+    info: (msg, fields) => log.info(fields ?? {}, msg),
+    warn: (msg, fields) => log.warn(fields ?? {}, msg),
+    error: (msg, fields) => log.error(fields ?? {}, msg),
+    child: (bindings) => toKernelLogger(log.child(bindings)),
+  };
 }

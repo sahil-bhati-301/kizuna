@@ -8,6 +8,7 @@
     "dev": "tsx watch src/main.ts",
     "start": "node dist/main.js",
     "start:worker": "node dist/worker.js",
+    "migrate:jobs": "node dist/worker.js --migrate-jobs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "format:check": "prettier --check . --ignore-path ../../.prettierignore",

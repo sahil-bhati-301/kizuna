@@ -21,7 +21,23 @@ export class ConfigError extends Error {
 
 /** Parses an environment object once. Pass `process.env` from main.ts and worker.ts only. */
 export function parseConfig(env: Record<string, string | undefined>): Config {
-  const result = configSchema.safeParse(env);
+  return parseWith(configSchema, env);
+}
+
+/** The migrate step's environment: only `DATABASE_URL`, which there is the owner's connection. */
+export const migrateConfigSchema = configSchema.pick({ DATABASE_URL: true });
+export type MigrateConfig = z.infer<typeof migrateConfigSchema>;
+
+/** Parses the environment of `worker.js --migrate-jobs` (W05-4 Q4a). */
+export function parseMigrateConfig(env: Record<string, string | undefined>): MigrateConfig {
+  return parseWith(migrateConfigSchema, env);
+}
+
+function parseWith<S extends z.ZodType>(
+  schema: S,
+  env: Record<string, string | undefined>,
+): z.infer<S> {
+  const result = schema.safeParse(env);
   if (result.success) return result.data;
   const parts = result.error.issues.map((issue) => {
     const name = String(issue.path[0] ?? 'environment');
