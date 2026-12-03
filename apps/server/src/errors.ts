@@ -32,6 +32,8 @@ const TITLES: Record<number, string> = {
   503: 'Service unavailable',
 };
 const PROBLEM_BASE = 'https://kizuna.example/problems';
+const UNAVAILABLE_DETAIL = 'A required service is unavailable.';
+const CLIENT_ERROR_DETAIL = 'The request could not be processed.';
 const GENERIC_DETAIL = 'An unexpected error occurred.';
 
 export interface MappedProblem {
@@ -72,7 +74,9 @@ export function mapError(error: unknown): MappedProblem {
   ];
   for (const [Type, status, slug] of known) {
     if (error instanceof Type) {
-      return { status, slug, detail: (error as AppError).message, unexpected: false };
+      // 5xx never carries the error's own message: it can hold hosts, SQL or paths.
+      const detail = status >= 500 ? UNAVAILABLE_DETAIL : (error as AppError).message;
+      return { status, slug, detail, unexpected: false };
     }
   }
   // Fastify's own 4xx (bad JSON, wrong content type, payload too large): safe to explain.
@@ -84,10 +88,13 @@ export function mapError(error: unknown): MappedProblem {
     statusCode < 500 &&
     error instanceof Error
   ) {
+    // Only Fastify's own errors (FST_ code) have messages written for clients.
+    const code = (error as { code?: unknown }).code;
+    const own = typeof code === 'string' && code.startsWith('FST_');
     return {
       status: statusCode,
       slug: (TITLES[statusCode] ?? 'client-error').toLowerCase().replace(/\s+/g, '-'),
-      detail: error.message,
+      detail: own ? error.message : CLIENT_ERROR_DETAIL,
       unexpected: false,
     };
   }

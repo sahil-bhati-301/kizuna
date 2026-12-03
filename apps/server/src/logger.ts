@@ -8,14 +8,44 @@ export function hashUserId(key: string, userId: string): string {
   return createHmac('sha256', key).update(userId).digest('hex').slice(0, 16);
 }
 
+/** Secrets that must never appear in a log line: the DB URL, its password and the hash key. */
+function secretsOf(config: Partial<Pick<Config, 'DATABASE_URL' | 'LOG_HASH_KEY'>>): string[] {
+  const out: string[] = [];
+  if (config.LOG_HASH_KEY) out.push(config.LOG_HASH_KEY);
+  if (config.DATABASE_URL) {
+    out.push(config.DATABASE_URL);
+    try {
+      const url = new URL(config.DATABASE_URL);
+      if (url.password) out.push(url.password, decodeURIComponent(url.password));
+    } catch {
+      // Not a URL: the whole string is already listed.
+    }
+  }
+  return [...new Set(out)].sort((a, b) => b.length - a.length);
+}
+
+/** Replaces every secret in a serialised error (message, stack, causes) with [redacted]. */
+function createScrubber(secrets: string[]): <T>(value: T) => T {
+  if (secrets.length === 0) return (value) => value;
+  const escaped = secrets.map((s) => JSON.stringify(s).slice(1, -1));
+  return (value) => {
+    let text = JSON.stringify(value);
+    for (const s of escaped) text = text.split(s).join('[redacted]');
+    return JSON.parse(text);
+  };
+}
+
 export type AppLogger = FastifyBaseLogger;
 
 /** Pino JSON logger. `destination` is for tests; production writes to stdout. */
 export function createLogger(
-  config: Pick<Config, 'LOG_LEVEL' | 'NODE_ENV'>,
+  config: Pick<Config, 'LOG_LEVEL' | 'NODE_ENV'> &
+    Partial<Pick<Config, 'DATABASE_URL' | 'LOG_HASH_KEY'>>,
   destination?: DestinationStream,
 ): AppLogger {
+  const scrub = createScrubber(secretsOf(config));
   const options = {
+    serializers: { err: (err: unknown) => scrub(pino.stdSerializers.err(err as Error)) },
     level: config.LOG_LEVEL,
     base: { service: 'kizuna' },
     // The DB URL and key never reach a log line, even by mistake.

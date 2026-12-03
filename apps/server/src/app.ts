@@ -47,7 +47,9 @@ export function buildApp(deps: AppDeps): BuiltApp {
     requestIdHeader: false,
     requestIdLogLabel: 'requestId',
     exposeHeadRoutes: false,
-    disableRequestLogging: false,
+    // Fastify's completion line uses the logger bound at request start, before the user is known.
+    // We log our own in onResponse so it carries userHash once auth has set a user.
+    disableRequestLogging: true,
   });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -63,6 +65,13 @@ export function buildApp(deps: AppDeps): BuiltApp {
   app.addHook('onRequest', async (request, reply) => {
     request.ctx = createRequestCtx(request.id, deps.clock);
     void reply.header('x-request-id', request.ctx.requestId);
+  });
+
+  app.addHook('onResponse', async (request, reply) => {
+    request.log.info(
+      { res: { statusCode: reply.statusCode }, responseTime: reply.elapsedTime },
+      'request completed',
+    );
   });
 
   const typed = app.withTypeProvider<ZodTypeProvider>();

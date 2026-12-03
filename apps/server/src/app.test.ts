@@ -14,6 +14,7 @@ import { PassThrough } from 'node:stream';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { assertRoutesMatchTable, buildApp, type AppDeps } from './app.js';
+import { UnavailableError } from './errors.js';
 import { requireUser, setRequestUser, UnauthenticatedError } from './ctx.js';
 import { createLogger } from './logger.js';
 import type { RouteHandler } from './routes.js';
@@ -148,6 +149,37 @@ describe('error mapping to problem+json', () => {
     expect(JSON.stringify(logged)).toContain('hunter2');
   });
 
+  it('a 5xx never carries the error message as detail', async () => {
+    const { app } = setup({
+      handlers: {
+        testThing: () => ({ ok: true }),
+        testThrow: () => {
+          throw new UnavailableError('connect ECONNREFUSED db.internal:5432 password=hunter2');
+        },
+        testUser: () => ({ ok: true }),
+      },
+    });
+    const res = await app.inject({ method: 'GET', url: '/v1/throw/x' });
+    expect(res.statusCode).toBe(503);
+    expect(res.body).not.toContain('hunter2');
+    expect(res.body).not.toContain('db.internal');
+  });
+
+  it('a non-Fastify error with a 4xx statusCode gets a generic detail', async () => {
+    const { app } = setup({
+      handlers: {
+        testThing: () => ({ ok: true }),
+        testThrow: () => {
+          throw Object.assign(new Error('internal detail /srv/x.ts'), { statusCode: 400 });
+        },
+        testUser: () => ({ ok: true }),
+      },
+    });
+    const res = await app.inject({ method: 'GET', url: '/v1/throw/x' });
+    expect(res.statusCode).toBe(400);
+    expect(res.body).not.toContain('/srv/x.ts');
+  });
+
   it('an unknown path -> 404 problem+json', async () => {
     const { app } = setup();
     const res = await app.inject({ method: 'GET', url: '/nope' });
@@ -244,6 +276,9 @@ describe('request context and logs', () => {
     const hello = out.find((l) => l['msg'] === 'hello from a signed-in request')!;
     expect(hello['requestId']).toBe('req-abcdef12');
     expect(hello['userHash']).toMatch(/^[0-9a-f]{16}$/);
+    const done = out.find((l) => l['msg'] === 'request completed')!;
+    expect(done['requestId']).toBe('req-abcdef12');
+    expect(done['userHash']).toBe(hello['userHash']);
     expect(JSON.stringify(out)).not.toContain('user-00000000-secret-id');
   });
 
