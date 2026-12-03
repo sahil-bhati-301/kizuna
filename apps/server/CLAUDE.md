@@ -1,0 +1,21 @@
+# server: rules for Claude
+
+`apps/server` is the composition root: it reads config, builds the clock, ID generator, logger and pool, registers the `@kizuna/contracts` route table on Fastify and serves it (arch §8.2, §7.3). The worker entrypoint lives here too.
+
+## Layout (`src/`)
+- `config.ts`: Zod env schema, `parseConfig(env)` throws `ConfigError` (one line naming each variable, never its value). Variables: `DATABASE_URL`, `LOG_HASH_KEY` (required, 16+ chars), `PORT` (3001), `HOST`, `LOG_LEVEL`, `NODE_ENV`.
+- `main.ts`, `worker.ts`: the only files that read `process.env` (ESLint `no-restricted-properties` enforces it). `worker.ts` is an empty loop until W05-4.
+- `app.ts`: `buildApp(deps)` returns `{ app, registered }`. Routes come only from the contracts table via `fastify-type-provider-zod`; a table route without a handler in `routes.ts` `createHandlers` stops start-up. `assertRoutesMatchTable(registered, routes)` checks both directions (main calls it).
+- `errors.ts`: `mapError` and the handlers. Kernel `ValidationError` 400, `ForbiddenError` 403, `NotFoundError` 404, `ConflictError` 409, `UnauthenticatedError` 401, `UnavailableError` 503, Zod validation 400 with `errors`, unknown 500 with a generic detail (logged, never leaked). All carry `requestId` and `application/problem+json`.
+- `ctx.ts`: `RequestCtx`, `requireUser(ctx)` (W06 auth fills `userId` with `setRequestUser`, which rebinds the logger with the hashed ID), `resolveRequestId` (valid `x-request-id` or UUIDv7).
+- `logger.ts`: pino JSON; `hashUserId` is HMAC-SHA256 keyed by `LOG_HASH_KEY`, first 16 hex (Q1a). Never log a raw user ID.
+- `ids.ts`: `createCryptoRng` and `createCryptoIdGenerator` (node:crypto; kernel stays free of Node built-ins). Tests inject `createSeededRng`.
+- `db.ts`: `createPool` (app role, short timeouts, idle-error handler).
+
+## Commands
+- `pnpm --filter @kizuna/server dev` (tsx watch; needs the env above, e.g. `DATABASE_URL=postgres://kizuna:kizuna@localhost:5432/kizuna`), `build` then `start` (or `start:worker`).
+
+## Rules
+- Add a feature route: add it to the contracts table, then a handler in `createHandlers`. No ad hoc `app.get`.
+- `/ready` runs `select 1` through the pool; `/health` never touches the database.
+- Tests: `src/**/*.test.ts` (Vitest, `app.inject`). `ready.test.ts` uses Testcontainers (skips locally without Docker; never in CI).
