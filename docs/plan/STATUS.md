@@ -8,7 +8,7 @@ Light: 🟢 green at W05-1 start (weekly 43% on day 4 of the window, line 60%). 
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
-- W05-1: PR #48 open, review done (0 must-fix, 2 deferred to backlog), CI pending.
+- W05-1: PR #48 open, review done (0 must-fix, 2 deferred to backlog), CI green after one re-run (sim timeout flake).
 - W05-6: merged (PR #47).
 - Order: W05-6, W05-1 (day 1) · W05-3 (day 2) · W05-2 (day 3) · W05-4 (day 4) · W05-5 (day 5)
 
@@ -53,4 +53,4 @@ Light: 🟢 green at W05-1 start (weekly 43% on day 4 of the window, line 60%). 
 - Local DB: `pnpm db:up`, `pnpm db:migrate`, `pnpm db:down`. In a cloud session, start Docker with `dockerd &` before the harness test.
 
 ## Flaky tests
-- None.
+- `packages/sim/src/domain/workload.test.ts` › "never schedules a trace twice in a day outside relearn…": timed out at 5 s once on CI (PR #48, run 47088602036; about 0.65 s locally), passed on re-run. Backlog item filed.
