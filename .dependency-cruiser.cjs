@@ -1,4 +1,25 @@
 /** Module-boundary rules from docs/architecture-design.md §2.3 and §8.2. */
+const { builtinModules } = require('node:module');
+const { join } = require('node:path');
+
+// Every Node builtin, with and without the node: prefix (fs/promises included).
+const builtinPattern = builtinModules.join('|');
+
+const diffHashFiles = '^apps/pipeline/src/domain/diff/diff(\\.test)?\\.ts$';
+const ioTarget = {
+  dependencyTypes: [
+    'core',
+    'npm',
+    'npm-dev',
+    'npm-peer',
+    'npm-optional',
+    'npm-bundled',
+    'npm-no-pkg',
+    'npm-unknown',
+  ],
+  path: `^(node:)?(${builtinPattern})$|node_modules/(pg|pg-boss|fastify|undici|axios)(/|$)`,
+};
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -43,20 +64,16 @@ module.exports = {
       comment:
         'domain/ is pure: no I/O modules (arch 2.3). Date.now and Math.random are caught by ESLint.',
       severity: 'error',
-      from: { path: '/src/domain/' },
-      to: {
-        dependencyTypes: [
-          'core',
-          'npm',
-          'npm-dev',
-          'npm-peer',
-          'npm-optional',
-          'npm-bundled',
-          'npm-no-pkg',
-          'npm-unknown',
-        ],
-        path: '^(node:)?(fs|fs/promises|net|http|https|http2|tls|dns|child_process|cluster|worker_threads)$|node_modules/(pg|pg-boss|fastify|undici|axios)(/|$)',
-      },
+      from: { path: '/src/domain/', pathNot: diffHashFiles },
+      to: ioTarget,
+    },
+    {
+      name: 'domain-no-io-diff-hash',
+      comment:
+        'Exception: apps/pipeline diff.ts (and its test) may import node:crypto to hash; every other I/O module stays banned there. See docs/plan/backlog.md (W05-6).',
+      severity: 'error',
+      from: { path: diffHashFiles },
+      to: { ...ioTarget, pathNot: '^(node:)?crypto$' },
     },
     {
       name: 'contracts-imports-no-domain-module',
@@ -102,6 +119,8 @@ module.exports = {
     doNotFollow: { path: 'node_modules' },
     tsPreCompilationDeps: true,
     exclude: { path: '(^|/)(dist|\\.turbo)/' },
+    // Resolves @kizuna/<pkg> to packages/<pkg>/src (package exports point at dist/, excluded above).
+    webpackConfig: { fileName: join(__dirname, '.dependency-cruiser.resolve.cjs') },
     enhancedResolveOptions: {
       exportsFields: ['exports'],
       conditionNames: ['import', 'require', 'node', 'default', 'types'],

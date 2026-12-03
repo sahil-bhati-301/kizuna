@@ -29,7 +29,7 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W00-1 review) dependency-cruiser: widen the domain-no-io banned module list (currently partial).
 - (W00-2) CI: bump actions/checkout, setup-node, cache and pnpm/action-setup to Node 24 majors (v4 warns about Node 20 deprecation). Done: W01-7.
 - (W00-2) CI: add .nvmrc or engines.node so local and CI Node versions come from one place. Done: W01-7.
-- (W01-6 review) dependency-cruiser: add a repo-level fixture test that cruises a deliberate I/O import from a domain/ file, so the domain-no-io rule is proven end to end (purity.test.ts used to do this for kernel only).
+- (W01-6 review) dependency-cruiser: add a repo-level fixture test that cruises a deliberate I/O import from a domain/ file, so the domain-no-io rule is proven end to end (purity.test.ts used to do this for kernel only). Done: W05-6.
 - (W00-5) kernel: production ID generators need a crypto-seeded `Rng` wired at the composition root; `createSeededRng` is 32-bit and not secure.
 - (W01-3) sources lock: nothing verifies the new `transcribed:` entries yet. Add a check that each checked-in file's sha256 matches its lock entry (CI or `sources:verify`).
 - (W01-3 review) Nine Jōyō readings are absent from KANJIDIC2 and are only reported (塞, 羨, 曽 ゾ, 速, 中 ジュウ, 丼 どん, 務, 踊, 絡). Decide whether the pipeline adds them as Jōyō-sourced reading rows.
@@ -53,9 +53,10 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W04-5) Release manifest `overrides` entries list id, file, author and table only; add `reason` so the manifest alone shows provenance.
 - (W04-1 review) D₀ per facet family has no separate setting: it comes from FSRS weights w[4]/w[5], which also drive mean reversion. Before a hand-set D₀ ADR (Q2), add a `d0` field to the family params rather than editing w[4]/w[5].
 - (W04-1) `Trace.cameBack` (marks the first come-back day, Q4a/Q7) has no column in `memory_trace` (§7.5). W07 persistence must store it or derive it.
-- (W04-2 review) dependency-cruiser never resolves `@kizuna/*` package imports (package exports point to dist/, which the config excludes), so module-boundary rules only catch relative-path imports. Add a resolver alias to src (tsConfig paths or `enhancedResolveOptions`) and re-check every cross-module rule. Until then, `packages/sim/src/boundaries.test.ts` enforces "nothing imports sim".
+- (W04-2 review) dependency-cruiser never resolves `@kizuna/*` package imports (package exports point to dist/, which the config excludes), so module-boundary rules only catch relative-path imports. Add a resolver alias to src (tsConfig paths or `enhancedResolveOptions`) and re-check every cross-module rule. Until then, `packages/sim/src/boundaries.test.ts` enforces "nothing imports sim". Done: W05-6.
 - (W04-2 review) sim adherence: a short geometric break can start the day after a 7-day break, lengthening it slightly; `answer.dontKnowRate` is not range-checked to [0, 1].
-- (W04-3) dependency-cruiser `domain-no-io` omits `node:zlib` (and possibly other builtins); in `packages/sim/src/domain/` only `boundaries.test.ts` catches it. Extend the list to all `node:` builtins.
+- (W04-3) dependency-cruiser `domain-no-io` omits `node:zlib` (and possibly other builtins); in `packages/sim/src/domain/` only `boundaries.test.ts` catches it. Extend the list to all `node:` builtins. Done: W05-6.
 - (W04-3 review) Stub planner caps due items by count only; also cap by time spent so a day of slow items cannot overrun the budget.
 - W04-4: desired retention 0.85 vs 0.90 (arch §14 item 4) not swept; the facet matrix fails everywhere, so it is not borderline. Rerun after the W09 planner.
 - Gate 0 spot check (O-10, 2026-12-03): place-name words missing (栃木, 茨城); 頰 has no words (JMdict 頬 spelling vs Jōyō 頰); 潰 core readings miss かい; 餌 stroke count (15 with 飠 vs 14) and missing じ. Minor glosses: 周辺, 惜しむ. Optional core kun: 敵 かたき, 善 よ.い.
+- (W05-6) `apps/pipeline/src/domain/diff/` imports `node:crypto` (createHash) in a `domain/` file; `domain-no-io` now bans every builtin, so the rule has a path-scoped exception in `.dependency-cruiser.cjs`. Fix: inject the hasher, or move the hashing to `infra/`, then drop the exception.

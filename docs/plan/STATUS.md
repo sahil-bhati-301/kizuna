@@ -1,14 +1,15 @@
 # STATUS
 
-Phase 1 · Week W05 (Server foundation) · not yet planned · Updated: W04 retro (2026-12-03)
+Phase 1 · Week W05 (Server foundation) · in progress (1 of 6 in review) · Updated: W05-6 handoff (2026-12-03)
 Light: 🟢 green at W04 end (weekly 41% on day 4 of the window, line 80%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- Gate 0 passed (owner, 2026-12-03); W04 retro done (weeks/W04.md). Next: `/plan-week W05`.
+- W05 planned (weeks/W05.md, wp/W05-1…6): 6 WPs, ≈15.5%, all 12 OPEN-Qs answered (recommendations taken). W05-6 done, PR #47 open (merge on green CI). Next: `/wp W05-1`.
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
-- (none; W05 not planned yet)
+- W05-6: PR #47 open, review done (0 must-fix), CI pending.
+- Order: W05-6, W05-1 (day 1) · W05-3 (day 2) · W05-2 (day 3) · W05-4 (day 4) · W05-5 (day 5)
 
 ## Merged in W04 (all 6 WPs, plus hotfix and gate)
 - W04-5 Gate 0 content (PR #38) · W04-6 sim snapshot (PR #39) · W04-1 memory domain (PR #40) · W04-2 synthetic learner (PR #41) · W04-3 workload gate (PR #42) · W04-4 facet report and ADR-0002 (PR #43) · CI hotfix (PR #44) · Gate 0 decision (PR #45)
@@ -33,6 +34,7 @@ Light: 🟢 green at W04 end (weekly 41% on day 4 of the window, line 80%). Run 
 - (none)
 
 ## Last decisions
+- W05 approval (owner, 2026-12-03): plan approved; all 12 OPEN-Q recommendations taken (W05-1 Q1–Q2, W05-2 Q1, W05-3 Q1–Q4, W05-4 Q1–Q3, W05-5 Q1–Q2).
 - W04 retro: calibration 0.67 (12 ÷ 18), ≈2.4% per M-eq; pooled W02–W04 ≈2.6% → capacity ≈23 M-eq. Schedule kept. Changes: merge only on green CI; `/budget` at session start and end.
 - Gate 0 (owner, 2026-12-03): go. Workload gate measured later at W09 (development-plan §9 row 2); O-10 done by agent.
 - O-10 (owner, 2026-12-03): delegated the 100-kanji spot check to Claude; 95 ok, 5 flagged (backlog). Recorded as an agent check, not a hand check.
