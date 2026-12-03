@@ -3,6 +3,8 @@
 Date: 2026-12-02 · Reviewer: /gate 0 · Sources: arch §12 Phase 0, development-plan §7.2 (W04 row), §9 row 2
 Owner instruction (O-11): ADR-0002 accepted; pass Gate 0 with a note that the workload gate fails under the stub planner and is rerun when the W09 planner lands.
 
+Re-review 2026-12-03: no change. The spot-check sheet still has 0 of 100 rows filled on any branch, and `verify` is still red on main (latest run on cde0b0d). The verdict stands.
+
 ## Exit criteria
 
 | # | Criterion (arch §12 Phase 0) | Verdict | Evidence |
