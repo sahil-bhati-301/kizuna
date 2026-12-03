@@ -1,0 +1,32 @@
+import { z } from 'zod';
+
+const logLevels = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+
+/** Environment of the API and worker. The only place the variable names are listed. */
+export const configSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  DATABASE_URL: z.string().min(1, 'is required'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  HOST: z.string().min(1).default('0.0.0.0'),
+  LOG_LEVEL: z.enum(logLevels).default('info'),
+  /** HMAC key for hashing user IDs in logs (Q1a). Never logged. */
+  LOG_HASH_KEY: z.string().min(16, 'must be at least 16 characters'),
+});
+export type Config = z.infer<typeof configSchema>;
+
+/** Start-up failure: `message` is one line naming each bad variable, never its value. */
+export class ConfigError extends Error {
+  override readonly name = 'ConfigError';
+}
+
+/** Parses an environment object once. Pass `process.env` from main.ts and worker.ts only. */
+export function parseConfig(env: Record<string, string | undefined>): Config {
+  const result = configSchema.safeParse(env);
+  if (result.success) return result.data;
+  const parts = result.error.issues.map((issue) => {
+    const name = String(issue.path[0] ?? 'environment');
+    const missing = env[name] === undefined;
+    return `${name} ${missing ? 'is required' : issue.message.replace(/^Invalid input: /, '')}`;
+  });
+  throw new ConfigError(`Invalid configuration: ${parts.join('; ')}`);
+}

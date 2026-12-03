@@ -1,0 +1,32 @@
+{
+  "name": "@kizuna/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "start:worker": "node dist/worker.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "format:check": "prettier --check . --ignore-path ../../.prettierignore",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kizuna/contracts": "workspace:*",
+    "@kizuna/kernel": "workspace:*",
+    "fastify": "^5.0.0",
+    "fastify-type-provider-zod": "^6.0.0",
+    "pg": "^8.23.1",
+    "pino": "^9.0.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@kizuna/persistence": "workspace:*",
+    "@testcontainers/postgresql": "^12.2.2",
+    "@types/pg": "^8.23.1",
+    "testcontainers": "^12.2.2",
+    "tsx": "^4.20.0"
+  }
+}

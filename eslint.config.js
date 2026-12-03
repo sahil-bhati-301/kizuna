@@ -27,4 +27,23 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Config is parsed once at start-up: only the two entrypoints read the environment (W05-2).
+    files: ['apps/server/src/**/*.ts'],
+    ignores: [
+      'apps/server/src/main.ts',
+      'apps/server/src/worker.ts',
+      'apps/server/src/**/*.test.ts',
+    ],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        { object: 'process', property: 'env', message: 'Take Config from parseConfig in main.ts.' },
+      ],
+      'no-restricted-imports': [
+        'error',
+        { paths: ['process', 'node:process'].map((name) => ({ name, importNames: ['env'] })) },
+      ],
+    },
+  },
 );
