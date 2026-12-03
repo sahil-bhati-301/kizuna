@@ -4,13 +4,23 @@
 
 ## Layout (`src/`)
 - `config.ts`: Zod env schema, `parseConfig(env)` throws `ConfigError` (one line naming each variable, never its value). Variables: `DATABASE_URL`, `LOG_HASH_KEY` (required, 16+ chars), `PORT` (3001), `HOST`, `LOG_LEVEL`, `NODE_ENV`.
-- `main.ts`, `worker.ts`: the only files that read `process.env` (ESLint `no-restricted-properties` enforces it). `worker.ts` is an empty loop until W05-4.
+- `main.ts`, `worker.ts`: the only files that read `process.env` (ESLint `no-restricted-properties` enforces it). `worker.ts` runs the event worker with the `handlers` list it declares (empty until W06); `worker.ts --migrate-jobs` is the owner's pg-boss install step.
+- `compose.ts`: `startEventWorker({ pool, connectionString, logger, handlers, relayIntervalMs?, relayBatchSize?, pollingIntervalSeconds?, retry? })` returns `{ boss, relayOnce(), stop() }`. See Event worker below.
+- `job-queue.ts`: `runtimeBossOptions(url)` and `installJobQueue(ownerUrl)`.
 - `app.ts`: `buildApp(deps)` returns `{ app, registered }`. Routes come only from the contracts table via `fastify-type-provider-zod`; a table route without a handler in `routes.ts` `createHandlers` stops start-up. `assertRoutesMatchTable(registered, routes)` checks both directions (main calls it).
 - `errors.ts`: `mapError` and the handlers. Kernel `ValidationError` 400, `ForbiddenError` 403, `NotFoundError` 404, `ConflictError` 409, `UnauthenticatedError` 401, `UnavailableError` 503, Zod validation 400 with `errors`, unknown 500 with a generic detail (logged, never leaked). All carry `requestId` and `application/problem+json`.
 - `ctx.ts`: `RequestCtx`, `requireUser(ctx)` (W06 auth fills `userId` with `setRequestUser`, which rebinds the logger with the hashed ID), `resolveRequestId` (valid `x-request-id` or UUIDv7).
 - `logger.ts`: pino JSON; `hashUserId` is HMAC-SHA256 keyed by `LOG_HASH_KEY`, first 16 hex (Q1a). Never log a raw user ID.
 - `ids.ts`: `createCryptoRng` and `createCryptoIdGenerator` (node:crypto; kernel stays free of Node built-ins). Tests inject `createSeededRng`.
-- `db.ts`: `createPool` (app role, short timeouts, idle-error handler).
+- `db.ts`: `createPool(config, logger, { queryTimeoutMs? })` (app role, short timeouts, idle-error handler; the worker uses a 30 s query timeout).
+- `logger.ts` also has `toKernelLogger(pino)`: the kernel `Logger` shape for kernel code.
+
+## Event worker (W05-4)
+- Roles (Q4a, least privilege): the owner installs and migrates the `pgboss` schema at migrate time only: `pnpm db:migrate`, then `pnpm --filter @kizuna/server build && DATABASE_URL=<owner url> pnpm --filter @kizuna/server migrate:jobs`. Migration `0007_kernel_job_queue` creates `pgboss` empty and gives `kizuna_app` DML (default privileges) on every table pg-boss creates in it; no CREATE. At runtime the worker logs in as `kizuna_app` (`DATABASE_URL`) for pg-boss (`migrate: false`, `createSchema: false`, `reindex: false`, `schedule: false`), the relay and handler transactions (RLS applies).
+- Start-up: per handler, `createQueue` then `updateQueue` for `<consumer>.<eventType>` with the retry settings and `deadLetter`, `createQueue` for `<consumer>.<eventType>.dead`, `subscribe(eventType, queue)` and one `work` (batch 1, polling 2 s).
+- Relay: a loop every 1 s (100 rows a pass, repeats at once while passes are full) runs kernel `relayOnce` with `boss.publish(type, envelope, { db: relay tx })`, so the send and `published_at` commit together (Q2a). Passes of one worker never overlap; SKIP LOCKED splits rows across workers.
+- Retries (Q3a): 5 retries, backoff from 10 s, then `<consumer>.<eventType>.dead` and an error log with `eventId`. Dead-letter jobs stay there for replay (runbook W16).
+- Tests: `event-worker.test.ts` (Testcontainers, pg-boss): migrates as owner, `installJobQueue`, then runs everything on an app-role pool and URL.
 
 ## Commands
 - `pnpm --filter @kizuna/server dev` (tsx watch; needs the env above, e.g. `DATABASE_URL=postgres://kizuna:kizuna@localhost:5432/kizuna`), `build` then `start` (or `start:worker`).

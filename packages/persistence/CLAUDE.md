@@ -23,6 +23,7 @@ Migrations for every module (one journal), local database set-up and the test ha
 ## Roles and RLS (W05-3)
 - `0005_kernel_schema.sql`: the kernel schema, `kernel.uuid_v7()` (id default) and `kernel.enable_user_rls(regclass)`: enables and forces RLS and adds policy `user_isolation` (USING and WITH CHECK `user_id = nullif(current_setting('app.user_id', true), '')::uuid`). Missing or empty setting: no rows, writes fail. Owner only (EXECUTE revoked from PUBLIC).
 - `0006_kernel_roles.sql`: `kizuna_app` (LOGIN, no BYPASSRLS, owns nothing) and `kizuna_maint` (BYPASSRLS, NOLOGIN, granted to the migrating role only). Default privileges give `kizuna_maint` DML on everything the owner creates; grant `kizuna_app` its DML explicitly in each module migration. `kizuna_app` has no privilege on `kernel.audit_log`: only the maintenance path writes audit rows.
+- `0007_kernel_job_queue.sql` (W05-4 Q4a): restates `kizuna_app`'s kernel outbox and processed_event grants, creates the `pgboss` schema empty (owner) and grants `kizuna_app` USAGE plus default DML on its tables and sequences. The owner then installs pg-boss into it (`migrate:jobs` in apps/server).
 - A user-owned table: `user_id uuid NOT NULL`, then `SELECT kernel.enable_user_rls('<schema>.<table>'::regclass)` and `GRANT ... TO kizuna_app` in the same migration, and its repository methods (taking `UserTx`) go in `isolationRegistry`.
 
 ## Isolation harness (`test/isolation.ts`)
