@@ -1,19 +1,31 @@
 # persistence: rules for Claude
 
-Local database set-up and the test harness (arch §3, §8). Real module schemas are out of scope until W01-2 and W05-3.
+Migrations for every module (one journal), local database set-up and the test harness (arch §3, §8).
 
 ## Commands (from the repo root)
 - `pnpm db:up`: `docker compose up -d --wait`; returns once Postgres is healthy, with a 60 s limit. Credentials: kizuna/kizuna, database kizuna, port 5432.
 - `pnpm db:migrate`: `drizzle-kit migrate` against `DATABASE_URL` (defaults to the compose database). Migrations live in `packages/persistence/drizzle/`. `pnpm db:down` stops the database.
-- Config: `drizzle.config.ts` at the root. Add module schema files to `schema` when they exist.
+- Config: `drizzle.config.ts` at the root. Each module keeps its Drizzle schema in `packages/<module>/src/schema/` and lists it in `schema`.
+- New migration: `npx drizzle-kit generate --name <module>_<what>` (or `--custom` for hand-written SQL). One journal, one ordered history; name every file with its module (W05-3 Q1a).
+- Local DB: after `pnpm db:migrate`, `kizuna_app` has no password. Set it from config with `setAppRolePassword` (never in a migration).
 
 ## Public API (`src/index.ts` only)
-- `runMigrations(pool)`, `migrationsFolder`.
+- `runMigrations(pool)`, `migrationsFolder`, `APP_ROLE` (`'kizuna_app'`), `setAppRolePassword(pool, password)` (run on the owner connection).
 
 ## Test harness (`test/harness.ts`)
-- `startTestDatabase()` starts a fresh Postgres 16 container per test file, migrates it and returns `{ pool, begin, stop }`. `begin()` opens a transaction; roll it back in `afterEach` for isolation. Call `stop()` in `afterAll`.
+- `startTestDatabase()` starts a fresh Postgres 16 container per test file, migrates it and returns `{ pool, begin, createAppPool, stop }`. `pool` is the owner (superuser; RLS does not apply). `begin()` opens a transaction; roll it back in `afterEach` for isolation. `createAppPool({ max })` returns a pool logged in as `kizuna_app` (random password per container). Call `stop()` in `afterAll`; it ends open app pools too.
 - Needs Docker. Locally, with no Docker daemon, the suite skips with a printed reason. With `CI=true` it never skips: a missing Docker fails.
 - Ryuk and image pulls need network; first run is slow (hence the 120 s hook timeout).
 
 ## Content release flag
 - Migration `0004_content_release_current_flag.sql`: the only UPDATE the immutability trigger lets through on `content_release` is `is_current` true to false; a partial unique index allows one current release (W03-5).
+
+## Roles and RLS (W05-3)
+- `0005_kernel_schema.sql`: the kernel schema, `kernel.uuid_v7()` (id default) and `kernel.enable_user_rls(regclass)`: enables and forces RLS and adds policy `user_isolation` (USING and WITH CHECK `user_id = nullif(current_setting('app.user_id', true), '')::uuid`). Missing or empty setting: no rows, writes fail. Owner only (EXECUTE revoked from PUBLIC).
+- `0006_kernel_roles.sql`: `kizuna_app` (LOGIN, no BYPASSRLS, owns nothing) and `kizuna_maint` (BYPASSRLS, NOLOGIN, granted to the migrating role only). Default privileges give `kizuna_maint` DML on everything the owner creates; grant `kizuna_app` its DML explicitly in each module migration.
+- A user-owned table: `user_id uuid NOT NULL`, then `SELECT kernel.enable_user_rls('<schema>.<table>'::regclass)` and `GRANT ... TO kizuna_app` in the same migration, and its repository methods (taking `UserTx`) go in `isolationRegistry`.
+
+## Isolation harness (`test/isolation.ts`)
+- `createFixtureTable(db)`: `test_fixture.note`, never in a migration (Q3a). `noteRepo` is the fixture repository.
+- `assertIsolated(method, setup, db)`: seeds as a fresh user A, calls the method as a fresh user B (both via `withUserTx` on an app pool), and throws if any of A's rows in any RLS table is returned, changed, deleted or added.
+- `isolationRegistry`: `{ name, setup, method }[]`; `isolation.test.ts` runs every entry. Register each new repository method there.
