@@ -60,3 +60,5 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - W04-4: desired retention 0.85 vs 0.90 (arch §14 item 4) not swept; the facet matrix fails everywhere, so it is not borderline. Rerun after the W09 planner.
 - Gate 0 spot check (O-10, 2026-12-03): place-name words missing (栃木, 茨城); 頰 has no words (JMdict 頬 spelling vs Jōyō 頰); 潰 core readings miss かい; 餌 stroke count (15 with 飠 vs 14) and missing じ. Minor glosses: 周辺, 惜しむ. Optional core kun: 敵 かたき, 善 よ.い.
 - (W05-6) `apps/pipeline/src/domain/diff/` imports `node:crypto` (createHash) in a `domain/` file; `domain-no-io` now bans every builtin, so the rule has a path-scoped exception in `.dependency-cruiser.cjs`. Fix: inject the hasher, or move the hashing to `infra/`, then drop the exception.
+- (W05-1 review) `@kizuna/contracts` barrel exports `buildOpenApiDocument`, so `zod-openapi` reaches the browser bundle (browser-safe, only bloat). Move it to an `./openapi` subpath export before W06-3 uses the client.
+- (W05-1 review) problem+json: `type` is a plain string (RFC 9457 says URI reference) and `instance` is required (RFC: optional). Revisit when W05-2 writes the error handler.

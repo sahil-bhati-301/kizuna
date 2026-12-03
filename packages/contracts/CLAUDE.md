@@ -1,0 +1,20 @@
+# contracts: rules for Claude
+
+The one place where API routes and domain event schemas are defined (arch §2.3, §7.3). The browser imports it, so no server code, no I/O, no Node built-ins in `src/`.
+
+## Public API (import from `@kizuna/contracts` only; `src/index.ts` is the single entry)
+- Routes: `Route` (data: `operationId`, `method`, `path`, `params`/`query`/`headers`/`body`/`response` Zod schemas, `successStatus`), `routes` table, `healthRoute`, `readyRoute`.
+- Errors: `problemSchema` (RFC 9457 plus `requestId`, optional `errors`), `PROBLEM_CONTENT_TYPE`.
+- Pagination: `cursorQuerySchema`, `pageSchema(item)`, `idempotencyKeyHeaderSchema`.
+- Events: `eventEnvelopeSchema`, `eventRegistry` (type to payload schema), `parseEvent(raw)` throwing `EventParseError` (`reason`: invalid_envelope, unknown_type, invalid_payload). Defined: `UserDeleted`, `TestPing` (W05-4 tests only).
+- OpenAPI and client: `buildOpenApiDocument()`, `createApiClient({ baseUrl, fetch? })` (openapi-fetch over the generated `paths`).
+
+## Rules
+- Depends only on `zod` (v4), `zod-openapi`, `openapi-fetch` and `@kizuna/kernel`. Never import another module (dependency-cruiser `contracts-imports-no-domain-module`).
+- Add a route: append to `routes` in `src/routes/`, then run `pnpm --filter @kizuna/contracts openapi`. It rewrites `openapi.json` and `src/client/schema.ts`; commit both. Tests fail if they are stale. Never edit them by hand.
+- Add an event: each producer WP adds its payload schema to `eventRegistry` with `schemaVersion: 1`. Changing a payload needs a new schemaVersion.
+- Give shared schemas `.meta({ id })` so they become OpenAPI components.
+- Everything new is re-exported from `src/index.ts`; `src/exports.test.ts` pins the runtime export list.
+
+## How to test
+- `pnpm verify:affected` from the repo root. Tests are `src/**/*.test.ts` (Vitest). The client type-level test uses `@ts-expect-error`, checked by `typecheck`.
