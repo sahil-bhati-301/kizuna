@@ -1,7 +1,7 @@
 # STATUS
 
 Phase 1 · Week W05 (Server foundation) · not yet planned · Updated: W04 retro (2026-12-03)
-Light: 🟢 green at W04 end (weekly 40% on day 3 of the window, line 80%; gate session end reading pending). Run /budget with /usage figures at the start and end of every session.
+Light: 🟢 green at W04 end (weekly 41% on day 4 of the window, line 80%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
 - Gate 0 passed (owner, 2026-12-03); W04 retro done (weeks/W04.md). Next: `/plan-week W05`.
