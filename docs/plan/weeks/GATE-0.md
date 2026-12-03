@@ -3,7 +3,7 @@
 Date: 2026-12-02 · Reviewer: /gate 0 · Sources: arch §12 Phase 0, development-plan §7.2 (W04 row), §9 row 2
 Owner instruction (O-11): ADR-0002 accepted; pass Gate 0 with a note that the workload gate fails under the stub planner and is rerun when the W09 planner lands.
 
-Re-review 2026-12-03: no change. The spot-check sheet still has 0 of 100 rows filled on any branch, and `verify` is still red on main (latest run on cde0b0d). The verdict stands.
+Update 2026-12-03 (later): owner delegated O-10 to Claude; hotfix PR #44 fixes main CI. Earlier re-review 2026-12-03: no change. The spot-check sheet still has 0 of 100 rows filled on any branch, and `verify` is still red on main (latest run on cde0b0d). The verdict stands.
 
 ## Exit criteria
 
@@ -11,7 +11,7 @@ Re-review 2026-12-03: no change. The spot-check sheet still has 0 of 100 rows fi
 |---|---|---|---|
 | 1 | The release builds deterministically in CI | **pass** | `release-determinism` job green on main ([run 46825927016](https://github.com/sahil-bhati-301/kizuna/actions/runs/46825927016)); 0.1.1 fingerprint committed (W04-5, PR #38) |
 | 2 | All 2,136 Jōyō kanji pass validation | **pass** | `release:build --strict` exits 0 (W04-5, PR #38); 34 core readings as owner overrides in `content/overrides/gate0-q2.yaml` |
-| 3 | 100 random kanji spot-checked by hand | **fail (not done)** | O-10 sheet `content/review/spot-check-0.1.1.csv`: 0 of 100 rows have `ok` filled |
+| 3 | 100 random kanji spot-checked by hand | **pass (by agent, owner delegated)** | `content/review/spot-check-0.1.1.csv`: 95 ok, 5 flagged (潰, 栃, 茨, 頰, 餌). Checked by Claude on 2026-12-03 at the owner's request, not by a human; flags go to backlog.md. None is a validation failure. |
 
 ## Phase 0 deliverables that are not exit criteria
 
@@ -25,7 +25,7 @@ Re-review 2026-12-03: no change. The spot-check sheet still has 0 of 100 rows fi
 
 ## Recommendation
 
-**No-go today, go once two small items close.** The owner's note covers the workload gate, which is fine: it is a measured-later item by design (§9 row 2). It does not cover:
+**Go once hotfix PR #44 merges** (O-10 now done by agent; main CI fixed in #44). Original note: no-go until two small items closed. The owner's note covers the workload gate, which is fine: it is a measured-later item by design (§9 row 2). It does not cover:
 
 1. **O-10 is not done.** The hand spot-check is an exit criterion and is not data-gated, so it blocks Phase 1 (development-plan §7.6: a gate slips, it is never skipped). About 2 h of owner time: fill `ok`/`note` for the 100 rows, then re-run `/gate 0` or mark this row pass.
 2. **CI is red on main.** Phase 1 should not start on a red main. One-line `/hotfix`; no code change.
