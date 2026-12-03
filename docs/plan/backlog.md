@@ -57,3 +57,5 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W04-2 review) sim adherence: a short geometric break can start the day after a 7-day break, lengthening it slightly; `answer.dontKnowRate` is not range-checked to [0, 1].
 - (W04-3) dependency-cruiser `domain-no-io` omits `node:zlib` (and possibly other builtins); in `packages/sim/src/domain/` only `boundaries.test.ts` catches it. Extend the list to all `node:` builtins.
 - (W04-3 review) Stub planner caps due items by count only; also cap by time spent so a day of slow items cannot overrun the budget.
+- W04-4: desired retention 0.85 vs 0.90 (arch §14 item 4) not swept; the facet matrix fails everywhere, so it is not borderline. Rerun after the W09 planner.
+- Gate 0 spot check (O-10, 2026-12-03): place-name words missing (栃木, 茨城); 頰 has no words (JMdict 頬 spelling vs Jōyō 頰); 潰 core readings miss かい; 餌 stroke count (15 with 飠 vs 14) and missing じ. Minor glosses: 周辺, 惜しむ. Optional core kun: 敵 かたき, 善 よ.い.
