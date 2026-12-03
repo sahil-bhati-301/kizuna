@@ -8,7 +8,7 @@ Light: 🟢 green at W05-2 start (weekly 46% on day 4 of the window, line 60%). 
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
-- W05-4: failing tests committed (52c851a); blocked on OPEN-Q Q4 before implementer-core.
+- W05-4: failing tests committed (52c851a); Q4 answered (least privilege); implementer-core running.
 - W05-2: PR #50 open, Sonnet review done (0 must-fix; 4 should-fix fixed), CI pending.
 - W05-3: merged (PR #49). Migration 0006 was edited before merge: reset local databases that applied it.
 - W05-1: merged (PR #48).
@@ -35,9 +35,10 @@ Light: 🟢 green at W05-2 start (weekly 46% on day 4 of the window, line 60%). 
 - (none)
 
 ## OPEN-Q
-- W05-4 Q4 (A): worker database role for pg-boss, relay and handlers. Recommendation: owner installs the `pgboss` schema only; worker runs as `kizuna_app` with grants. Blocks W05-4 implementation.
+- (none)
 
 ## Last decisions
+- W05-4 Q4 (owner, 2026-12-03): least privilege. Owner installs the `pgboss` schema at migrate time only; the worker runs relay and handlers as `kizuna_app` with grants.
 - W05 approval (owner, 2026-12-03): plan approved; all 12 OPEN-Q recommendations taken (W05-1 Q1–Q2, W05-2 Q1, W05-3 Q1–Q4, W05-4 Q1–Q3, W05-5 Q1–Q2).
 - W04 retro: calibration 0.67 (12 ÷ 18), ≈2.4% per M-eq; pooled W02–W04 ≈2.6% → capacity ≈23 M-eq. Schedule kept. Changes: merge only on green CI; `/budget` at session start and end.
 - Gate 0 (owner, 2026-12-03): go. Workload gate measured later at W09 (development-plan §9 row 2); O-10 done by agent.
