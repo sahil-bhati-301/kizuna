@@ -1,10 +1,10 @@
 # STATUS
 
-Phase 1 · Week W05 (Server foundation) · planned, awaiting owner approval · Updated: W05 planning (2026-12-03)
+Phase 1 · Week W05 (Server foundation) · approved, not started · Updated: W05 planning (2026-12-03)
 Light: 🟢 green at W04 end (weekly 41% on day 4 of the window, line 80%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W05 planned (weeks/W05.md, wp/W05-1…6): 6 WPs, ≈15.5%, 12 OPEN-Qs with recommendations. Next: owner approves and answers the OPEN-Qs, then `/wp W05-6`.
+- W05 planned (weeks/W05.md, wp/W05-1…6): 6 WPs, ≈15.5%, all 12 OPEN-Qs answered (recommendations taken). Next: `/wp W05-6`.
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
@@ -30,9 +30,10 @@ Light: 🟢 green at W04 end (weekly 41% on day 4 of the window, line 80%). Run 
 - (none)
 
 ## OPEN-Q
-- 12 W05 questions (7 Tier A, in W05-3 and W05-4), listed at the end of weeks/W05.md.
+- (none)
 
 ## Last decisions
+- W05 approval (owner, 2026-12-03): plan approved; all 12 OPEN-Q recommendations taken (W05-1 Q1–Q2, W05-2 Q1, W05-3 Q1–Q4, W05-4 Q1–Q3, W05-5 Q1–Q2).
 - W04 retro: calibration 0.67 (12 ÷ 18), ≈2.4% per M-eq; pooled W02–W04 ≈2.6% → capacity ≈23 M-eq. Schedule kept. Changes: merge only on green CI; `/budget` at session start and end.
 - Gate 0 (owner, 2026-12-03): go. Workload gate measured later at W09 (development-plan §9 row 2); O-10 done by agent.
 - O-10 (owner, 2026-12-03): delegated the 100-kanji spot check to Claude; 95 ok, 5 flagged (backlog). Recorded as an agent check, not a hand check.
