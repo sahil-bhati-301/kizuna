@@ -4,11 +4,12 @@ Phase 1 · Week W05 (Server foundation) · approved, not started · Updated: W05
 Light: 🟢 green at W04 end (weekly 41% on day 4 of the window, line 80%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W05 planned (weeks/W05.md, wp/W05-1…6): 6 WPs, ≈15.5%, all 12 OPEN-Qs answered (recommendations taken). Next: `/wp W05-6`.
+- W05 planned (weeks/W05.md, wp/W05-1…6): 6 WPs, ≈15.5%, all 12 OPEN-Qs answered (recommendations taken). W05-6 done, PR #47 open (merge on green CI). Next: `/wp W05-1`.
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
-- (none started) Order: W05-6, W05-1 (day 1) · W05-3 (day 2) · W05-2 (day 3) · W05-4 (day 4) · W05-5 (day 5)
+- W05-6: PR #47 open, review done (0 must-fix), CI pending.
+- Order: W05-6, W05-1 (day 1) · W05-3 (day 2) · W05-2 (day 3) · W05-4 (day 4) · W05-5 (day 5)
 
 ## Merged in W04 (all 6 WPs, plus hotfix and gate)
 - W04-5 Gate 0 content (PR #38) · W04-6 sim snapshot (PR #39) · W04-1 memory domain (PR #40) · W04-2 synthetic learner (PR #41) · W04-3 workload gate (PR #42) · W04-4 facet report and ADR-0002 (PR #43) · CI hotfix (PR #44) · Gate 0 decision (PR #45)
