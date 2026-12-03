@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import pg from 'pg';
-import { runMigrations } from '../src/index.js';
+import { APP_ROLE, runMigrations, setAppRolePassword } from '../src/index.js';
 
 export function dockerAvailable(): boolean {
   try {
@@ -23,9 +24,12 @@ export function skipReason(): string | undefined {
 }
 
 export interface TestDatabase {
+  /** Owner (superuser) pool: migrations, fixtures and checks. RLS does not apply to it. */
   pool: pg.Pool;
   /** Opens a transaction on a dedicated client; call `rollback` to discard everything. */
   begin(): Promise<{ client: pg.PoolClient; rollback(): Promise<void> }>;
+  /** A new pool logged in as `kizuna_app` (RLS applies). `stop()` ends any still open. */
+  createAppPool(options?: { max?: number }): pg.Pool;
   stop(): Promise<void>;
 }
 
@@ -36,6 +40,13 @@ export async function startTestDatabase(): Promise<TestDatabase> {
   ).start();
   const pool = new pg.Pool({ connectionString: container.getConnectionUri() });
   await runMigrations(pool);
+  // The password comes from config in a deploy; here it is random per container.
+  const appPassword = randomBytes(18).toString('base64url');
+  await setAppRolePassword(pool, appPassword);
+  const appUri = new URL(container.getConnectionUri());
+  appUri.username = APP_ROLE;
+  appUri.password = appPassword;
+  const appPools: pg.Pool[] = [];
   return {
     pool,
     async begin() {
@@ -52,7 +63,13 @@ export async function startTestDatabase(): Promise<TestDatabase> {
         },
       };
     },
+    createAppPool(options = {}) {
+      const app = new pg.Pool({ connectionString: appUri.toString(), max: options.max ?? 10 });
+      appPools.push(app);
+      return app;
+    },
     async stop() {
+      await Promise.all(appPools.filter((p) => !p.ended).map((p) => p.end()));
       await pool.end();
       await container.stop();
     },

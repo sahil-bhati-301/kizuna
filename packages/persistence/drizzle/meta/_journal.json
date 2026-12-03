@@ -36,6 +36,20 @@
       "when": 1796118341731,
       "tag": "0004_content_release_current_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796300878876,
+      "tag": "0005_kernel_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796300902641,
+      "tag": "0006_kernel_roles",
+      "breakpoints": true
     }
   ]
 }

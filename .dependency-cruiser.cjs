@@ -42,6 +42,8 @@ module.exports = {
           '^packages/[^/]+/src/index\\.ts$',
           // drills/grading is a separate public entry (also used by web).
           '^packages/drills/(src/)?grading/index\\.ts$',
+          // @kizuna/kernel/db is kernel's server-only entry (W05-3 Q4a).
+          '^packages/kernel/src/infra/index\\.ts$',
         ],
       },
     },
@@ -81,6 +83,14 @@ module.exports = {
       severity: 'error',
       from: { path: '^packages/contracts/' },
       to: { path: '^packages/(content|memory|insights|drills|account|ui|sim)/' },
+    },
+    {
+      name: 'kernel-db-server-only',
+      comment:
+        '@kizuna/kernel/db (src/infra, uses pg) is server-only: contracts and apps/web may not import it (W05-3 Q4a).',
+      severity: 'error',
+      from: { path: '^(packages/contracts|apps/web)/' },
+      to: { path: '^packages/kernel/src/infra/' },
     },
     {
       name: 'sim-dev-and-ci-only',
