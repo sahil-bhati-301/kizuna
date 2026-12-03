@@ -1,6 +1,6 @@
 # STATUS
 
-Phase 1 · Week W05 (Server foundation) · approved, not started · Updated: W05 planning (2026-12-03)
+Phase 1 · Week W05 (Server foundation) · in progress (1 of 6 in review) · Updated: W05-6 handoff (2026-12-03)
 Light: 🟢 green at W04 end (weekly 41% on day 4 of the window, line 80%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
