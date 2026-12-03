@@ -17,9 +17,10 @@
 
 ## Event worker (W05-4)
 - Roles (Q4a, least privilege): the owner installs and migrates the `pgboss` schema at migrate time only: `pnpm db:migrate`, then `pnpm --filter @kizuna/server build && DATABASE_URL=<owner url> pnpm --filter @kizuna/server migrate:jobs`. Migration `0007_kernel_job_queue` creates `pgboss` empty and gives `kizuna_app` DML (default privileges) on every table pg-boss creates in it; no CREATE. At runtime the worker logs in as `kizuna_app` (`DATABASE_URL`) for pg-boss (`migrate: false`, `createSchema: false`, `reindex: false`, `schedule: false`), the relay and handler transactions (RLS applies).
-- Start-up: per handler, `createQueue` then `updateQueue` for `<consumer>.<eventType>` with the retry settings and `deadLetter`, `createQueue` for `<consumer>.<eventType>.dead`, `subscribe(eventType, queue)` and one `work` (batch 1, polling 2 s).
+- Start-up: per handler, `createQueue` then `updateQueue` for `<consumer>.<eventType>` with the retry settings and `deadLetter`, the same for `<consumer>.<eventType>.dead` with `DEAD_LETTER_SETTINGS`, `subscribe(eventType, queue)`, one `work` on the queue (batch 1, polling 2 s) and one on the dead-letter queue.
 - Relay: a loop every 1 s (100 rows a pass, repeats at once while passes are full) runs kernel `relayOnce` with `boss.publish(type, envelope, { db: relay tx })`, so the send and `published_at` commit together (Q2a). Passes of one worker never overlap; SKIP LOCKED splits rows across workers.
-- Retries (Q3a): 5 retries, backoff from 10 s, then `<consumer>.<eventType>.dead` and an error log with `eventId`. Dead-letter jobs stay there for replay (runbook W16).
+- Retries (Q3a): 5 retries, backoff from 10 s, then `<consumer>.<eventType>.dead`. A throw on the last attempt logs at error with `eventId` (earlier attempts at warn).
+- Dead letters: each worker also runs a `work` on every `.dead` queue (`createDeadLetterWorker`) that logs each job at error with `eventId`, `consumer`, `queue`, `deadLetter` and `jobId`, then completes it. So a job that expired or whose worker died is logged too, not only a final throw. Dead-letter queues (`DEAD_LETTER_SETTINGS`): no retries, completed jobs kept 30 days for replay (runbook W16); `findJobs('<queue>.dead')` lists them.
 - Tests: `event-worker.test.ts` (Testcontainers, pg-boss): migrates as owner, `installJobQueue`, then runs everything on an app-role pool and URL.
 
 ## Commands

@@ -11,6 +11,6 @@ export type { EventEnvelope } from './outbox.js';
 export { relayOnce } from './relay.js';
 export type { RelayOptions } from './relay.js';
 export { defineHandler, queueName, deadLetterQueueName, RETRY_POLICY } from './handlers.js';
-export type { EventHandler, HandlerFn, HandleResult, RetryPolicy } from './handlers.js';
+export type { EventHandler, HandlerFn, HandlerTx, HandleResult, RetryPolicy } from './handlers.js';
 export { createDispatcher, runCommand } from './dispatch.js';
 export type { CommandDeps, Dispatcher, DispatcherOptions, Emit } from './dispatch.js';

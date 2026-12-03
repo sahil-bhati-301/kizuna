@@ -39,6 +39,34 @@ export interface EventWorker {
   stop(): Promise<void>;
 }
 
+/** Dead-letter queues keep their (completed) jobs 30 days for replay (runbook W16), no retries. */
+export const DEAD_LETTER_SETTINGS = Object.freeze({
+  retryLimit: 0,
+  deleteAfterSeconds: 30 * 24 * 3600,
+});
+
+/**
+ * The work callback of `<consumer>.<eventType>.dead`: logs each job at error with `eventId`, then
+ * returns so pg-boss completes it. Catches every way a job dead-letters, not only a final throw.
+ */
+export function createDeadLetterWorker(
+  log: Logger,
+  handler: Pick<EventHandler, 'consumer' | 'eventType' | 'queue'>,
+) {
+  const deadLetter = deadLetterQueueName(handler.consumer, handler.eventType);
+  return async (jobs: readonly Pick<JobWithMetadata<EventEnvelope>, 'id' | 'data'>[]) => {
+    for (const job of jobs)
+      log.error('event dead-lettered: retries exhausted, expired or its worker died', {
+        eventId: job.data?.id,
+        eventType: job.data?.type ?? handler.eventType,
+        consumer: handler.consumer,
+        queue: handler.queue,
+        deadLetter,
+        jobId: job.id,
+      });
+  };
+}
+
 /** pg-boss runs its statements on the relay transaction through this adapter (Q2a). */
 function onTransaction(tx: TxQuery): Db {
   return { executeSql: (text: string, values?: unknown[]) => tx.query(text, values) };
@@ -75,7 +103,8 @@ export async function startEventWorker(options: EventWorkerOptions): Promise<Eve
     for (const handler of handlers) {
       const deadLetter = deadLetterQueueName(handler.consumer, handler.eventType);
       const settings = { ...retry, deadLetter };
-      await boss.createQueue(deadLetter);
+      await boss.createQueue(deadLetter, DEAD_LETTER_SETTINGS);
+      await boss.updateQueue(deadLetter, DEAD_LETTER_SETTINGS);
       await boss.createQueue(handler.queue, settings);
       // createQueue keeps an existing queue as it is; bring its settings up to date.
       await boss.updateQueue(handler.queue, settings);
@@ -86,6 +115,13 @@ export async function startEventWorker(options: EventWorkerOptions): Promise<Eve
         async (jobs: JobWithMetadata<EventEnvelope>[]) => {
           for (const job of jobs) await runJob(handler, job);
         },
+      );
+      // Every job that reaches the dead-letter queue (last attempt threw, expired, or its worker
+      // died) is logged at error here, then completed; the completed job is kept for replay.
+      await boss.work(
+        deadLetter,
+        { pollingIntervalSeconds, batchSize: 10, includeMetadata: true },
+        createDeadLetterWorker(log, handler),
       );
     }
   } catch (error) {

@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import type { DomainEvent } from '../domain/events.js';
 import { inTransaction, queryOnly, type TxQuery } from './tx.js';
+import { withUserTx, type UserTx } from './user-tx.js';
 
 /** Each consumer has its own queue per event type (W05-4 Q1a): `<consumer>.<eventType>`. */
 export function queueName(consumer: string, eventType: string): string {
@@ -40,10 +41,17 @@ export interface EventHandler {
 }
 
 /**
- * The handler body. `tx` is user-scoped (`app.user_id` set, RLS applies) when the payload has a
- * string `userId`; otherwise it is a plain transaction.
+ * The transaction a handler gets for payload type `P`: a `UserTx` (`app.user_id` set, RLS applies)
+ * when `P` carries `userId: string`, so repository functions that take `UserTx` need no cast;
+ * otherwise a plain transaction.
  */
-export type HandlerFn = (tx: TxQuery, event: DomainEvent) => Promise<void>;
+export type HandlerTx<P> = [P] extends [{ readonly userId: string }] ? UserTx : TxQuery;
+
+/** The handler body for events whose payload is `P`. */
+export type HandlerFn<P = unknown> = (
+  tx: HandlerTx<P>,
+  event: DomainEvent<string, P>,
+) => Promise<void>;
 
 /** The payload's `userId` when it is a non-empty string, else undefined. */
 function userIdOf(payload: unknown): string | undefined {
@@ -54,36 +62,41 @@ function userIdOf(payload: unknown): string | undefined {
 
 /**
  * Wraps `fn` so it runs at most once in effect per (consumer, event ID) (platform §2.3, W05-4 AC3).
- * One transaction (user-scoped when the payload has a `userId`, account §7.4) first inserts
- * `(consumer, event_id)` into `kernel.processed_event`; on conflict nothing else runs and the result
- * is `duplicate`. Otherwise `fn` runs in the same transaction, so its effects and the dedup row
- * commit together, and a throw rolls both back and rejects (the queue then retries).
+ * One transaction first inserts `(consumer, event_id)` into `kernel.processed_event`; on conflict
+ * nothing else runs and the result is `duplicate`. Otherwise `fn` runs in the same transaction, so
+ * its effects and the dedup row commit together, and a throw rolls both back and rejects (the
+ * queue then retries). When the payload has a `userId` the transaction is `withUserTx` (account
+ * §7.4) and `fn` gets that `UserTx`; type `P` with `userId: string` to receive it typed as one.
  */
-export function defineHandler(consumer: string, eventType: string, fn: HandlerFn): EventHandler {
+export function defineHandler<P = unknown>(
+  consumer: string,
+  eventType: string,
+  fn: HandlerFn<P>,
+): EventHandler {
+  const dedupThenRun = async (tx: TxQuery, event: DomainEvent): Promise<HandleResult> => {
+    const claimed = await tx.query(
+      `INSERT INTO kernel.processed_event (consumer, event_id) VALUES ($1, $2)
+       ON CONFLICT (consumer, event_id) DO NOTHING
+       RETURNING event_id`,
+      [consumer, event.id],
+    );
+    if ((claimed.rowCount ?? 0) === 0) return 'duplicate';
+    // The runtime payload decides the transaction; HandlerTx<P> states the same rule in types.
+    await fn(tx as HandlerTx<P>, event as DomainEvent<string, P>);
+    return 'processed';
+  };
   return {
     consumer,
     eventType,
     queue: queueName(consumer, eventType),
     handle(pool, event) {
       const userId = userIdOf(event.payload);
+      if (userId !== undefined)
+        return withUserTx(pool, { userId }, (tx) => dedupThenRun(tx, event));
       return inTransaction(
         pool,
-        async (client) => {
-          if (userId !== undefined)
-            await client.query("SELECT set_config('app.user_id', $1, true)", [userId]);
-        },
-        async (client) => {
-          const tx = queryOnly(client);
-          const claimed = await tx.query(
-            `INSERT INTO kernel.processed_event (consumer, event_id) VALUES ($1, $2)
-             ON CONFLICT (consumer, event_id) DO NOTHING
-             RETURNING event_id`,
-            [consumer, event.id],
-          );
-          if ((claimed.rowCount ?? 0) === 0) return 'duplicate';
-          await fn(tx, event);
-          return 'processed';
-        },
+        async () => {},
+        (client) => dedupThenRun(queryOnly(client), event),
       );
     },
   };
