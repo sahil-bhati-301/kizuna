@@ -18,7 +18,7 @@ export function queryOnly(client: PoolClient): TxQuery {
 
 /**
  * Runs `prepare` then `fn` in one transaction on a pooled client. Commits on success; on any
- * error rolls back and rethrows. A client whose rollback fails is destroyed, not reused.
+ * error rolls back and rethrows. A client whose BEGIN or ROLLBACK fails is destroyed, not reused.
  */
 export async function inTransaction<T>(
   pool: Pool,
@@ -26,17 +26,22 @@ export async function inTransaction<T>(
   fn: (client: PoolClient) => Promise<T>,
 ): Promise<T> {
   const client = await pool.connect();
-  let broken = false;
+  let broken: Error | undefined;
   try {
-    await client.query('BEGIN');
+    try {
+      await client.query('BEGIN');
+    } catch (error) {
+      broken = error instanceof Error ? error : new Error(String(error));
+      throw error;
+    }
     try {
       await prepare(client);
       const result = await fn(client);
       await client.query('COMMIT');
       return result;
     } catch (error) {
-      await client.query('ROLLBACK').catch(() => {
-        broken = true;
+      await client.query('ROLLBACK').catch((rollbackError: unknown) => {
+        broken = rollbackError instanceof Error ? rollbackError : new Error(String(rollbackError));
       });
       throw error;
     }

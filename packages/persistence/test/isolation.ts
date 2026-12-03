@@ -116,18 +116,80 @@ async function snapshot(pool: pg.Pool, tables: UserTable[], userId: string) {
   return out;
 }
 
-/** Strings reachable from a method's result (a pg Result contributes only its rows). */
+/** Strings reachable from a value (a pg Result contributes only its rows). */
 function strings(value: unknown, seen = new Set<unknown>(), out = new Set<string>()): Set<string> {
   if (typeof value === 'string') out.add(value);
   else if (value instanceof Date || value === null || typeof value !== 'object') return out;
   else if (!seen.has(value)) {
     seen.add(value);
-    const v = value as Record<string, unknown>;
-    const items =
-      Array.isArray(v.rows) && typeof v.command === 'string' ? [v.rows] : Object.values(v);
-    for (const item of items) strings(item, seen, out);
+    for (const item of Object.values(resultView(value as Record<string, unknown>))) {
+      strings(item, seen, out);
+    }
   }
   return out;
+}
+
+/** A pg Result is compared by rows, rowCount and command only (its other fields are driver state). */
+function resultView(v: Record<string, unknown>): Record<string, unknown> {
+  return Array.isArray(v.rows) && typeof v.command === 'string'
+    ? { rows: v.rows, rowCount: v.rowCount, command: v.command }
+    : v;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Masks values that legitimately differ between runs (ids, times) so outcomes compare by content. */
+function normalise(value: unknown, seen = new Set<unknown>()): unknown {
+  if (typeof value === 'string') return UUID.test(value) ? '<uuid>' : value;
+  if (value instanceof Date) return '<date>';
+  if (value === null || typeof value !== 'object') return value;
+  if (seen.has(value)) return '<cycle>';
+  seen.add(value);
+  if (Array.isArray(value)) return value.map((x) => normalise(x, seen));
+  const view = resultView(value as Record<string, unknown>);
+  return Object.fromEntries(Object.entries(view).map(([k, x]) => [k, normalise(x, seen)]));
+}
+
+/** Every string value in a user's rows (ids, user_id and text columns such as `body`). */
+function rowStrings(snap: Record<string, string[]>): Set<string> {
+  const out = new Set<string>();
+  for (const rows of Object.values(snap)) {
+    for (const j of rows) strings(JSON.parse(j), new Set(), out);
+  }
+  out.delete('');
+  return out;
+}
+
+type Outcome = { ok: true; value: unknown } | { ok: false; error: string };
+
+class Captured extends Error {
+  constructor(readonly outcome: Outcome) {
+    super('captured');
+  }
+}
+
+/** Runs `repoMethod` as `userId` and rolls the transaction back, so the user's own state is unchanged. */
+async function runAs<S>(
+  app: pg.Pool,
+  userId: string,
+  repoMethod: RepoMethod<S>,
+  seeded: S,
+): Promise<Outcome> {
+  try {
+    await withUserTx(app, { userId }, async (tx) => {
+      let outcome: Outcome;
+      try {
+        outcome = { ok: true, value: await repoMethod(tx, seeded) };
+      } catch (error) {
+        outcome = { ok: false, error: error instanceof Error ? error.message : String(error) };
+      }
+      throw new Captured(outcome);
+    });
+  } catch (error) {
+    if (error instanceof Captured) return error.outcome;
+    throw error;
+  }
+  throw new Error('unreachable');
 }
 
 const appPools = new WeakMap<TestDatabase, pg.Pool>();
@@ -141,8 +203,13 @@ function appPool(db: TestDatabase): pg.Pool {
 }
 
 /**
- * Seeds data as a fresh user A (`setup`), calls `repoMethod` as a fresh user B, and throws if any
- * of A's rows (in any RLS-enabled table) was returned, changed or deleted, or if A gained rows.
+ * Seeds data as a fresh user A (`setup`) and calls `repoMethod` as a fresh user B. Throws if:
+ * - any string value of A's rows (ids, user_id, text columns) appears in B's result or error;
+ * - any of A's rows (in any RLS-enabled table) was changed or deleted, or A gained rows;
+ * - B's result depends on other users' data: B's call is repeated after A seeds again (when the
+ *   setup allows it) and a third user C seeds, and the two outcomes must match once ids and
+ *   timestamps are masked. This catches counts and aggregates over other users' rows.
+ * B's calls are rolled back, so B's own state is the same for both runs. Seed distinctive text.
  */
 export async function assertIsolated<S>(
   repoMethod: RepoMethod<S>,
@@ -150,31 +217,46 @@ export async function assertIsolated<S>(
   db: TestDatabase,
 ): Promise<void> {
   const app = appPool(db);
-  const userA = randomUUID();
-  const userB = randomUUID();
+  const [userA, userB, userC] = [randomUUID(), randomUUID(), randomUUID()];
   const seeded = await withUserTx(app, { userId: userA }, setup);
   const tables = await userTables(db.pool);
-  const before = await snapshot(db.pool, tables, userA);
-  const aIds = new Set<string>([userA]);
-  for (const rows of Object.values(before)) {
-    for (const j of rows) {
-      const row = JSON.parse(j) as Record<string, unknown>;
-      if (typeof row.id === 'string') aIds.add(row.id);
+
+  const callAsB = async (): Promise<Outcome> => {
+    const before = await snapshot(db.pool, tables, userA);
+    if (Object.values(before).every((rows) => rows.length === 0)) {
+      throw new Error('assertIsolated: setup seeded no rows for user A');
+    }
+    const outcome = await runAs(app, userB, repoMethod, seeded);
+    const after = await snapshot(db.pool, tables, userA);
+    if (!isDeepStrictEqual(before, after)) {
+      throw new Error(
+        `isolation breach: user A rows changed, deleted or added while acting as user B\n` +
+          `before: ${JSON.stringify(before)}\nafter: ${JSON.stringify(after)}`,
+      );
+    }
+    const others = rowStrings(before);
+    others.add(userA);
+    const leaked = [...strings(outcome)].filter((s) => others.has(s));
+    if (leaked.length > 0) {
+      throw new Error(`isolation breach: user B received user A data (${leaked.join(', ')})`);
+    }
+    return outcome;
+  };
+
+  const first = await callAsB();
+  // Change other users' data: more rows for A (if the setup can run twice) and a new user C.
+  await withUserTx(app, { userId: userA }, setup).catch(() => undefined);
+  await withUserTx(app, { userId: userC }, setup);
+  const second = await callAsB();
+  for (const s of rowStrings(await snapshot(db.pool, tables, userC))) {
+    if (strings(second).has(s)) {
+      throw new Error(`isolation breach: user B received user C data (${s})`);
     }
   }
-  if (aIds.size === 1) throw new Error('assertIsolated: setup seeded no rows for user A');
-
-  const result = await withUserTx(app, { userId: userB }, (tx) => repoMethod(tx, seeded));
-
-  const leaked = [...strings(result)].filter((s) => aIds.has(s));
-  if (leaked.length > 0) {
-    throw new Error(`isolation breach: user B received user A data (${leaked.join(', ')})`);
-  }
-  const after = await snapshot(db.pool, tables, userA);
-  if (!isDeepStrictEqual(before, after)) {
+  if (!isDeepStrictEqual(normalise(first), normalise(second))) {
     throw new Error(
-      `isolation breach: user A rows changed, deleted or added while acting as user B\n` +
-        `before: ${JSON.stringify(before)}\nafter: ${JSON.stringify(after)}`,
+      `isolation breach: user B's result depends on other users' data\n` +
+        `first: ${JSON.stringify(normalise(first))}\nsecond: ${JSON.stringify(normalise(second))}`,
     );
   }
 }

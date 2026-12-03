@@ -25,15 +25,14 @@ BEGIN
 END
 $$;
 --> statement-breakpoint
--- kernel: the app writes the outbox, records processed events and engine versions, and appends
--- audit rows (it never reads or changes them).
+-- kernel: the app writes the outbox and records processed events and engine versions. It has no
+-- privilege on audit_log: audit rows are written only on the maintenance path (as kizuna_maint),
+-- so the app cannot forge them.
 GRANT USAGE ON SCHEMA kernel TO kizuna_app, kizuna_maint;
 --> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE ON kernel.outbox TO kizuna_app;
 --> statement-breakpoint
 GRANT SELECT, INSERT ON kernel.processed_event, kernel.engine_version_set TO kizuna_app;
---> statement-breakpoint
-GRANT INSERT ON kernel.audit_log TO kizuna_app;
 --> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA kernel TO kizuna_maint;
 --> statement-breakpoint

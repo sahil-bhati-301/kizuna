@@ -22,10 +22,10 @@ Migrations for every module (one journal), local database set-up and the test ha
 
 ## Roles and RLS (W05-3)
 - `0005_kernel_schema.sql`: the kernel schema, `kernel.uuid_v7()` (id default) and `kernel.enable_user_rls(regclass)`: enables and forces RLS and adds policy `user_isolation` (USING and WITH CHECK `user_id = nullif(current_setting('app.user_id', true), '')::uuid`). Missing or empty setting: no rows, writes fail. Owner only (EXECUTE revoked from PUBLIC).
-- `0006_kernel_roles.sql`: `kizuna_app` (LOGIN, no BYPASSRLS, owns nothing) and `kizuna_maint` (BYPASSRLS, NOLOGIN, granted to the migrating role only). Default privileges give `kizuna_maint` DML on everything the owner creates; grant `kizuna_app` its DML explicitly in each module migration.
+- `0006_kernel_roles.sql`: `kizuna_app` (LOGIN, no BYPASSRLS, owns nothing) and `kizuna_maint` (BYPASSRLS, NOLOGIN, granted to the migrating role only). Default privileges give `kizuna_maint` DML on everything the owner creates; grant `kizuna_app` its DML explicitly in each module migration. `kizuna_app` has no privilege on `kernel.audit_log`: only the maintenance path writes audit rows.
 - A user-owned table: `user_id uuid NOT NULL`, then `SELECT kernel.enable_user_rls('<schema>.<table>'::regclass)` and `GRANT ... TO kizuna_app` in the same migration, and its repository methods (taking `UserTx`) go in `isolationRegistry`.
 
 ## Isolation harness (`test/isolation.ts`)
 - `createFixtureTable(db)`: `test_fixture.note`, never in a migration (Q3a). `noteRepo` is the fixture repository.
-- `assertIsolated(method, setup, db)`: seeds as a fresh user A, calls the method as a fresh user B (both via `withUserTx` on an app pool), and throws if any of A's rows in any RLS table is returned, changed, deleted or added.
+- `assertIsolated(method, setup, db)`: seeds as a fresh user A, calls the method as a fresh user B (both via `withUserTx` on an app pool; B's calls are rolled back) and throws if any string value of A's rows (ids and text such as `body`) is returned, if any of A's rows in any RLS table is changed, deleted or added, or if B's result changes after A and a new user C seed more rows (catches counts and aggregates; ids and timestamps are masked). Seed distinctive text.
 - `isolationRegistry`: `{ name, setup, method }[]`; `isolation.test.ts` runs every entry. Register each new repository method there.
