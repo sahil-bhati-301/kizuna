@@ -38,6 +38,7 @@ Light: 🟢 green at W03 end (weekly 26% on day 2 of the window, line 80%). Run 
 - (none)
 
 ## Last decisions
+- Hotfix (2026-12-03): CI workload step uses `pnpm -s` so the pnpm banner no longer corrupts workload.json; main's `verify` was red since cde0b0d.
 - W04-3 Q4–Q11 (owner): capacity = goal ÷ median latency weighted by the due mix; lessons spend budget (out of review time); catch-up grace = first 3 study days after a break ≥ 3 days; p50/p90 pooled over studied learner-days, nearest rank; at most one ground-truth lapse per trace per day; a word's first prompt per facet is a lesson; capacity keeps the median; CI gate report-only until the W04-4 ADR.
 - W04-2 Q3–Q6 (owner): "I don't know" on typed answers only (MC always guesses); 85% is the overall study rate including 7-day breaks; difficulty shrinks stability, R = exp(−t / (s·e^(−d))); implementer's ground-truth defaults accepted as provisional, W04-4 sweeps them.
 - W04-1 Q5–Q7 (owner): pin ts-fsrs 5.4.2 (FSRS-6; 6.x needs Node ≥ 24, repo is on 22); `enable_short_term=false`; lesson-day typed misses keep the next learning day, the 2-day step starts from the come-back day.
