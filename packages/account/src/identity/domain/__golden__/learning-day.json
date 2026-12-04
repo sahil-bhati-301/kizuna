@@ -1,5 +1,5 @@
 {
-  "_comment": "W06-2 AC2. Hand-computed from the IANA rules (Q2a: a day starts at the first instant whose local wall time is >= day_start_hour:00 on that date; closesAt = end + 6 h). Do not regenerate from the implementation. Changes follow Q1a, Q4a and Q6a (a next day that would end at or before the old boundary ends at the first new-zone boundary after it; the dates in between are skipped).",
+  "_comment": "W06-2 AC2. Hand-computed from the IANA rules (Q2a: a day starts at the first instant whose local wall time is >= day_start_hour:00 on that date; closesAt = end + 6 h). Do not regenerate from the implementation. Changes follow Q1a, Q4a and Q6a (a next day that would end at or before the old boundary ends at the first new-zone boundary after it; the dates in between are skipped). A skipped date has zero length: start = end = the change point.",
   "bounds": [
     {
       "case": "UTC, default start",
@@ -525,6 +525,12 @@
           "closesAt": "2026-03-10T20:00:00.000Z"
         },
         {
+          "localDate": "2026-03-10",
+          "start": "2026-03-10T14:00:00.000Z",
+          "end": "2026-03-10T14:00:00.000Z",
+          "closesAt": "2026-03-10T20:00:00.000Z"
+        },
+        {
           "localDate": "2026-03-11",
           "start": "2026-03-10T14:00:00.000Z",
           "end": "2026-03-11T14:00:00.000Z",
@@ -572,6 +578,12 @@
         {
           "localDate": "2026-03-09",
           "start": "2026-03-09T22:00:00.000Z",
+          "end": "2026-03-10T22:00:00.000Z",
+          "closesAt": "2026-03-11T04:00:00.000Z"
+        },
+        {
+          "localDate": "2026-03-10",
+          "start": "2026-03-10T22:00:00.000Z",
           "end": "2026-03-10T22:00:00.000Z",
           "closesAt": "2026-03-11T04:00:00.000Z"
         },

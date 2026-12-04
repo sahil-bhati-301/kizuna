@@ -14,11 +14,16 @@ import { dayContaining, dayStart, formatDay, HOUR_MS, parseDay } from './zone.js
 /** A learning day's local date, `YYYY-MM-DD`. */
 export type LocalDate = string;
 
-/** `[start, end)` of a learning day; `closesAt = end + 6 h` (account.md §7.5). */
+/**
+ * `[start, end)` of a learning day; `closesAt = end + 6 h` (account.md §7.5). `skipped` is true
+ * for a date a schedule change jumped over (Q6a): it has zero length (`start = end` = the change
+ * point) and no instant maps to it.
+ */
 export interface LearningDayBounds {
   readonly start: Date;
   readonly end: Date;
   readonly closesAt: Date;
+  readonly skipped: boolean;
 }
 
 const CLOSE_AFTER_MS = 6 * HOUR_MS;
@@ -50,6 +55,17 @@ function segmentsOf(schedule: Schedule): Segment[] {
       details: { field: 'schedule' },
     });
   }
+  let previous = -Infinity;
+  for (const [index, entry] of schedule.entries()) {
+    const from = entry.effectiveFrom.getTime();
+    // NaN (an invalid Date) fails this test too.
+    if (!(from > previous)) {
+      throw new ValidationError('Schedule entries must be strictly ordered by effectiveFrom.', {
+        details: { field: 'schedule', index },
+      });
+    }
+    previous = from;
+  }
   const segments: Segment[] = [{ entry: first, from: -Infinity, firstDay: -Infinity }];
   for (const entry of rest) {
     const from = entry.effectiveFrom.getTime();
@@ -67,7 +83,8 @@ export function learningDayOf(instant: Date, schedule: Schedule): LocalDate {
 
 /**
  * Bounds of the learning day `localDate` under `schedule` (W06-2 AC2, Q2a, Q4a). A date skipped
- * by a change (Q6a) has zero length, starting and ending where the new segment starts.
+ * by a change (Q6a) has zero length, starting and ending where the new segment starts, and
+ * `skipped: true`. Throws a ValidationError (field `schedule`) for an empty or unordered schedule.
  */
 export function learningDayBounds(localDate: LocalDate, schedule: Schedule): LearningDayBounds {
   const day = parseDay(localDate);
@@ -88,5 +105,10 @@ export function learningDayBounds(localDate: LocalDate, schedule: Schedule): Lea
     start = Math.min(start, cap);
     end = Math.min(end, cap);
   }
-  return { start: new Date(start), end: new Date(end), closesAt: new Date(end + CLOSE_AFTER_MS) };
+  return {
+    start: new Date(start),
+    end: new Date(end),
+    closesAt: new Date(end + CLOSE_AFTER_MS),
+    skipped: end === start,
+  };
 }

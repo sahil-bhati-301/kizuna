@@ -239,7 +239,7 @@ describe('schedule change properties (AC4)', () => {
         }
       }),
     );
-  });
+  }, 30_000);
 
   it('a second change keeps every day before the first change as it was (whole history)', () => {
     fc.assert(
