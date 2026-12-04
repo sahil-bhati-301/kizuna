@@ -30,16 +30,17 @@ Light: 🟢 green (weekly 57% on window day 5, line 75%; 5h 55%; weekly window r
 - Hosts: Tatoeba and Unicode allowed. GitHub release files stay refused in cloud sessions (owner uploads, or bundle from a pinned commit).
 
 ## Blockers
-- W06-1 Q5: sign-up transaction rights for `kizuna_auth` (waiting for the owner).
+- (none)
 
 ## OPEN-Q
-- W06-1 Q5: sign-up transaction rights for `kizuna_auth` (waiting for the owner).
+- (none)
 
 ## Changes for W06 (from the W05 retro)
 - Before merging, check `verify` is green on `main` as well as on the branch; cap turbo test concurrency in CI (two load timeouts this week).
 - Start `dockerd` before briefing any implementer or spec-tester so Docker tests run in the first pass.
 
 ## Last decisions
+- W06-1 Q5 (owner, 2026-12-04): `kizuna_auth` gets INSERT on `identity.user_settings` (under RLS) and on `kernel.outbox`, so sign-up is one transaction.
 - W06-2 OPEN-Qs (owner, 2026-12-04): Q5 retention [0.80, 0.95] to match memory; Q6 very large east moves skip dates (zero-length day, `skipped: true`); Q7 first schedule entry covers earlier instants; Q8 a second change in one learning day replaces the pending entry (W06-5 must allow updating a pending row).
 - W06 approval (owner, 2026-12-04): plan approved; all 16 OPEN-Q recommendations taken (Tier A: W06-2 Q1–Q4, W06-1 Q1–Q3). Neon kept after a fresh check: staging on the free plan; production needs always-on compute and 14-day PITR (backlog).
 - W05 approval (owner, 2026-12-03): plan approved; all 12 OPEN-Q recommendations taken. W05-4 Q4–Q5 (owner): the owner installs `pgboss` at migrate time; a separate `kizuna_worker` role runs the relay and handlers; `kizuna_app` keeps INSERT on `kernel.outbox` only.
