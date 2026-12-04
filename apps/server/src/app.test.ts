@@ -375,3 +375,33 @@ describe('GET /health', () => {
     expect(res.json()).toEqual({ status: 'ok' });
   });
 });
+
+describe('dev mailbox (W06-6)', () => {
+  const build = (devMailbox?: AppDeps['devMailbox']) =>
+    buildApp({
+      config: { LOG_HASH_KEY: HASH_KEY },
+      clock: createFakeClock(NOW),
+      newId: createIdGenerator({ clock: createFakeClock(NOW), rng: createSeededRng(1) }),
+      logger: createLogger({ LOG_LEVEL: 'silent', NODE_ENV: 'test' }),
+      pool: {} as Pool,
+      ...(devMailbox ? { devMailbox } : {}),
+    });
+  const mail = [
+    { to: 'a@x.test', subject: 's', text: 'link a' },
+    { to: 'b@x.test', subject: 's', text: 'link b' },
+  ];
+
+  it('is absent unless a mailbox is passed', async () => {
+    const res = await build().app.inject({ method: 'GET', url: '/dev/mailbox' });
+    expect(res.statusCode).toBe(404);
+  });
+
+  it('lists messages, optionally for one recipient, and stays out of the route table', async () => {
+    const built = build(() => mail);
+    const all = await built.app.inject({ method: 'GET', url: '/dev/mailbox' });
+    expect(all.json().messages).toHaveLength(2);
+    const one = await built.app.inject({ method: 'GET', url: '/dev/mailbox?to=b@x.test' });
+    expect(one.json().messages).toEqual([mail[1]]);
+    expect([...built.registered].some((k) => k.includes('dev/mailbox'))).toBe(false);
+  });
+});

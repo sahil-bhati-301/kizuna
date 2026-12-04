@@ -1,17 +1,18 @@
 # STATUS
 
-Phase 1 · Week W06 (Accounts, web shell, staging) in progress · Updated: W06-4 PR (2026-12-04)
-Light: 🟢 green (weekly 60% on window day 5, line 75%; 5h 30%; weekly window resets 2026-12-05 00:30). Run /budget with /usage figures at the start and end of every session.
+Phase 1 · Week W06 (Accounts, web shell, staging) in progress · Updated: W06-6 PR (2026-12-04)
+Light: 🟢 green (weekly 65% on window day 5, line 75%; 5h 48%; weekly window resets 2026-12-05 00:30). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W06-4 PR #60 open (verify green, 1329 tests; Sonnet review: no must-fix, 3 should-fix fixed). W06-5 merged (PR #59). Next session: `/wp W06-6`. Start `dockerd` before briefing implementers. Owner: send /usage at the start and end of every session.
+- W06-6 PR #61 open (verify green, 1363 tests; Playwright 2 green; axe clean). W06-4 merged (PR #60). Next session: `/wp W06-7`. Start `dockerd` before briefing implementers. Owner: send /usage at the start and end of every session.
 - O-12 and O-13 are needed by W06 day 3; the secrets list is in the W06 owner tasks.
 - W05 done: all 6 WPs merged (PRs #47–#52). Calibration 0.52 (8 ÷ 15.5), ≈1.5% per M-eq; pooled W02–W05 ≈2.3% → capacity ≈26 M-eq (range 22–30). Plan W06 against 23 until a second week confirms. W06 is half Tier A (W06-1, W06-2), so keep one Tier A WP per session.
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
-- W06-4: PR #60 open, awaiting CI and merge. First deploy needs the owner's Fly app, region, Fly secrets and 5 GitHub secrets (see W06-4 Handoff).
-- W06 planned next: W06-6, W06-7.
+- W06-6: PR #61 open, awaiting CI and merge.
+- W06-4 merged (PR #60). First deploy needs the owner's Fly app, region, Fly secrets and 5 GitHub secrets (see W06-4 Handoff).
+- W06 planned next: W06-7.
 
 ## Handoff notes for W06
 - Server: fill the `requireUser(ctx)` seam in `apps/server/src/ctx.ts` and call `setRequestUser` so logs get `userHash`. Register event handlers in `apps/server/src/compose.ts` with `defineHandler`; commands use `runCommand`.
@@ -36,7 +37,7 @@ Light: 🟢 green (weekly 60% on window day 5, line 75%; 5h 30%; weekly window r
 - (none)
 
 ## OPEN-Q
-- (none)
+- W06-6 Q2 (B): W06-5 skipped `onboarded_at`; web uses `settings.ui.onboarded` as a stopgap. Add the column in a small follow-up WP (recommended) or keep the stopgap?
 
 ## Changes for W06 (from the W05 retro)
 - Before merging, check `verify` is green on `main` as well as on the branch; cap turbo test concurrency in CI (two load timeouts this week).

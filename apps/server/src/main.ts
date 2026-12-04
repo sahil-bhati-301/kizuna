@@ -16,12 +16,13 @@ async function main(): Promise<void> {
   // kizuna_auth (W06-1 Q2a); outside production it may fall back to DATABASE_URL.
   const authPool = createAuthPool(config, logger);
   const newId = createCryptoIdGenerator(systemClock);
+  const mailer = selectMailer(config);
   const auth = createAuth({
     pool: authPool,
     config,
     clock: systemClock,
     newId,
-    mailer: selectMailer(config),
+    mailer,
     logger,
   });
   const loaded: { index?: ReleaseIndex } = {};
@@ -32,6 +33,8 @@ async function main(): Promise<void> {
     logger,
     pool,
     auth,
+    // Memory mailer only (development and test): lets e2e tests read the magic link.
+    ...(mailer.outbox ? { devMailbox: () => mailer.outbox ?? [] } : {}),
     content: () => loaded.index,
   });
   assertRoutesMatchTable(registered, routes);
