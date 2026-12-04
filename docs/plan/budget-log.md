@@ -70,3 +70,4 @@ Written by the budget guard. "Ended by" is one of `done`, `wrap-up`, `checkpoint
 | 2026-12-03 | 4 | 62256161 | main | ? | ? | ? | ? | ? | unknown | — |
 | 2026-12-03 | 4 | 62256161 | main | ? | ? | ? | ? | ? | unknown | — |
 | 2026-12-04 | 5 | 05efe025 | claude/beautiful-sagan-6788v8 | ? | ? | 57% | ? | 59% | green | — |
+| 2026-12-04 | 5 | 05efe025 | claude/beautiful-sagan-6788v8 | ? | ? | 57% | ? | 59% | unknown | — |
