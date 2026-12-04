@@ -59,8 +59,13 @@ describe.skipIf(reason !== undefined)('db:roles (W06-4)', () => {
   });
 
   it('the CLI never prints a password', async () => {
-    execFileSync('pnpm', ['--filter', '@kizuna/persistence', 'build'], { stdio: 'ignore' });
-    const r = spawnSync('node', ['dist/roles-cli.js'], {
+    // Compile to a private directory: rewriting the shared dist/ would race other
+    // packages' tests under turbo. node_modules/ keeps dependency resolution working.
+    const outDir = 'node_modules/.cache/roles-cli-test';
+    execFileSync('pnpm', ['exec', 'tsc', '-p', 'tsconfig.build.json', '--outDir', outDir], {
+      stdio: 'ignore',
+    });
+    const r = spawnSync('node', [`${outDir}/roles-cli.js`], {
       env: { ...process.env, ...env, DATABASE_URL: url },
       encoding: 'utf8',
     });
@@ -68,5 +73,5 @@ describe.skipIf(reason !== undefined)('db:roles (W06-4)', () => {
     expect(r.status).toBe(0);
     expect(out).toContain('passwords set');
     for (const pw of Object.values(env)) expect(out).not.toContain(pw);
-  });
+  }, 120_000);
 });
