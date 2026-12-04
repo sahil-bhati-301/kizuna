@@ -163,14 +163,23 @@ jobs:
       - name: Check image size (limit 300 MB)
         run: |
           size=$(docker image inspect kizuna-server --format '{{.Size}}')
-          echo "image size: $((size / 1000000)) MB"
+          echo "image size (uncompressed, docker image inspect): $((size / 1000000)) MB"
           test "$size" -lt 300000000
 
       - name: Both entrypoints load
         run: |
           # No config: each must stop with a configuration error, not a missing-module crash.
-          docker run --rm kizuna-server 2>&1 | grep -q 'Invalid configuration'
-          docker run --rm --entrypoint node kizuna-server dist/worker.js 2>&1 | grep -q 'Invalid configuration'
+          # Output goes to a variable first: `grep -q` closing the pipe early can break pipefail.
+          api=$(docker run --rm kizuna-server 2>&1 || true)
+          worker=$(docker run --rm --entrypoint node kizuna-server dist/worker.js 2>&1 || true)
+          echo "$api" | grep 'Invalid configuration'
+          echo "$worker" | grep 'Invalid configuration'
+
+      - name: Image runs as non-root
+        run: |
+          uid=$(docker run --rm --entrypoint id kizuna-server -u)
+          echo "uid: $uid"
+          test "$uid" != 0
 
       - name: Migrate (drizzle, then pg-boss install)
         run: pnpm db:migrate

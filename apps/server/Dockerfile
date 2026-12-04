@@ -28,8 +28,12 @@ RUN cd /out && rm -rf src Dockerfile vitest.config.ts tsconfig*.json CLAUDE.md
 # run time. (@opentelemetry/api stays: pg-boss imports it.)
 RUN cd /out/node_modules/.pnpm && rm -rf react@* react-dom@* scheduler@* lightningcss* next@* @next+* @img+* sharp@* styled-jsx@* @esbuild+* esbuild@* drizzle-kit@* vitest@* rollup@* vite@* @rollup+*
 
-# 3. Runtime image.
-FROM node:22-alpine AS runtime
+# 3. Runtime image: plain Alpine plus the Node binary only (no npm, corepack or yarn).
+FROM alpine:3.22 AS runtime
+RUN addgroup -g 1000 node && adduser -u 1000 -G node -s /bin/sh -D node
+COPY --from=builder /usr/local/bin/node /usr/local/bin/node
+# Shared libraries the Alpine Node binary links against (musl is in the base).
+COPY --from=builder /usr/lib/libstdc++.so.6* /usr/lib/libgcc_s.so.1 /usr/lib/
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=builder --chown=node:node /out/ .

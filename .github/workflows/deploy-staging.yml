@@ -65,7 +65,7 @@ jobs:
           AUTH_DB_PASSWORD: ${{ secrets.STAGING_AUTH_DB_PASSWORD }}
         run: pnpm db:roles
 
-      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - uses: superfly/flyctl-actions/setup-flyctl@1.5
 
       - name: Deploy api and worker
         env:
