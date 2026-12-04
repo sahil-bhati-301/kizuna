@@ -4,12 +4,12 @@ Phase 1 · Week W05 (Server foundation) · in progress (W05-6, W05-1, W05-3 and 
 Light: 🟢 green at W05-2 start (weekly 46% on day 4 of the window, line 60%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W05 planned (weeks/W05.md, wp/W05-1…6): 6 WPs, ≈15.5%, all 12 OPEN-Qs answered (recommendations taken). W05-6 merged (PR #47), W05-1 merged (PR #48). W05-3 merged (PR #49). W05-2 done, PR #50 open (merge on green CI). W05-4 done, PR open. Next: `/wp W05-5`.
+- W05 planned (weeks/W05.md, wp/W05-1…6): 6 WPs, ≈15.5%, all 12 OPEN-Qs answered (recommendations taken). W05-6 merged (PR #47), W05-1 merged (PR #48). W05-3 merged (PR #49). W05-2 merged (PR #50). W05-4 done, PR open. Next: `/wp W05-5`.
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
 - W05-4: done, PR open (merge on green CI). Opus review x2: 0 must-fix; should-fix fixed. Migration 0007 adds `kizuna_worker`; set `WORKER_DATABASE_URL` and run `migrate:jobs` after `db:migrate`.
-- W05-2: PR #50 open, Sonnet review done (0 must-fix; 4 should-fix fixed), CI pending.
+- W05-2: merged (PR #50).
 - W05-3: merged (PR #49). Migration 0006 was edited before merge: reset local databases that applied it.
 - W05-1: merged (PR #48).
 - W05-6: merged (PR #47).
