@@ -64,6 +64,13 @@
       "when": 1796383138307,
       "tag": "0008_identity_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796384484455,
+      "tag": "0009_identity_schedule_history",
+      "breakpoints": true
     }
   ]
 }

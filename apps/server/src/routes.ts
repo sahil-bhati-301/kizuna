@@ -1,9 +1,19 @@
-import { healthRoute, readyRoute, type Route } from '@kizuna/contracts';
+import { getMe, updateSettings, type SettingsRecord } from '@kizuna/account';
+import {
+  getMeRoute,
+  healthRoute,
+  readyRoute,
+  updateSettingsRoute,
+  type Route,
+} from '@kizuna/contracts';
+import { runCommand, withUserTx, type Dispatcher } from '@kizuna/kernel/db';
+import type { Clock } from '@kizuna/kernel';
 import type { ReleaseIndex } from '@kizuna/content';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
+import { requireUser } from './ctx.js';
 import { UnavailableError } from './errors.js';
-import type { AppLogger } from './logger.js';
+import { toKernelLogger, type AppLogger } from './logger.js';
 
 export type RouteHandler = (request: FastifyRequest, reply: FastifyReply) => unknown;
 
@@ -12,7 +22,20 @@ export interface HandlerDeps {
   readonly logger: AppLogger;
   /** The loaded content index, or undefined until start-up has loaded it (W05-5). */
   readonly content: () => ReleaseIndex | undefined;
+  readonly clock: Clock;
+  readonly newId: () => string;
+  /** Post-commit in-process dispatch for commands (no handlers until a consumer exists). */
+  readonly dispatcher: Dispatcher;
 }
+
+const settingsBody = (s: SettingsRecord) => ({
+  dailyGoal: s.dailyGoal,
+  desiredRetention: s.desiredRetention,
+  newPerDayMax: s.newPerDayMax,
+  track: s.track,
+  reminders: { ...s.reminders },
+  ui: { ...s.ui },
+});
 
 /**
  * Handlers by operationId. A route in the contracts table with no handler here stops start-up;
@@ -21,6 +44,43 @@ export interface HandlerDeps {
 export function createHandlers(deps: HandlerDeps): Record<string, RouteHandler> {
   return {
     [healthRoute.operationId]: () => ({ status: 'ok' }),
+    [getMeRoute.operationId]: async (request) => {
+      const ctx = requireUser(request.ctx);
+      const index = deps.content();
+      if (!index) throw new UnavailableError('The content release is not loaded yet.');
+      const me = await withUserTx(deps.pool, ctx, (tx) => getMe(tx));
+      return {
+        user: me.user,
+        settings: settingsBody(me.settings),
+        entitlements: [...ctx.entitlements],
+        release: { semver: index.semver },
+      };
+    },
+    [updateSettingsRoute.operationId]: async (request) => {
+      const ctx = requireUser(request.ctx);
+      const body = request.body as Record<string, unknown>;
+      const eventDeps = { newId: deps.newId, clock: deps.clock };
+      const result = await runCommand(
+        { pool: deps.pool, dispatcher: deps.dispatcher, logger: toKernelLogger(deps.logger) },
+        ctx,
+        async (tx, emit) => {
+          const r = await updateSettings(tx, eventDeps, body);
+          if (r.event) await emit(r.event);
+          return r;
+        },
+      );
+      return {
+        user: result.user,
+        settings: settingsBody(result.settings),
+        pendingSchedule: result.pendingSchedule
+          ? {
+              effectiveFrom: result.pendingSchedule.effectiveFrom.toISOString(),
+              timezone: result.pendingSchedule.timezone,
+              dayStartHour: result.pendingSchedule.dayStartHour,
+            }
+          : null,
+      };
+    },
     [readyRoute.operationId]: async (request) => {
       try {
         // Through the app role (the pool's login), so it proves the credentials work too.

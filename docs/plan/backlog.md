@@ -75,3 +75,5 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W06-1) Magic-link rate limits (5 per IP, 3 per email, 10 min) live in process memory: per API instance and reset on restart. Move them to Postgres or Redis before the API runs more than one instance. Better Auth's own limiter is off; other /auth routes have no per-IP limit yet (account §7.8).
 - (W06-1) `identity.user.deleted_at` is not checked at sign-in or session lookup; W16 deletion must revoke sessions or the lookup must refuse deleted users.
 - (W06-1) Passkey table (account §7.5) not created: passkeys are out of scope until the passkey WP.
+- W06-5: bound the size and number of keys of the `reminders` and `ui` objects in `PATCH /v1/me/settings`.
+- W06-5: lock the settings row (or re-read it) in `update-settings.ts` so the `changed` list is exact under concurrent PATCHes.

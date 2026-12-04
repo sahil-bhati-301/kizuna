@@ -24,3 +24,16 @@ export { registerUser, signUpTimezone } from './identity/app/register-user.js';
 export type { SignUpMethod, UserRegisteredPayload } from './identity/app/register-user.js';
 export { userSettingsRepo } from './identity/infra/user-settings-repo.js';
 export type { StoredSettings } from './identity/infra/user-settings-repo.js';
+// W06-5: GET /v1/me and PATCH /v1/me/settings (server only: they take a `UserTx`).
+export { getMe } from './identity/app/get-me.js';
+export type { Me } from './identity/app/get-me.js';
+export { updateSettings } from './identity/app/update-settings.js';
+export type {
+  SettingsPatch,
+  SettingsChangedPayload,
+  UpdateSettingsResult,
+} from './identity/app/update-settings.js';
+export { userProfileRepo } from './identity/infra/user-profile-repo.js';
+export type { UserProfile } from './identity/infra/user-profile-repo.js';
+export { scheduleHistoryRepo } from './identity/infra/schedule-history-repo.js';
+export type { SettingsRecord } from './identity/infra/user-settings-repo.js';

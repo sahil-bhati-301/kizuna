@@ -37,6 +37,9 @@
 - Dead letters: each worker also runs a `work` on every `.dead` queue (`createDeadLetterWorker`) that logs each job at error with `eventId`, `consumer`, `queue`, `deadLetter` and `jobId`, then completes it. So a job that expired or whose worker died is logged too, not only a final throw. Dead-letter queues (`DEAD_LETTER_SETTINGS`): no retries, completed jobs kept 30 days for replay (runbook W16); `findJobs('<queue>.dead')` lists them.
 - Tests: `event-worker.test.ts` (Testcontainers, pg-boss): migrates as owner, `installJobQueue`, then runs commands and in-process dispatch on an app-role pool and the worker (pg-boss, relay, handlers) on a worker-role pool and URL.
 
+## Me routes (W06-5)
+- `createHandlers` gained `clock`, `newId` and `dispatcher`. `getMe` reads through `withUserTx`; `updateSettings` runs in `runCommand` and emits `SettingsChanged` only when something changed (Q2b: no Idempotency-Key). A kernel `ValidationError` with `details.field` answers 400 with `errors: [{ path: 'body.<field>' }]`. Test: `me.int.test.ts` (stub auth reads `x-test-user`).
+
 ## Commands
 - `pnpm --filter @kizuna/server dev` (tsx watch; needs the env above, e.g. `DATABASE_URL=postgres://kizuna:kizuna@localhost:5432/kizuna`), `build` then `start` (or `start:worker` with `WORKER_DATABASE_URL`).
 

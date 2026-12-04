@@ -9,7 +9,7 @@ describe('generated artefacts', () => {
   it('openapi.json is OpenAPI 3.1 with health, ready and the problem schema', () => {
     const doc = JSON.parse(read('../../openapi.json'));
     expect(doc.openapi).toBe('3.1.0');
-    expect(Object.keys(doc.paths)).toEqual(['/health', '/ready']);
+    expect(Object.keys(doc.paths)).toEqual(['/health', '/ready', '/v1/me', '/v1/me/settings']);
     expect(doc.components.schemas.Problem.required).toEqual(
       expect.arrayContaining(['type', 'title', 'status', 'detail', 'instance', 'requestId']),
     );

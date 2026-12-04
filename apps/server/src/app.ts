@@ -1,6 +1,7 @@
 import { routes as contractRoutes, type Route } from '@kizuna/contracts';
 import type { ReleaseIndex } from '@kizuna/content';
 import type { Clock } from '@kizuna/kernel';
+import { createDispatcher } from '@kizuna/kernel/db';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
   serializerCompiler,
@@ -14,7 +15,7 @@ import { normalisePath } from './auth/path.js';
 import type { Config } from './config.js';
 import { createRequestCtx, resolveRequestId, setRequestUser } from './ctx.js';
 import { errorHandler, notFoundHandler } from './errors.js';
-import type { AppLogger } from './logger.js';
+import { toKernelLogger, type AppLogger } from './logger.js';
 import {
   assertRoutesMatchTable,
   createHandlers,
@@ -61,6 +62,13 @@ export function buildApp(deps: AppDeps): BuiltApp {
       pool: deps.pool,
       logger: deps.logger,
       content: deps.content ?? (() => undefined),
+      clock: deps.clock,
+      newId: deps.newId,
+      dispatcher: createDispatcher({
+        pool: deps.pool,
+        handlers: [],
+        logger: toKernelLogger(deps.logger),
+      }),
     });
 
   const app = Fastify({
