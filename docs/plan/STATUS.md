@@ -1,27 +1,28 @@
 # STATUS
 
-Phase 1 · Week W06 (Accounts, web shell, staging) in progress · Updated: W06-5 PR (2026-12-04)
+Phase 1 · Week W06 (Accounts, web shell, staging) in progress · Updated: W06-4 PR (2026-12-04)
 Light: 🟢 green (weekly 60% on window day 5, line 75%; 5h 30%; weekly window resets 2026-12-05 00:30). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W06-5 PR #59 open (verify green, 1325 tests; Sonnet review: no must-fix). W06-1 merged (PR #58). Next session: `/wp W06-4`. Start `dockerd` before briefing implementers. Owner: send /usage at the start and end of every session.
+- W06-4 PR #60 open (verify green, 1329 tests; Sonnet review: no must-fix, 3 should-fix fixed). W06-5 merged (PR #59). Next session: `/wp W06-6`. Start `dockerd` before briefing implementers. Owner: send /usage at the start and end of every session.
 - O-12 and O-13 are needed by W06 day 3; the secrets list is in the W06 owner tasks.
 - W05 done: all 6 WPs merged (PRs #47–#52). Calibration 0.52 (8 ÷ 15.5), ≈1.5% per M-eq; pooled W02–W05 ≈2.3% → capacity ≈26 M-eq (range 22–30). Plan W06 against 23 until a second week confirms. W06 is half Tier A (W06-1, W06-2), so keep one Tier A WP per session.
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
-- W06-5: PR #59 open, awaiting CI and merge.
-- W06 planned next: W06-4, W06-6, W06-7.
+- W06-4: PR #60 open, awaiting CI and merge. First deploy needs the owner's Fly app, region, Fly secrets and 5 GitHub secrets (see W06-4 Handoff).
+- W06 planned next: W06-6, W06-7.
 
 ## Handoff notes for W06
 - Server: fill the `requireUser(ctx)` seam in `apps/server/src/ctx.ts` and call `setRequestUser` so logs get `userHash`. Register event handlers in `apps/server/src/compose.ts` with `defineHandler`; commands use `runCommand`.
-- Database: `pnpm db:migrate`, then `pnpm --filter @kizuna/server migrate:jobs` (installs pg-boss), and set `WORKER_DATABASE_URL`. Nothing sets `kizuna_app`'s or `kizuna_worker`'s password outside the harness yet: W06-4 must.
+- Database: `pnpm db:migrate`, then `pnpm --filter @kizuna/server migrate:jobs` (installs pg-boss), and set `WORKER_DATABASE_URL`. `pnpm db:roles` sets the `kizuna_app`, `kizuna_worker` and `kizuna_auth` passwords (W06-4); `db:migrate` chains `migrate:jobs`.
 - Web (W06-3): build with `pnpm exec turbo run build --filter=@kizuna/web`; `buildOpenApiDocument` is at `@kizuna/contracts/openapi`. `/ready` is 503 until the content index loads and its 200 body carries the release `semver`.
 - Auth (W06-1): W06-4 sets the `kizuna_auth` password (`setAuthRolePassword`) and stores the auth secrets (list in apps/server/CLAUDE.md); W06-6 sends the browser `timezone` in the sign-in start body. See the W06-1 Handoff.
 - Me/settings (W06-5): `GET /v1/me`, `PATCH /v1/me/settings` (also takes `timezone`, `dayStartHour`; returns `pendingSchedule`). App role reads `identity.user` only through the `identity.user_profile` view. W06-6 sends goal and timezone in one PATCH.
 - User-owned tables: create in a migration, call `kernel.enable_user_rls('<schema>.<table>')`, take `UserTx`, and add every method to `isolationRegistry`.
 
 ## Owner tasks
+- W06-4 setup (after O-12): create the Fly app, pick its region in `apps/server/fly.toml`, `fly secrets set` (list in apps/server/CLAUDE.md), add the 5 GitHub secrets and a `staging` environment, load the content release once.
 - O-12: vendor accounts and secrets (hosting, Neon, Cloudflare, Google OAuth client, Resend, Sentry, PostHog; 2 h). Needed by W06 day 3.
 - O-13: domain and DNS (30 min). Needed by W06 day 3.
 - O-6: re-verify licences at source (KANJIDIC2, KRADFILE, KanjiVG, JMdict, JmdictFurigana, Tatoeba, Unihan); before the dataset is used publicly.
