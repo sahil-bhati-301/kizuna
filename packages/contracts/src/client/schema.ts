@@ -120,6 +120,15 @@ export interface operations {
                 };
             };
             /** @description Error (RFC 9457 problem details) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
             default: {
                 headers: {
                     [name: string]: unknown;

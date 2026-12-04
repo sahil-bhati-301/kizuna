@@ -169,6 +169,13 @@ describe('release index queries', () => {
     expect(Object.isFrozen(ix)).toBe(true);
     expect([ix.semver, ix.contentSha256, ix.counts.word]).toEqual(['9.9.9', 'abc', 2]);
   });
+  it('rows are frozen: mutating one throws', () => {
+    const k = q.kanjiByLiteral(ix, '生')!;
+    expect(() => {
+      (k as { strokes: number }).strokes = 99;
+    }).toThrow(TypeError);
+    expect(() => (q.readingsOfKanji(ix, '生') as unknown[]).push(1)).toThrow(TypeError);
+  });
   it('kanji by ID and literal', () => {
     expect(q.kanjiById(ix, '生')?.strokes).toBe(5);
     expect(q.kanjiByLiteral(ix, '先')?.strokes).toBe(6);

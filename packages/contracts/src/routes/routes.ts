@@ -16,6 +16,8 @@ export interface Route {
   readonly body?: z.ZodType;
   readonly response: z.ZodType;
   readonly successStatus: number;
+  /** Further statuses documented as problem+json in OpenAPI (not validated by the server). */
+  readonly errorStatuses?: readonly number[];
 }
 
 export const healthResponseSchema = z.object({ status: z.literal('ok') }).meta({ id: 'Health' });
@@ -44,6 +46,8 @@ export const readyRoute = {
   summary: 'Readiness probe',
   response: readyResponseSchema,
   successStatus: 200,
+  // 503 is a problem+json body, never the ready body, so it has no `release`.
+  errorStatuses: [503],
 } as const satisfies Route;
 
 export const routes = [healthRoute, readyRoute] as const satisfies readonly Route[];

@@ -19,11 +19,16 @@ function freezeGroups<K, V>(m: Map<K, V[]>): ReadonlyMap<K, readonly V[]> {
   return m;
 }
 
-/** Builds the immutable lookup maps once. Pure: all input arrives as arguments. */
+/**
+ * Builds the lookup maps once. Pure: all input arrives as arguments. Every row and group array is
+ * frozen (rows one level deep: jsonb fields such as `senses` are not); a `Map` cannot be frozen, so
+ * the maps are read-only by type (`ReadonlyMap`) only.
+ */
 export function buildReleaseIndex(
   meta: { semver: string; contentSha256: string },
   rows: ReleaseRows,
 ): ReleaseIndex {
+  for (const table of Object.values(rows)) for (const row of table) Object.freeze(row);
   const wordById = new Map<number, WordRow>(rows.word.map((w) => [w.entSeq, w]));
 
   // A word lists each kanji once per word, even if it appears twice in the headword.
