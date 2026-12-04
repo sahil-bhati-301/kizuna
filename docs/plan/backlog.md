@@ -11,6 +11,10 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W03-2) tags: a word with no `word_kanji` rows gets no tags, so `phenomenon:irregular` cannot appear for it. Revisit if such words reach the build.
 - (W03-7 Q2) Tatoeba: chunks link the sentence only; pin `sentences_detailed` and add an author field before public launch.
 - (W03 retro) tags: W03-2 AC4, per-family tag counts on the full build, moved to W03-5 and was not reported; add the counts to the release summary.
+- (W05-5 review) content: index rows are frozen one level deep, so jsonb fields such as `senses` stay mutable; deep-freeze them if a consumer ever mutates content.
+- (W05-5 review) server: a failed `loadReleaseIndex` exits 1 through `main().catch`, but `main.ts` has import side effects, so no test covers it; split the entrypoint from `main()` to make it testable.
+- (W05-4) outbox: no cleanup of old published rows yet; add a scheduled delete before the table grows (W16 at the latest).
+- (W05-4) migration 0006 still says the worker uses `kizuna_app`; the worker now uses `kizuna_worker` (0007). Merged migration left unedited; fix the comment in the next migration that touches roles.
 
 ## Ideas
 - (W01-4 review) markers: `parseReading` accepts inner or doubled hyphens as stem text (`--た`, `た--`, `た-べる`); decide whether they should be a typed error. Owner call before W01-3 relies on it.
@@ -21,6 +25,7 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W01-7) CI: pnpm/action-setup@v6 self-installs pnpm v11, then switches to v10.28.0 from `packageManager` and warns about the PNPM_HOME layout. Harmless; it goes away when the repo moves to pnpm 11 (or pin the action's `version`).
 - (W01 retro) budget guard: every budget-log row still has `?` for weekly start/end, so calibration used hand-typed /budget readings. Find why the guard gets no usage data in cloud sessions.
 - (W00-6) cloud environment: start dockerd in the environment setup script so the Testcontainers harness runs in cloud sessions without a manual step.
+- (W05 retro) CI: two suites have timed out under load this week (sim workload properties, depcruise app-to-app); cap turbo test concurrency in CI if a third appears, rather than raising timeouts again.
 
 ## Deferred
 - (W02 planning) KanjiVG stroke SVGs for the web (validation needs a stroke SVG per teachable kanji): W02-1 parses only the tree and stroke counts; W03-5 static chunks must export them.

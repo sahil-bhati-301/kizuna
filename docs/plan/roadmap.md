@@ -10,7 +10,7 @@ Legend: 🔄 in progress · ⏸ paused · [x] done · [ ] not started. One line 
 - [x] W04 Scheduler core and simulation · Gate 0: Decide the launch facet set with evidence (all 6 WPs merged, PRs #38–#43; hotfix #44; Gate 0 passed 2026-12-03; calibration ≈2.4% per M-eq, capacity ≈23 M-eq, schedule kept; carry-overs: workload gate rerun at W09 (ADR-0002), spot-check flags, O-6, O-7, D7, O-9)
 
 ## Phase 1 (W05–W18)
-- 🔄 W05 Server foundation: The composition root and its rails
+- [x] W05 Server foundation: The composition root and its rails (all 6 WPs merged, PRs #47–#52; calibration 0.52, ≈1.5% per M-eq, pooled ≈2.3%, capacity ≈26 M-eq, schedule kept; carry-overs: O-12 and O-13 for W06, `requireUser` seam, `kizuna_app` password for staging, `./openapi` export before W06-3, CI concurrency cap)
 - [ ] W06 Accounts, web shell, staging: Sign in on a real URL
 - [ ] W07 Memory module: The event log and traces, correct under concurrency
 - [ ] W08 Walking skeleton: First end-to-end study session
