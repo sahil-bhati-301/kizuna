@@ -1,7 +1,7 @@
 # STATUS
 
 Phase 1 · Week W06 (Accounts, web shell, staging) in progress · Updated: W06-2 PR (2026-12-04)
-Light: 🟢 green (weekly 54% on window day 5, line 75%; 5h 33%; weekly window resets 2026-12-05 00:30). Run /budget with /usage figures at the start and end of every session.
+Light: 🟢 green (weekly 57% on window day 5, line 75%; 5h 55%; weekly window resets 2026-12-05 00:30). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
 - W06-2 PR #55 open (verify green, review must-fix 0); merge once CI is green. Next session: `/wp W06-3`. Start `dockerd` before briefing implementers. Owner: send /usage at the start and end of every session.
