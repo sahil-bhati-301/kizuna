@@ -21,6 +21,13 @@ export const APP_ROLE = 'kizuna_app';
 export const WORKER_ROLE = 'kizuna_worker';
 
 /**
+ * The login role of the Better Auth adapter (migration 0008_identity_schema, W06-1 Q2a, Q5a): DML
+ * on identity.session, account and verification, SELECT/INSERT/UPDATE on identity.user, and
+ * INSERT only on identity.user_settings (under RLS) and kernel.outbox. No BYPASSRLS, owns nothing.
+ */
+export const AUTH_ROLE = 'kizuna_auth';
+
+/**
  * Sets the app role's password from config (W05-3 Q2a: never from a migration). Run on the owner
  * connection after `runMigrations`. The password is quoted by the server (`format('%L')`).
  */
@@ -33,9 +40,14 @@ export async function setWorkerRolePassword(pool: Pool, password: string): Promi
   await setRolePassword(pool, WORKER_ROLE, password, 'setWorkerRolePassword');
 }
 
+/** Sets the auth role's password from config, as `setAppRolePassword` does for the app role. */
+export async function setAuthRolePassword(pool: Pool, password: string): Promise<void> {
+  await setRolePassword(pool, AUTH_ROLE, password, 'setAuthRolePassword');
+}
+
 async function setRolePassword(
   pool: Pool,
-  role: typeof APP_ROLE | typeof WORKER_ROLE,
+  role: typeof APP_ROLE | typeof WORKER_ROLE | typeof AUTH_ROLE,
   password: string,
   caller: string,
 ): Promise<void> {

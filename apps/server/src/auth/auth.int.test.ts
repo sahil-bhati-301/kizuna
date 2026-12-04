@@ -261,6 +261,7 @@ describe.skipIf(!run)('W06-1 auth (Testcontainers Postgres)', () => {
   let ipCounter = 0;
   let emailCounter = 0;
   let codeCounter = 0;
+  let seedCounter = 0;
 
   /** A fresh client IP, so per-IP limits never couple unrelated tests. */
   const nextIp = () => {
@@ -287,7 +288,9 @@ describe.skipIf(!run)('W06-1 auth (Testcontainers Postgres)', () => {
     const mailer = createMemoryMailer();
     const logs = new PassThrough();
     const logger = createLogger({ LOG_LEVEL: 'info', NODE_ENV: 'test' }, logs);
-    const newId = createIdGenerator({ clock, rng: createSeededRng(17) });
+    // A seed per build: two generators with one seed on the frozen clock emit the same UUIDs, so
+    // a second build (dev, prod) would reuse the first one's primary keys.
+    const newId = createIdGenerator({ clock, rng: createSeededRng(17 + (seedCounter += 1)) });
     const config = {
       LOG_HASH_KEY: HASH_KEY,
       NODE_ENV: over.NODE_ENV ?? 'test',

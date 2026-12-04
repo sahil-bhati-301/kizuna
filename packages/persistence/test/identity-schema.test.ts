@@ -180,8 +180,10 @@ describe.skipIf(reason !== undefined)('identity schema (W06-1 AC1, Testcontainer
     expect(await priv(AUTH, 'identity.user', 'DELETE')).toBe(false);
   });
 
-  it('leaves kizuna_auth without access to other schemas (Q2a)', async () => {
-    for (const s of ['content', 'kernel', 'pgboss']) {
+  // Q5a (answered after this file was written): kizuna_auth gets USAGE on kernel for one right,
+  // INSERT on kernel.outbox, so sign-up writes UserRegistered in its transaction.
+  it('leaves kizuna_auth without access to other schemas (Q2a, Q5a)', async () => {
+    for (const s of ['content', 'pgboss']) {
       const rows = await q<{ ok: boolean }>(`SELECT has_schema_privilege($1, $2, 'USAGE') AS ok`, [
         AUTH,
         s,
@@ -189,6 +191,12 @@ describe.skipIf(reason !== undefined)('identity schema (W06-1 AC1, Testcontainer
       expect(rows[0]!.ok, s).toBe(false);
     }
     expect(await priv(AUTH, 'kernel.outbox', 'SELECT')).toBe(false);
+    expect(await priv(AUTH, 'kernel.outbox', 'INSERT')).toBe(true);
+    for (const t of ['kernel.processed_event', 'kernel.audit_log', 'kernel.engine_version_set']) {
+      for (const p of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) {
+        expect(await priv(AUTH, t, p), `${t} ${p}`).toBe(false);
+      }
+    }
   });
 
   it('keeps the four auth tables free of RLS (Q2a)', async () => {

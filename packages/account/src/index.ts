@@ -19,3 +19,8 @@ export {
   validateTrack,
 } from './identity/domain/settings.js';
 export type { DailyGoal, Track, Settings, SettingsField } from './identity/domain/settings.js';
+// W06-1: sign-up and the user_settings repository (server only: they take a `UserTx`).
+export { registerUser, signUpTimezone } from './identity/app/register-user.js';
+export type { SignUpMethod, UserRegisteredPayload } from './identity/app/register-user.js';
+export { userSettingsRepo } from './identity/infra/user-settings-repo.js';
+export type { StoredSettings } from './identity/infra/user-settings-repo.js';

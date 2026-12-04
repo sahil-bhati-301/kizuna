@@ -8,8 +8,10 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import type { Pool } from 'pg';
+import type { AuthService } from './auth/index.js';
+import { createOriginCheck } from './auth/origin.js';
 import type { Config } from './config.js';
-import { createRequestCtx, resolveRequestId } from './ctx.js';
+import { createRequestCtx, resolveRequestId, setRequestUser } from './ctx.js';
 import { errorHandler, notFoundHandler } from './errors.js';
 import type { AppLogger } from './logger.js';
 import {
@@ -21,13 +23,20 @@ import {
 } from './routes.js';
 
 export interface AppDeps {
-  readonly config: Pick<Config, 'LOG_HASH_KEY'>;
+  /**
+   * `WEB_ORIGINS`: the only origins whose /v1 and /auth mutations pass (W06-1 AC5); none when
+   * absent, so every mutation is refused. `TRUST_PROXY`: client IP from X-Forwarded-For (AC6).
+   */
+  readonly config: Pick<Config, 'LOG_HASH_KEY'> &
+    Partial<Pick<Config, 'WEB_ORIGINS' | 'TRUST_PROXY' | 'NODE_ENV'>>;
   readonly clock: Clock;
   readonly newId: () => string;
   readonly logger: AppLogger;
   readonly pool: Pool;
   /** Returns the content index once loaded. Default: never loaded (`/ready` answers 503). */
   readonly content?: () => ReleaseIndex | undefined;
+  /** Better Auth (W06-1), mounted under /auth/*. Without it every request is anonymous. */
+  readonly auth?: AuthService;
   /** Tests only: a different table or handler set. Defaults to the contracts table. */
   readonly routes?: readonly Route[];
   readonly handlers?: Record<string, RouteHandler>;
@@ -38,6 +47,9 @@ export interface BuiltApp {
   /** `method path` of every route Fastify registered (HEAD and the 404 handler excluded). */
   readonly registered: ReadonlySet<string>;
 }
+
+/** Better Auth's routes (W06-1); the public path is /api/auth/* through the web proxy. */
+const AUTH_MOUNT = '/auth/*';
 
 /** The composition root of the HTTP API: no environment reads, everything arrives in `deps`. */
 export function buildApp(deps: AppDeps): BuiltApp {
@@ -59,6 +71,7 @@ export function buildApp(deps: AppDeps): BuiltApp {
     // Fastify's completion line uses the logger bound at request start, before the user is known.
     // We log our own in onResponse so it carries userHash once auth has set a user.
     disableRequestLogging: true,
+    trustProxy: deps.config.TRUST_PROXY ?? false,
   });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -67,6 +80,8 @@ export function buildApp(deps: AppDeps): BuiltApp {
 
   const registered = new Set<string>();
   app.addHook('onRoute', (opts) => {
+    // The /auth/* mount is Better Auth's, not a table route (W06-1 AC2).
+    if (opts.url === AUTH_MOUNT) return;
     for (const method of [opts.method].flat()) registered.add(routeKey(method, opts.url));
   });
 
@@ -75,6 +90,24 @@ export function buildApp(deps: AppDeps): BuiltApp {
     request.ctx = createRequestCtx(request.id, deps.clock);
     void reply.header('x-request-id', request.ctx.requestId);
   });
+
+  // CSRF (account §7.4): mutations to /v1/* and /auth/* only from WEB_ORIGINS (W06-1 AC5).
+  app.addHook('onRequest', createOriginCheck(deps.config.WEB_ORIGINS ?? []));
+
+  const auth = deps.auth;
+  if (auth) {
+    // A valid session cookie makes the request a user's: ctx.userId, ctx.tz, log userHash (AC4).
+    app.addHook('onRequest', async (request, reply) => {
+      if (!request.url.startsWith('/v1/')) return;
+      const user = await auth.sessionUser(request, reply);
+      if (user) setRequestUser(request, user, deps.config.LOG_HASH_KEY);
+    });
+    app.route({
+      method: ['GET', 'POST'],
+      url: AUTH_MOUNT,
+      handler: (request, reply) => auth.handle(request, reply),
+    });
+  }
 
   app.addHook('onResponse', async (request, reply) => {
     request.log.info(

@@ -20,6 +20,8 @@ import { createLogger } from './logger.js';
 import type { RouteHandler } from './routes.js';
 
 const HASH_KEY = 'test-hash-key-0123456789';
+// W06-1 AC5: mutations need an allowed Origin, so every POST below sends this one.
+const WEB = 'https://app.kizuna.test';
 const NOW = new Date('2026-12-03T10:00:00Z');
 
 function lines(stream: PassThrough): Record<string, unknown>[] {
@@ -97,7 +99,7 @@ function setup(over: Partial<AppDeps> = {}) {
     },
   };
   const { app, registered } = buildApp({
-    config: { LOG_HASH_KEY: HASH_KEY },
+    config: { LOG_HASH_KEY: HASH_KEY, WEB_ORIGINS: [WEB] },
     clock,
     newId,
     logger: createLogger({ LOG_LEVEL: 'debug', NODE_ENV: 'test' }, stream),
@@ -193,7 +195,7 @@ describe('error mapping to problem+json', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/v1/things/${ID}`,
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', origin: WEB },
       payload: '{nope',
     });
     expect(res.statusCode).toBe(400);
@@ -207,6 +209,7 @@ describe('request validation', () => {
     const badParams = await app.inject({
       method: 'POST',
       url: '/v1/things/not-a-uuid',
+      headers: { origin: WEB },
       payload: { name: 'ok' },
     });
     expect(badParams.statusCode).toBe(400);
@@ -218,6 +221,7 @@ describe('request validation', () => {
     const badBody = await app.inject({
       method: 'POST',
       url: `/v1/things/${ID}`,
+      headers: { origin: WEB },
       payload: { name: '' },
     });
     expect(badBody.statusCode).toBe(400);
@@ -229,6 +233,7 @@ describe('request validation', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/v1/things/${ID}?n=3`,
+      headers: { origin: WEB },
       payload: { name: 'ok' },
     });
     expect(res.statusCode).toBe(200);
@@ -242,6 +247,7 @@ describe('request context and logs', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/v1/things/${ID}`,
+      headers: { origin: WEB },
       payload: { name: 'a' },
     });
     expect(isUuidV7(String(res.headers['x-request-id']))).toBe(true);

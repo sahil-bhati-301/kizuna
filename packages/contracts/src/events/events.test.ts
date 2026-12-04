@@ -26,8 +26,12 @@ const reasonOf = (value: unknown) => {
 };
 
 describe('parseEvent', () => {
-  it('registers UserDeleted and TestPing', () => {
-    expect(Object.keys(eventRegistry).sort()).toEqual(['TestPing', 'UserDeleted']);
+  it('registers UserDeleted, UserRegistered (W06-1) and TestPing', () => {
+    expect(Object.keys(eventRegistry).sort()).toEqual([
+      'TestPing',
+      'UserDeleted',
+      'UserRegistered',
+    ]);
   });
   it('accepts UserDeleted and TestPing', () => {
     const e = parseEvent(raw('UserDeleted', { userId }));

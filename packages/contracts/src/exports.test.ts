@@ -26,6 +26,7 @@ describe('public surface', () => {
       'routes',
       'testPingPayloadSchema',
       'userDeletedPayloadSchema',
+      'userRegisteredPayloadSchema',
     ]);
   });
 });

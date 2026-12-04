@@ -57,6 +57,13 @@
       "when": 1796304846656,
       "tag": "0007_kernel_job_queue",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796382267299,
+      "tag": "0008_identity_schema",
+      "breakpoints": true
     }
   ]
 }
