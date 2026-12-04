@@ -245,6 +245,18 @@ test('session-end queues the row; the next session-start writes it', () => {
   assert.match(log, /\| 4 \| abcdefgh \| wp\/W07-2-thing \| Opus \| 41% \| 41% \| \+0 \| 23% \| green \| no-checkpoint \|/);
 });
 
+test('the log keeps one row per session and drops rows with no figures', async () => {
+  const { mergeLogRows, hasFigures } = await import('./budget.mjs');
+  const head = '| Date | Day | Session |\n|---|---|---|\n';
+  const r = (s, w, h) => `| 2026-12-04 | 5 | ${s} | b | ? | ? | ${w} | ? | ${h} | green | — |`;
+  assert.equal(hasFigures(r('aaaa', '?', '?')), false);
+  assert.equal(hasFigures(r('aaaa', '57%', '?')), true);
+  let log = mergeLogRows(head, [r('aaaa', '57%', '59%')]);
+  log = mergeLogRows(log, [r('bbbb', '58%', '60%')]);
+  log = mergeLogRows(log, [r('aaaa', '60%', '70%')]);
+  assert.equal(log, `${head}${r('bbbb', '58%', '60%')}\n${r('aaaa', '60%', '70%')}\n`);
+});
+
 test('pre-compact prints instructions; format-file exits 0 silently', () => {
   assert.match(run('pre-compact', {}), /NEXT ACTION/);
   const r = spawnSync('node', [path.join(HERE, 'format-file.mjs')], { input: '{"tool_input":{"file_path":"/nonexistent"}}', encoding: 'utf8' });
