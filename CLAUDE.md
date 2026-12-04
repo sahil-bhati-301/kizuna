@@ -32,3 +32,9 @@ Adaptive kanji-learning SaaS. TypeScript modular monolith: pnpm + Turborepo, Fas
 - Commit at every green point. Never end a session with uncommitted work.
 - Commit messages: imperative, scoped (e.g. "memory: replay out-of-order answers").
 - Write British spelling and plain, concise language.
+
+## Talking to the owner
+- Use simple, everyday language and full sentences. The owner is not a developer.
+- Explain any technical term the first time you use it, or link docs/glossary.md.
+- Keep project shorthand (WP, Tier A, OPEN-Q, M-eq) for plan files and subagent briefs, not for messages to the owner.
+- Say what happened and what the owner needs to do, if anything. Ask one plain question at a time.
