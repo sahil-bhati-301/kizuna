@@ -30,10 +30,10 @@ Light: 🟢 green (weekly 57% on window day 5, line 75%; 5h 55%; weekly window r
 - Hosts: Tatoeba and Unicode allowed. GitHub release files stay refused in cloud sessions (owner uploads, or bundle from a pinned commit).
 
 ## Blockers
-- (none)
+- W06-1 Q5: sign-up transaction rights for `kizuna_auth` (waiting for the owner).
 
 ## OPEN-Q
-- (none)
+- W06-1 Q5: sign-up transaction rights for `kizuna_auth` (waiting for the owner).
 
 ## Changes for W06 (from the W05 retro)
 - Before merging, check `verify` is green on `main` as well as on the branch; cap turbo test concurrency in CI (two load timeouts this week).
