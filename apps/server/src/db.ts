@@ -12,6 +12,17 @@ export function createPool(
 }
 
 /**
+ * The auth pool (W06-1 Q2a): AUTH_DATABASE_URL logs in as kizuna_auth, used only by Better Auth.
+ * Config requires it in production; elsewhere DATABASE_URL stands in.
+ */
+export function createAuthPool(
+  config: Pick<Config, 'DATABASE_URL' | 'AUTH_DATABASE_URL'>,
+  logger: AppLogger,
+): pg.Pool {
+  return openPool(config.AUTH_DATABASE_URL ?? config.DATABASE_URL, logger, 5_000);
+}
+
+/**
  * The worker pool (WORKER_DATABASE_URL logs in as kizuna_worker, W05-4 Q5a). Handler
  * transactions may run longer than an API query: 30 s query timeout.
  */

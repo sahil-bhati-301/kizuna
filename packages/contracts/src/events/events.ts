@@ -13,6 +13,16 @@ export type EventEnvelope = z.infer<typeof eventEnvelopeSchema>;
 export const userDeletedPayloadSchema = z.object({ userId: z.uuid() });
 export type UserDeletedPayload = z.infer<typeof userDeletedPayloadSchema>;
 
+/**
+ * First sign-in created the user (W06-1 AC3). Written in the sign-up transaction with the user and
+ * their settings. `method`: how the learner signed up.
+ */
+export const userRegisteredPayloadSchema = z.object({
+  userId: z.uuid(),
+  method: z.enum(['magic_link', 'google']),
+});
+export type UserRegisteredPayload = z.infer<typeof userRegisteredPayloadSchema>;
+
 /** For W05-4 outbox tests only. Not produced by any module. */
 export const testPingPayloadSchema = z.object({ message: z.string() });
 export type TestPingPayload = z.infer<typeof testPingPayloadSchema>;
@@ -22,6 +32,7 @@ export type TestPingPayload = z.infer<typeof testPingPayloadSchema>;
  */
 export const eventRegistry = {
   UserDeleted: userDeletedPayloadSchema,
+  UserRegistered: userRegisteredPayloadSchema,
   TestPing: testPingPayloadSchema,
 } as const;
 export type EventType = keyof typeof eventRegistry;

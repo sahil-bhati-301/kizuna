@@ -3,6 +3,7 @@
 // created here, never by a migration. W06/W07 add their repository methods to the registry.
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
+import { userSettingsRepo, type StoredSettings } from '@kizuna/account';
 import { withUserTx, type UserTx } from '@kizuna/kernel/db';
 import type pg from 'pg';
 import { APP_ROLE } from '../src/index.js';
@@ -64,6 +65,18 @@ export const noteRepo = {
 const entry = <S>(e: IsolationEntry<S>): IsolationEntry => e as unknown as IsolationEntry;
 const seedNote: Setup<{ id: string }> = (tx) => noteRepo.create(tx, 'secret');
 
+/** Distinctive non-default settings, so a leak of A's row is visible in B's result. */
+const seededSettings: StoredSettings = {
+  dailyGoal: 'clear-all-due',
+  desiredRetention: 0.83,
+  newPerDayMax: 37,
+  track: 'kyoiku',
+};
+const seedSettings: Setup<undefined> = async (tx) => {
+  await userSettingsRepo.create(tx, seededSettings);
+  return undefined;
+};
+
 /** Every repository method over user-owned data. Add new methods here (W06 identity, W07 memory). */
 export const isolationRegistry: readonly IsolationEntry[] = [
   entry({
@@ -81,6 +94,23 @@ export const isolationRegistry: readonly IsolationEntry[] = [
     name: 'fixture.note.remove',
     setup: seedNote,
     method: (tx, s) => noteRepo.remove(tx, s.id),
+  }),
+  // W06-1: identity.user_settings (packages/account).
+  entry({
+    name: 'identity.user_settings.get',
+    setup: seedSettings,
+    method: (tx) => userSettingsRepo.get(tx),
+  }),
+  entry({
+    name: 'identity.user_settings.create',
+    setup: seedSettings,
+    method: (tx) =>
+      userSettingsRepo.create(tx, {
+        dailyGoal: 5,
+        desiredRetention: 0.81,
+        newPerDayMax: 3,
+        track: 'jlpt',
+      }),
   }),
 ];
 
@@ -203,6 +233,19 @@ function appPool(db: TestDatabase): pg.Pool {
 }
 
 /**
+ * Creates `identity.user` rows (as the owner) for the harness's users, so user-owned tables with a
+ * foreign key to `identity.user` (such as `identity.user_settings`, W06-1) accept their rows.
+ */
+async function seedUsers(db: TestDatabase, ids: readonly string[]): Promise<void> {
+  for (const id of ids) {
+    await db.pool.query(`INSERT INTO identity."user" (id, email) VALUES ($1, $2)`, [
+      id,
+      `isolation-${id}@example.test`,
+    ]);
+  }
+}
+
+/**
  * Seeds data as a fresh user A (`setup`) and calls `repoMethod` as a fresh user B. Throws if:
  * - any string value of A's rows (ids, user_id, text columns) appears in B's result or error;
  * - any of A's rows (in any RLS-enabled table) was changed or deleted, or A gained rows;
@@ -218,6 +261,7 @@ export async function assertIsolated<S>(
 ): Promise<void> {
   const app = appPool(db);
   const [userA, userB, userC] = [randomUUID(), randomUUID(), randomUUID()];
+  await seedUsers(db, [userA, userB, userC]);
   const seeded = await withUserTx(app, { userId: userA }, setup);
   const tables = await userTables(db.pool);
 

@@ -6,7 +6,16 @@ import type { Config, WorkerConfig } from './config.js';
 
 /** Config fields holding a secret: database URLs (with their passwords) and the hash key. */
 type SecretConfig = Partial<
-  Pick<Config, 'DATABASE_URL' | 'LOG_HASH_KEY'> & Pick<WorkerConfig, 'WORKER_DATABASE_URL'>
+  Pick<
+    Config,
+    | 'DATABASE_URL'
+    | 'LOG_HASH_KEY'
+    | 'AUTH_DATABASE_URL'
+    | 'AUTH_SECRET'
+    | 'GOOGLE_CLIENT_SECRET'
+    | 'RESEND_API_KEY'
+  > &
+    Pick<WorkerConfig, 'WORKER_DATABASE_URL'>
 >;
 
 /** Q1a: HMAC-SHA256 keyed by LOG_HASH_KEY, first 16 hex characters. Stable per user, not reversible. */
@@ -17,8 +26,15 @@ export function hashUserId(key: string, userId: string): string {
 /** Secrets that must never appear in a log line: the DB URLs, their passwords and the hash key. */
 function secretsOf(config: SecretConfig): string[] {
   const out: string[] = [];
-  if (config.LOG_HASH_KEY) out.push(config.LOG_HASH_KEY);
-  for (const dbUrl of [config.DATABASE_URL, config.WORKER_DATABASE_URL]) {
+  for (const key of [
+    config.LOG_HASH_KEY,
+    config.AUTH_SECRET,
+    config.GOOGLE_CLIENT_SECRET,
+    config.RESEND_API_KEY,
+  ]) {
+    if (key) out.push(key);
+  }
+  for (const dbUrl of [config.DATABASE_URL, config.WORKER_DATABASE_URL, config.AUTH_DATABASE_URL]) {
     if (!dbUrl) continue;
     out.push(dbUrl);
     try {
@@ -59,6 +75,10 @@ export function createLogger(
       '*.DATABASE_URL',
       '*.WORKER_DATABASE_URL',
       '*.LOG_HASH_KEY',
+      '*.AUTH_DATABASE_URL',
+      '*.AUTH_SECRET',
+      '*.GOOGLE_CLIENT_SECRET',
+      '*.RESEND_API_KEY',
       'req.headers.authorization',
       'req.headers.cookie',
     ],

@@ -1,15 +1,18 @@
 # account: rules for Claude
 
-Identity, engagement and billing (arch §2.2), shipped as one package with a sub-folder per area. Spec digest: docs/specs/account.md. May depend on `kernel` only. v1 so far has `identity` (W06-2); engagement (W14) and billing come later.
+Identity, engagement and billing (arch §2.2), shipped as one package with a sub-folder per area. Spec digest: docs/specs/account.md. May depend on `kernel` only (runtime; `drizzle-orm` and `@types/pg` are dev-only). v1 so far has `identity` (W06-2); engagement (W14) and billing come later.
 
 ## Public API (import from `@kizuna/account` only; `src/index.ts` is the single entry)
 - Learning day: `LocalDate` (`YYYY-MM-DD`), `LearningDayBounds` (`start`, `end`, `closesAt = end + 6 h`, `skipped`), `learningDayOf(instant, schedule)`, `learningDayBounds(localDate, schedule)`.
 - Schedule: `ScheduleEntry` (`effectiveFrom`, `timezone`, `dayStartHour`), `Schedule` (append-only, strictly ordered by `effectiveFrom`, oldest first; an empty or unordered schedule is a `ValidationError` with field `schedule`), `ScheduleChange`, `changeSchedule(schedule, change, at)`.
 - Settings: `Settings`, `SettingsField`, `DailyGoal`, `Track`, `DAILY_GOALS`, `TRACKS`, the `DEFAULT_*` values, `defaultSettings(tz)` and one `validate*` per field. Each rejection is a kernel `ValidationError` with `details.field`.
+- Sign-up (W06-1, server only: takes a `UserTx` from `@kizuna/kernel/db`): `registerUser(tx, { newId, clock }, { userId, method })` writes the new user's settings (W06-2 defaults) and a `UserRegistered` event (`{ userId, method: 'magic_link' | 'google' }`) on the caller's transaction, which already holds the `identity.user` row and has `app.user_id` = the new user. `signUpTimezone(value)`: a valid IANA zone, else `UTC` (Q4a). Types `SignUpMethod`, `UserRegisteredPayload`.
+- Repository: `userSettingsRepo.create(tx, settings)` (no RETURNING: `kizuna_auth` may insert, not read) and `get(tx)`, both for the transaction's user (`app.user_id`). `StoredSettings`. Both are in the isolation registry (`identity.user_settings.*`).
 
 ## Layout
 - `src/identity/domain/`: pure code. `zone.ts` (Intl time zone maths, not exported), `learning-day.ts`, `schedule-entry.ts` (types), `schedule.ts`, `settings.ts`. Goldens in `__golden__/` are hand-computed: never regenerate them from the code.
-- `src/identity/app/`, `src/identity/infra/`: empty until W06-5 (tables, repositories, endpoints).
+- `src/identity/app/register-user.ts`, `src/identity/infra/user-settings-repo.ts` (W06-1); W06-5 adds the settings endpoints.
+- `src/identity/schema/tables.ts`: Drizzle source of the identity schema (`user`, `session`, `account`, `verification`, `user_settings`), read only by drizzle-kit (`drizzle.config.ts`). Migration `0008_identity_schema.sql` adds the `kizuna_auth` role, grants and RLS by hand. Better Auth owns the first four (apps/server/CLAUDE.md, Auth). `user_settings.user_id` references `user` (ON DELETE CASCADE). `daily_goal_minutes` is text (`5`, `10`, `20`, `clear-all-due`); check constraints mirror the W06-2 ranges.
 - Areas may call each other directly (account.md §2.2); other modules use `src/index.ts`.
 
 ## Decisions (W06-2)

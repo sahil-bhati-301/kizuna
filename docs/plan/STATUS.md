@@ -1,22 +1,23 @@
 # STATUS
 
-Phase 1 · Week W06 (Accounts, web shell, staging) in progress · Updated: W06-3 PR (2026-12-04)
-Light: 🟢 green (weekly 57% on window day 5, line 75%; 5h 55%; weekly window resets 2026-12-05 00:30). Run /budget with /usage figures at the start and end of every session.
+Phase 1 · Week W06 (Accounts, web shell, staging) in progress · Updated: W06-1 PR (2026-12-04)
+Light: 🟢 green (weekly 60% on window day 5, line 75%; 5h 30%; weekly window resets 2026-12-05 00:30). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W06-3 PR #57 open (verify green, axe clean); merge once CI is green. W06-2 merged (PR #55). Next session: `/wp W06-1`. Start `dockerd` before briefing implementers. Owner: send /usage at the start and end of every session.
+- W06-1 PR #58 open (verify green, 1318 tests; Opus review must-fix fixed); merge once CI is green. W06-3 merged (PR #57). Next session: `/wp W06-5`. Start `dockerd` before briefing implementers. Owner: send /usage at the start and end of every session.
 - O-12 and O-13 are needed by W06 day 3; the secrets list is in the W06 owner tasks.
 - W05 done: all 6 WPs merged (PRs #47–#52). Calibration 0.52 (8 ÷ 15.5), ≈1.5% per M-eq; pooled W02–W05 ≈2.3% → capacity ≈26 M-eq (range 22–30). Plan W06 against 23 until a second week confirms. W06 is half Tier A (W06-1, W06-2), so keep one Tier A WP per session.
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
-- W06-3: PR #57 open, awaiting CI and merge.
-- W06 planned next: W06-1, W06-5, W06-4, W06-6, W06-7.
+- W06-1: PR #58 open, awaiting CI and merge.
+- W06 planned next: W06-5, W06-4, W06-6, W06-7.
 
 ## Handoff notes for W06
 - Server: fill the `requireUser(ctx)` seam in `apps/server/src/ctx.ts` and call `setRequestUser` so logs get `userHash`. Register event handlers in `apps/server/src/compose.ts` with `defineHandler`; commands use `runCommand`.
 - Database: `pnpm db:migrate`, then `pnpm --filter @kizuna/server migrate:jobs` (installs pg-boss), and set `WORKER_DATABASE_URL`. Nothing sets `kizuna_app`'s or `kizuna_worker`'s password outside the harness yet: W06-4 must.
 - Web (W06-3): build with `pnpm exec turbo run build --filter=@kizuna/web`; `buildOpenApiDocument` is at `@kizuna/contracts/openapi`. `/ready` is 503 until the content index loads and its 200 body carries the release `semver`.
+- Auth (W06-1): W06-4 sets the `kizuna_auth` password (`setAuthRolePassword`) and stores the auth secrets (list in apps/server/CLAUDE.md); W06-6 sends the browser `timezone` in the sign-in start body. See the W06-1 Handoff.
 - User-owned tables: create in a migration, call `kernel.enable_user_rls('<schema>.<table>')`, take `UserTx`, and add every method to `isolationRegistry`.
 
 ## Owner tasks
@@ -40,6 +41,8 @@ Light: 🟢 green (weekly 57% on window day 5, line 75%; 5h 55%; weekly window r
 - Start `dockerd` before briefing any implementer or spec-tester so Docker tests run in the first pass.
 
 ## Last decisions
+- W06-1 Q5 (owner, 2026-12-04): `kizuna_auth` gets INSERT on `identity.user_settings` (under RLS) and on `kernel.outbox`, so sign-up is one transaction.
+- W06-1 (2026-12-04): Better Auth 1.7.29 pinned; `TRUST_PROXY` trusts one hop; `user_settings` keyed to `identity.user` with ON DELETE CASCADE. Handoff in docs/plan/wp/W06-1.md.
 - W06-2 OPEN-Qs (owner, 2026-12-04): Q5 retention [0.80, 0.95] to match memory; Q6 very large east moves skip dates (zero-length day, `skipped: true`); Q7 first schedule entry covers earlier instants; Q8 a second change in one learning day replaces the pending entry (W06-5 must allow updating a pending row).
 - W06 approval (owner, 2026-12-04): plan approved; all 16 OPEN-Q recommendations taken (Tier A: W06-2 Q1–Q4, W06-1 Q1–Q3). Neon kept after a fresh check: staging on the free plan; production needs always-on compute and 14-day PITR (backlog).
 - W05 approval (owner, 2026-12-03): plan approved; all 12 OPEN-Q recommendations taken. W05-4 Q4–Q5 (owner): the owner installs `pgboss` at migrate time; a separate `kizuna_worker` role runs the relay and handlers; `kizuna_app` keeps INSERT on `kernel.outbox` only.

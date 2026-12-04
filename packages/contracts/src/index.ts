@@ -12,6 +12,7 @@ export type { CursorQuery, Page, IdempotencyKeyHeader } from './pagination/pagin
 export {
   eventEnvelopeSchema,
   userDeletedPayloadSchema,
+  userRegisteredPayloadSchema,
   testPingPayloadSchema,
   eventRegistry,
   EventParseError,
@@ -24,6 +25,7 @@ export type {
   ParsedEvent,
   EventParseErrorReason,
   UserDeletedPayload,
+  UserRegisteredPayload,
   TestPingPayload,
 } from './events/events.js';
 export {
