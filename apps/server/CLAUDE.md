@@ -40,6 +40,29 @@
 ## Me routes (W06-5)
 - `createHandlers` gained `clock`, `newId` and `dispatcher`. `getMe` reads through `withUserTx`; `updateSettings` runs in `runCommand` and emits `SettingsChanged` only when something changed (Q2b: no Idempotency-Key). A kernel `ValidationError` with `details.field` answers 400 with `errors: [{ path: 'body.<field>' }]`. Test: `me.int.test.ts` (stub auth reads `x-test-user`).
 
+## Environment and staging deploy (W06-4)
+Staging is one Fly app (`apps/server/fly.toml`) with two process groups from one image (`apps/server/Dockerfile`, built from the repo root): `api` (`node dist/main.js`, scales to zero) and `worker` (`node dist/worker.js`, always on). Both groups share the app's Fly secrets. Region is a placeholder (`primary_region = "REPLACE_ME"`) until the owner picks one. Sources: **Fly secret** = `fly secrets set -a <app> NAME=value`; **Fly env** = `[env]` in fly.toml; **GitHub secret** = repository secret used only by `.github/workflows/deploy-staging.yml`.
+
+| Variable | Read by | Source |
+|---|---|---|
+| `NODE_ENV` (`production`), `LOG_LEVEL`, `PORT` (3001), `TRUST_PROXY` (`true`) | api, worker (`NODE_ENV`, `LOG_LEVEL`) | Fly env |
+| `HOST` | api | default `0.0.0.0`, not set |
+| `DATABASE_URL` | api (`kizuna_app`) | Fly secret: Neon pooled URL (transaction pooling; `SET LOCAL` works) |
+| `AUTH_DATABASE_URL` | api (`kizuna_auth`) | Fly secret: Neon pooled URL |
+| `WORKER_DATABASE_URL` | worker (`kizuna_worker`) | Fly secret: Neon direct (unpooled) URL (pg-boss needs session features) |
+| `LOG_HASH_KEY` (16+), `AUTH_SECRET` (32+) | api, worker (`LOG_HASH_KEY`) | Fly secret |
+| `WEB_ORIGINS`, `AUTH_BASE_URL`, `MAIL_FROM` | api | Fly secret (not sensitive; set with the others so one command covers them) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY` | api | Fly secret |
+| `STAGING_DATABASE_URL_OWNER` | deploy job: `db:migrate`, `migrate:jobs` (as `DATABASE_URL`), `db:roles` | GitHub secret: Neon direct URL of the owner role |
+| `STAGING_APP_DB_PASSWORD`, `STAGING_WORKER_DB_PASSWORD`, `STAGING_AUTH_DB_PASSWORD` | deploy job: `db:roles` (as `APP_DB_PASSWORD`, `WORKER_DB_PASSWORD`, `AUTH_DB_PASSWORD`) | GitHub secret; must equal the passwords inside the three Fly database URLs |
+| `FLY_API_TOKEN` | deploy job | GitHub secret (`fly tokens create deploy`) |
+
+- Deploy flow: push to `main` and CI green, then `deploy-staging.yml`: `pnpm db:migrate` (drizzle, then `migrate:jobs`), `pnpm db:roles`, `flyctl deploy --ha=false`. A failing step stops before the deploy. Pull requests run `staging-dry-run` in `ci.yml` (image build and size check, both entrypoints load, migrations and roles on a Postgres service container).
+- Content release (AC4): `/ready` is 503 until a release is current in Neon. `release:load` is a one-off, run when the release changes, from a machine that has the built release: `pnpm --filter @kizuna/pipeline release:build <dir>` then `DATABASE_URL=<owner direct URL> pnpm --filter @kizuna/pipeline release:load <dir>/<semver>/release.json.gz`. Then `curl https://<app>.fly.dev/ready` shows the semver. Not automated: building a release needs the pinned source files, which CI does not hold for deploys.
+- Image: build stage `node:22-alpine` with `turbo prune`; runtime is plain `alpine:3.22` plus the Node binary, non-root `node` user, about 261 MB (sum of layers, uncompressed; 68 MB compressed). `docker image inspect` on the containerd store here shows 329 MB, an overstatement. Build: `docker build -f apps/server/Dockerfile -t kizuna-server .`
+- CI test concurrency: `"concurrency": "2"` in `turbo.json` caps turbo at two parallel tasks everywhere (CI `verify` included). It also means at most two persistent tasks (such as `dev`) can run together.
+- Not verified here (needs Neon and Fly): that Neon accepts `BYPASSRLS` in migration 0006, the first live deploy, and Fly's build context with `--config apps/server/fly.toml`.
+
 ## Commands
 - `pnpm --filter @kizuna/server dev` (tsx watch; needs the env above, e.g. `DATABASE_URL=postgres://kizuna:kizuna@localhost:5432/kizuna`), `build` then `start` (or `start:worker` with `WORKER_DATABASE_URL`).
 

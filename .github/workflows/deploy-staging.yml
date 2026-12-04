@@ -1,0 +1,73 @@
+name: Deploy staging
+
+# W06-4. Staging runs `main`: after CI (which runs `pnpm verify`) succeeds on a push to main, this
+# workflow migrates the Neon database, sets the role passwords, then deploys api and worker to Fly.
+# Any failing step stops the run before `fly deploy`.
+#
+# Repository secrets (Settings > Secrets and variables > Actions; set up once by the owner):
+#   FLY_API_TOKEN                 `fly tokens create deploy -a <app>`; deploys only.
+#   STAGING_DATABASE_URL_OWNER    Neon DIRECT (unpooled) URL of the database owner role; used for
+#                                 migrations and `ALTER ROLE`. Never the pooled URL.
+#   STAGING_APP_DB_PASSWORD       password to set for kizuna_app
+#   STAGING_WORKER_DB_PASSWORD    password to set for kizuna_worker
+#   STAGING_AUTH_DB_PASSWORD      password to set for kizuna_auth
+# These three must match the passwords inside the Fly secrets DATABASE_URL, WORKER_DATABASE_URL and
+# AUTH_DATABASE_URL (see apps/server/CLAUDE.md, Environment). The runtime secrets themselves live in
+# Fly (`fly secrets set`), not in GitHub.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: migrate and deploy
+    # Only after a green CI run of a push to main (not pull requests).
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # drizzle migrations, then the pg-boss install (`migrate:jobs`), both as the owner.
+      - name: Migrate database
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_OWNER }}
+        run: pnpm db:migrate
+
+      - name: Set role passwords
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL_OWNER }}
+          APP_DB_PASSWORD: ${{ secrets.STAGING_APP_DB_PASSWORD }}
+          WORKER_DB_PASSWORD: ${{ secrets.STAGING_WORKER_DB_PASSWORD }}
+          AUTH_DB_PASSWORD: ${{ secrets.STAGING_AUTH_DB_PASSWORD }}
+        run: pnpm db:roles
+
+      - uses: superfly/flyctl-actions/setup-flyctl@1.5
+
+      - name: Deploy api and worker
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: flyctl deploy --remote-only --ha=false --config apps/server/fly.toml --dockerfile apps/server/Dockerfile

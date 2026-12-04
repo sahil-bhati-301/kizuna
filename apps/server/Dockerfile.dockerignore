@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/.turbo
+**/.next
+.git
+.github
+docs
+content
+
+.env*
