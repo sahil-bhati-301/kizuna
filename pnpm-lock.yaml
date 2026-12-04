@@ -113,6 +113,16 @@ importers:
         specifier: ^4.20.0
         version: 4.23.15
 
+  packages/account:
+    dependencies:
+      '@kizuna/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+    devDependencies:
+      fast-check:
+        specifier: ^4.11.0
+        version: 4.11.0
+
   packages/content:
     dependencies:
       drizzle-orm:
