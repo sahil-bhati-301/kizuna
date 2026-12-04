@@ -22,7 +22,7 @@ GRANT SELECT, INSERT, UPDATE ON identity.user_schedule_history TO kizuna_app;
 -- gets a view that only ever shows (and, through the auto-updatable view, changes) the row of
 -- app.user_id: no other row, no other column than the ones below. The view runs with its owner's
 -- rights, so kizuna_app still has nothing on the table itself.
-CREATE VIEW identity.user_profile AS
+CREATE VIEW identity.user_profile WITH (security_barrier = true) AS
   SELECT id, email, display_name, locale, timezone, day_start_hour, created_at, updated_at
     FROM identity."user"
    WHERE id = nullif(current_setting('app.user_id', true), '')::uuid
