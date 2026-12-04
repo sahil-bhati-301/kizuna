@@ -1,10 +1,10 @@
 # STATUS
 
 Phase 1 · Week W06 (Accounts, web shell, staging) approved, not started · Updated: W06 approval (2026-12-04)
-Light: 🟢 green (weekly 52% on window day 5, line 75%; 5h 18%). Run /budget with /usage figures at the start and end of every session.
+Light: 🟢 green (weekly 54% on window day 5, line 75%; 5h 33%; weekly window resets 2026-12-05 00:30). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- Next session: `/wp W06-2` (day 1), then `/wp W06-3`. Start `dockerd` before briefing implementers. Owner: send /usage and note when the weekly window resets.
+- Next session: `/wp W06-2` (day 1), then `/wp W06-3`. Start `dockerd` before briefing implementers. Owner: send /usage at the start and end of every session.
 - O-12 and O-13 are needed by W06 day 3; the secrets list is in the W06 owner tasks.
 - W05 done: all 6 WPs merged (PRs #47–#52). Calibration 0.52 (8 ÷ 15.5), ≈1.5% per M-eq; pooled W02–W05 ≈2.3% → capacity ≈26 M-eq (range 22–30). Plan W06 against 23 until a second week confirms. W06 is half Tier A (W06-1, W06-2), so keep one Tier A WP per session.
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
