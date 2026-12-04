@@ -314,7 +314,8 @@ describe('gateVerdict (Q3a: ≥ 90% of learners pass)', () => {
   });
 });
 
-describe('simulateLearner invariants (Test plan)', () => {
+// CPU-bound seeded properties: under CI load (W05-4's Testcontainers and pg-boss suites run in parallel) they can exceed 5 s.
+describe('simulateLearner invariants (Test plan)', { timeout: 30_000 }, () => {
   const runs = (facets: readonly FacetFamily[]) =>
     fc.integer({ min: 1, max: 2 ** 31 - 1 }).map((seed) => ({
       seed,

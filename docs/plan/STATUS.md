@@ -58,4 +58,4 @@ Light: 🟢 green at W05-2 start (weekly 46% on day 4 of the window, line 60%). 
 - Local DB: `pnpm db:up`, `pnpm db:migrate`, `pnpm db:down`. In a cloud session, start Docker with `dockerd &` before the harness test.
 
 ## Flaky tests
-- None.
+- packages/sim `workload.test.ts` "simulateLearner invariants": timed out at 5 s in CI once W05-4 added parallel Testcontainers/pg-boss suites (fine locally, under 1 s). Timeout raised to 30 s on that describe in PR #51. Watch CI time; if it creeps up, cap turbo test concurrency in CI.
