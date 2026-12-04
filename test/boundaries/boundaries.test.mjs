@@ -49,6 +49,7 @@ const expected = {
   'sim-dev-and-ci-only': ['packages/memory/src/index.ts'],
   'no-app-to-app': ['apps/server/src/main.ts'],
   'web-allow-list': ['apps/web/src/page.ts'],
+  'ui-web-only': ['apps/worker/src/main.ts'],
   // depcruise reports a cycle once, from one of its members.
   'no-circular': ['packages/kernel/src/a.ts'],
 };

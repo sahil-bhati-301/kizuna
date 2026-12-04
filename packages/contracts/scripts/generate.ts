@@ -1,5 +1,5 @@
 import openapiTS, { astToString } from 'openapi-typescript';
-import { buildOpenApiDocument } from '../src/openapi/document.js';
+import { buildOpenApiDocument } from '../src/openapi/index.js';
 
 export interface Artefacts {
   openapiJson: string;

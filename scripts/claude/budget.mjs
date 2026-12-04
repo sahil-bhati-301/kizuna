@@ -352,12 +352,33 @@ export function flushPendingLog(guard, root) {
   const pending = Array.isArray(guard.pendingLog) ? guard.pendingLog : [];
   const mine = pending.filter((p) => p.root === root);
   if (!mine.length) return 0;
+  guard.pendingLog = pending.filter((p) => p.root !== root);
+  // One row per session: a cloud session ends and restarts between messages, so keep only its latest row.
+  // Rows with no usage figures at all carry no information and are dropped.
+  const rows = mine.map((p) => p.row).filter(hasFigures);
+  if (!rows.length) return 0;
   const file = path.join(root, 'docs', 'plan', 'budget-log.md');
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  if (!fs.existsSync(file)) fs.writeFileSync(file, LOG_HEADER);
-  fs.appendFileSync(file, mine.map((p) => `${p.row}\n`).join(''));
-  guard.pendingLog = pending.filter((p) => p.root !== root);
-  return mine.length;
+  const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : LOG_HEADER;
+  fs.writeFileSync(file, mergeLogRows(text, rows));
+  return rows.length;
+}
+
+const logCells = (row) => row.split('|').slice(1, -1).map((c) => c.trim());
+const rowSession = (row) => logCells(row)[2];
+
+export function hasFigures(row) {
+  const c = logCells(row);
+  return [c[5], c[6], c[8]].some((v) => v && v !== '?');
+}
+
+// Replace earlier rows of the same session with the newest one; leave other lines untouched.
+export function mergeLogRows(text, rows) {
+  const latest = new Map();
+  for (const r of rows) latest.set(rowSession(r), r);
+  const lines = text.replace(/\n$/, '').split('\n');
+  const kept = lines.filter((l) => !(l.startsWith('| 2') && latest.has(rowSession(l))));
+  return `${[...kept, ...latest.values()].join('\n')}\n`;
 }
 
 export function cmdSet(args, cfg) {
