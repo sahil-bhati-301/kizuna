@@ -73,6 +73,7 @@ function inTransaction(
       if (args.model !== 'user') return inner.create(args);
       if (created) throw new Error('sign-up: one user per transaction');
       created = true;
+      // `never` only satisfies create's caller-chosen return type; the row is Better Auth's user.
       const user = await inner.create<typeof args.data & { id: string }, never>({
         ...args,
         data: { ...args.data, id: reservedUserId },

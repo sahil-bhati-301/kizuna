@@ -72,3 +72,6 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W05-4) Chain `pnpm db:migrate` with the pg-boss install (`pnpm --filter @kizuna/server migrate:jobs`) so local and deploy migrate in one step (root package.json, outside W05-4's packages).
 - (W06-2 review) Domain purity rules (`domain-no-io`, `sub-module-domain-kernel-only`, the ESLint domain rule) do not catch `fetch` or `process` used as globals. Add a `no-restricted-globals` rule for `domain/` folders.
 - (W06-2) `domain-no-io` in `.dependency-cruiser.cjs` matches `/src/domain/` only (a kernel test pins the path); sub-module domains rely on `sub-module-domain-kernel-only`. Generalise to `/src/(*/)?domain/` and update the kernel test.
+- (W06-1) Magic-link rate limits (5 per IP, 3 per email, 10 min) live in process memory: per API instance and reset on restart. Move them to Postgres or Redis before the API runs more than one instance. Better Auth's own limiter is off; other /auth routes have no per-IP limit yet (account §7.8).
+- (W06-1) `identity.user.deleted_at` is not checked at sign-in or session lookup; W16 deletion must revoke sessions or the lookup must refuse deleted users.
+- (W06-1) Passkey table (account §7.5) not created: passkeys are out of scope until the passkey WP.
