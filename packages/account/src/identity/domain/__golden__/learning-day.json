@@ -1,5 +1,5 @@
 {
-  "_comment": "W06-2 AC2. Hand-computed from the IANA rules (Q2a: a day starts at the first instant whose local wall time is >= day_start_hour:00 on that date; closesAt = end + 6 h). Do not regenerate from the implementation.",
+  "_comment": "W06-2 AC2. Hand-computed from the IANA rules (Q2a: a day starts at the first instant whose local wall time is >= day_start_hour:00 on that date; closesAt = end + 6 h). Do not regenerate from the implementation. Changes follow Q1a, Q4a and Q6a (a next day that would end at or before the old boundary ends at the first new-zone boundary after it; the dates in between are skipped).",
   "bounds": [
     {
       "case": "UTC, default start",
@@ -319,8 +319,14 @@
   "changes": [
     {
       "case": "UTC -> Tokyo (9 h east): one 15 h day",
-      "from": { "timezone": "UTC", "dayStartHour": 4 },
-      "to": { "timezone": "Asia/Tokyo", "dayStartHour": 4 },
+      "from": {
+        "timezone": "UTC",
+        "dayStartHour": 4
+      },
+      "to": {
+        "timezone": "Asia/Tokyo",
+        "dayStartHour": 4
+      },
       "at": "2026-03-10T12:00:00.000Z",
       "effectiveFrom": "2026-03-11T04:00:00.000Z",
       "days": [
@@ -344,16 +350,34 @@
         }
       ],
       "dayOf": [
-        { "instant": "2026-03-11T03:59:59.999Z", "localDate": "2026-03-10" },
-        { "instant": "2026-03-11T04:00:00.000Z", "localDate": "2026-03-11" },
-        { "instant": "2026-03-11T18:59:59.999Z", "localDate": "2026-03-11" },
-        { "instant": "2026-03-11T19:00:00.000Z", "localDate": "2026-03-12" }
+        {
+          "instant": "2026-03-11T03:59:59.999Z",
+          "localDate": "2026-03-10"
+        },
+        {
+          "instant": "2026-03-11T04:00:00.000Z",
+          "localDate": "2026-03-11"
+        },
+        {
+          "instant": "2026-03-11T18:59:59.999Z",
+          "localDate": "2026-03-11"
+        },
+        {
+          "instant": "2026-03-11T19:00:00.000Z",
+          "localDate": "2026-03-12"
+        }
       ]
     },
     {
       "case": "Tokyo -> New York EDT (13 h west): one 37 h day",
-      "from": { "timezone": "Asia/Tokyo", "dayStartHour": 4 },
-      "to": { "timezone": "America/New_York", "dayStartHour": 4 },
+      "from": {
+        "timezone": "Asia/Tokyo",
+        "dayStartHour": 4
+      },
+      "to": {
+        "timezone": "America/New_York",
+        "dayStartHour": 4
+      },
       "at": "2026-03-20T00:00:00.000Z",
       "effectiveFrom": "2026-03-20T19:00:00.000Z",
       "days": [
@@ -377,16 +401,34 @@
         }
       ],
       "dayOf": [
-        { "instant": "2026-03-20T18:59:59.999Z", "localDate": "2026-03-20" },
-        { "instant": "2026-03-20T20:00:00.000Z", "localDate": "2026-03-21" },
-        { "instant": "2026-03-22T07:59:59.999Z", "localDate": "2026-03-21" },
-        { "instant": "2026-03-22T08:00:00.000Z", "localDate": "2026-03-22" }
+        {
+          "instant": "2026-03-20T18:59:59.999Z",
+          "localDate": "2026-03-20"
+        },
+        {
+          "instant": "2026-03-20T20:00:00.000Z",
+          "localDate": "2026-03-21"
+        },
+        {
+          "instant": "2026-03-22T07:59:59.999Z",
+          "localDate": "2026-03-21"
+        },
+        {
+          "instant": "2026-03-22T08:00:00.000Z",
+          "localDate": "2026-03-22"
+        }
       ]
     },
     {
       "case": "UTC day start 4 -> 0: one 20 h day",
-      "from": { "timezone": "UTC", "dayStartHour": 4 },
-      "to": { "timezone": "UTC", "dayStartHour": 0 },
+      "from": {
+        "timezone": "UTC",
+        "dayStartHour": 4
+      },
+      "to": {
+        "timezone": "UTC",
+        "dayStartHour": 0
+      },
       "at": "2026-03-10T12:00:00.000Z",
       "effectiveFrom": "2026-03-11T04:00:00.000Z",
       "days": [
@@ -410,14 +452,26 @@
         }
       ],
       "dayOf": [
-        { "instant": "2026-03-11T23:59:59.999Z", "localDate": "2026-03-11" },
-        { "instant": "2026-03-12T00:00:00.000Z", "localDate": "2026-03-12" }
+        {
+          "instant": "2026-03-11T23:59:59.999Z",
+          "localDate": "2026-03-11"
+        },
+        {
+          "instant": "2026-03-12T00:00:00.000Z",
+          "localDate": "2026-03-12"
+        }
       ]
     },
     {
       "case": "UTC day start 4 -> 12: one 32 h day",
-      "from": { "timezone": "UTC", "dayStartHour": 4 },
-      "to": { "timezone": "UTC", "dayStartHour": 12 },
+      "from": {
+        "timezone": "UTC",
+        "dayStartHour": 4
+      },
+      "to": {
+        "timezone": "UTC",
+        "dayStartHour": 12
+      },
       "at": "2026-03-10T12:00:00.000Z",
       "effectiveFrom": "2026-03-11T04:00:00.000Z",
       "days": [
@@ -441,8 +495,112 @@
         }
       ],
       "dayOf": [
-        { "instant": "2026-03-12T11:59:59.999Z", "localDate": "2026-03-11" },
-        { "instant": "2026-03-12T12:00:00.000Z", "localDate": "2026-03-12" }
+        {
+          "instant": "2026-03-12T11:59:59.999Z",
+          "localDate": "2026-03-11"
+        },
+        {
+          "instant": "2026-03-12T12:00:00.000Z",
+          "localDate": "2026-03-12"
+        }
+      ]
+    },
+    {
+      "case": "Honolulu -> Kiritimati (24 h east, Q6a): 2026-03-10 skipped",
+      "from": {
+        "timezone": "Pacific/Honolulu",
+        "dayStartHour": 4
+      },
+      "to": {
+        "timezone": "Pacific/Kiritimati",
+        "dayStartHour": 4
+      },
+      "at": "2026-03-10T00:00:00.000Z",
+      "effectiveFrom": "2026-03-10T14:00:00.000Z",
+      "days": [
+        {
+          "localDate": "2026-03-09",
+          "start": "2026-03-09T14:00:00.000Z",
+          "end": "2026-03-10T14:00:00.000Z",
+          "closesAt": "2026-03-10T20:00:00.000Z"
+        },
+        {
+          "localDate": "2026-03-11",
+          "start": "2026-03-10T14:00:00.000Z",
+          "end": "2026-03-11T14:00:00.000Z",
+          "closesAt": "2026-03-11T20:00:00.000Z"
+        },
+        {
+          "localDate": "2026-03-12",
+          "start": "2026-03-11T14:00:00.000Z",
+          "end": "2026-03-12T14:00:00.000Z",
+          "closesAt": "2026-03-12T20:00:00.000Z"
+        }
+      ],
+      "dayOf": [
+        {
+          "instant": "2026-03-10T13:59:59.999Z",
+          "localDate": "2026-03-09"
+        },
+        {
+          "instant": "2026-03-10T14:00:00.000Z",
+          "localDate": "2026-03-11"
+        },
+        {
+          "instant": "2026-03-11T13:59:59.999Z",
+          "localDate": "2026-03-11"
+        },
+        {
+          "instant": "2026-03-11T14:00:00.000Z",
+          "localDate": "2026-03-12"
+        }
+      ]
+    },
+    {
+      "case": "Honolulu day start 12 -> Auckland day start 0 (Q6a): one 13 h day, 2026-03-10 skipped",
+      "from": {
+        "timezone": "Pacific/Honolulu",
+        "dayStartHour": 12
+      },
+      "to": {
+        "timezone": "Pacific/Auckland",
+        "dayStartHour": 0
+      },
+      "at": "2026-03-10T00:00:00.000Z",
+      "effectiveFrom": "2026-03-10T22:00:00.000Z",
+      "days": [
+        {
+          "localDate": "2026-03-09",
+          "start": "2026-03-09T22:00:00.000Z",
+          "end": "2026-03-10T22:00:00.000Z",
+          "closesAt": "2026-03-11T04:00:00.000Z"
+        },
+        {
+          "localDate": "2026-03-11",
+          "start": "2026-03-10T22:00:00.000Z",
+          "end": "2026-03-11T11:00:00.000Z",
+          "closesAt": "2026-03-11T17:00:00.000Z"
+        },
+        {
+          "localDate": "2026-03-12",
+          "start": "2026-03-11T11:00:00.000Z",
+          "end": "2026-03-12T11:00:00.000Z",
+          "closesAt": "2026-03-12T17:00:00.000Z"
+        }
+      ],
+      "dayOf": [
+        {
+          "instant": "2026-03-10T21:59:59.999Z",
+          "localDate": "2026-03-09"
+        },
+        {
+          "instant": "2026-03-10T22:00:00.000Z",
+          "localDate": "2026-03-11"
+        },
+        {
+          "instant": "2026-03-11T11:00:00.000Z",
+          "localDate": "2026-03-12"
+        }
       ]
     }
   ]

@@ -8,7 +8,9 @@ import { changeSchedule, type Schedule, type ScheduleChange } from './schedule.j
 // W06-2 AC4. Q1a: the schedule is an append-only history of (effectiveFrom, timezone,
 // dayStartHour); a change made during learning day D takes effect at the end of D.
 // Q4a: the next day runs from the old boundary to the end of that (next) local date in the
-// new zone, so it may be short (east) or long (west). Dates stay consecutive.
+// new zone, so it may be short (east) or long (west). Q6a: if that end is at or before the old
+// boundary, the day ends at the first new-zone boundary after it and the dates between are skipped.
+// Q7a: the first entry applies to all earlier instants.
 // Spec: account.md §7.2 (never reopens a closed day), §7.5 (days close 6 h after they end).
 
 const HOUR = 3_600_000;
@@ -105,7 +107,23 @@ describe('changeSchedule (AC4, Q1a)', () => {
   );
 });
 
-describe('schedule change golden (AC4, Q4a)', () => {
+describe('instants before the first entry (Q7a)', () => {
+  it('the first entry applies to all earlier instants', () => {
+    const s: Schedule = [
+      { effectiveFrom: at('2026-01-01T00:00:00.000Z'), timezone: 'Asia/Tokyo', dayStartHour: 4 },
+    ];
+    expect(learningDayOf(at('2020-06-15T00:00:00.000Z'), s)).toBe('2020-06-15');
+    expect(learningDayOf(at('2020-06-14T18:59:59.999Z'), s)).toBe('2020-06-14');
+    const b = learningDayBounds('2020-06-15', s);
+    expect({ start: iso(b.start), end: iso(b.end), closesAt: iso(b.closesAt) }).toEqual({
+      start: '2020-06-14T19:00:00.000Z',
+      end: '2020-06-15T19:00:00.000Z',
+      closesAt: '2020-06-16T01:00:00.000Z',
+    });
+  });
+});
+
+describe('schedule change golden (AC4, Q4a, Q6a)', () => {
   it.each(golden.changes)('$case', (g) => {
     const before = single(g.from.timezone, g.from.dayStartHour);
     const after = changeSchedule(before, g.to, at(g.at));
@@ -125,24 +143,39 @@ describe('schedule change golden (AC4, Q4a)', () => {
   });
 });
 
-// Either the zone moves (same start hour) or the start hour moves (same zone). Combining both
-// can make the next day end before it starts (OPEN-Q raised), so properties keep them apart.
+// Any combination of zone and start hour, including moves that trigger Q6a (the next day would
+// end at or before the old boundary, so it ends at the first new-zone boundary after it and the
+// dates in between are skipped). Kiritimati (+14) with Honolulu (-10) gives a 24 h move east.
+const changeZoneArb = fc.constantFrom(
+  'UTC',
+  'Asia/Tokyo',
+  'America/New_York',
+  'Europe/London',
+  'Pacific/Auckland',
+  'Pacific/Honolulu',
+  'Pacific/Kiritimati',
+  'America/St_Johns',
+  'Asia/Kathmandu',
+);
 const changeArb = (from: ScheduleChange): fc.Arbitrary<ScheduleChange> =>
   fc.oneof(
     zoneArb.map((timezone) => ({ timezone, dayStartHour: from.dayStartHour })),
     hourArb.map((dayStartHour) => ({ timezone: from.timezone, dayStartHour })),
+    fc.record({ timezone: changeZoneArb, dayStartHour: hourArb }),
   );
 
-const scenarioArb = fc.record({ timezone: zoneArb, dayStartHour: hourArb }).chain((from) =>
-  fc.record({
-    from: fc.constant(from),
-    to: changeArb(from),
-    at: instantArb,
-    // Offsets in ms from the change time, up to 60 days either side.
-    offset: fc.integer({ min: -60 * DAY, max: 60 * DAY }),
-    back: fc.integer({ min: 1, max: 30 }),
-  }),
-);
+const scenarioArb = fc
+  .record({ timezone: fc.oneof(zoneArb, changeZoneArb), dayStartHour: hourArb })
+  .chain((from) =>
+    fc.record({
+      from: fc.constant(from),
+      to: changeArb(from),
+      at: instantArb,
+      // Offsets in ms from the change time, up to 60 days either side.
+      offset: fc.integer({ min: -60 * DAY, max: 60 * DAY }),
+      back: fc.integer({ min: 1, max: 30 }),
+    }),
+  );
 
 function setup(sc: { from: ScheduleChange; to: ScheduleChange; at: Date }) {
   const before = single(sc.from.timezone, sc.from.dayStartHour);
@@ -192,12 +225,17 @@ describe('schedule change properties (AC4)', () => {
         const d = learningDayOf(u, after);
         expect(d >= current).toBe(true);
         expect(learningDayBounds(d, after).closesAt.getTime()).toBeGreaterThan(sc.at.getTime());
-        // Days stay contiguous with positive length across the change.
-        for (let k = -2; k <= 3; k++) {
-          const day: LocalDate = addDays(current, k);
+        // Days stay contiguous with positive length across the change; dates only move forward
+        // (Q6a may skip dates, so the next day is the one containing this day's end).
+        let day: LocalDate = addDays(current, -2);
+        for (let k = 0; k < 6; k++) {
           const b = learningDayBounds(day, after);
           expect(b.end.getTime()).toBeGreaterThan(b.start.getTime());
-          expect(learningDayBounds(addDays(day, 1), after).start).toEqual(b.end);
+          expect(learningDayOf(b.start, after)).toBe(day);
+          const next = learningDayOf(b.end, after);
+          expect(next > day).toBe(true);
+          expect(learningDayBounds(next, after).start).toEqual(b.end);
+          day = next;
         }
       }),
     );

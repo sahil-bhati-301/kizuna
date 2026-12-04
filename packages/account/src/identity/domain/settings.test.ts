@@ -70,15 +70,15 @@ describe('validateDailyGoal: 5, 10, 20 minutes or clear all due', () => {
   );
 });
 
-describe('validateDesiredRetention: [0.70, 0.97]', () => {
-  it.each([0.7, 0.9, 0.97])('accepts %s', (r) => expect(validateDesiredRetention(r)).toBe(r));
-  it.each([0.6999, 0.9701, 0, 1, -0.9, Number.NaN, '0.9', null])('rejects %s', (r) =>
+describe('validateDesiredRetention: [0.80, 0.95] (Q5a)', () => {
+  it.each([0.8, 0.9, 0.95])('accepts %s', (r) => expect(validateDesiredRetention(r)).toBe(r));
+  it.each([0.7999, 0.9501, 0.7, 0.97, 0, 1, -0.9, Number.NaN, '0.9', null])('rejects %s', (r) =>
     expectRejected(() => validateDesiredRetention(r), 'desiredRetention'),
   );
   it('accepts exactly the closed interval (property)', () => {
     fc.assert(
       fc.property(fc.double({ min: -2, max: 2, noNaN: true }), (r) => {
-        if (r >= 0.7 && r <= 0.97) expect(validateDesiredRetention(r)).toBe(r);
+        if (r >= 0.8 && r <= 0.95) expect(validateDesiredRetention(r)).toBe(r);
         else expectRejected(() => validateDesiredRetention(r), 'desiredRetention');
       }),
     );
