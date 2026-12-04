@@ -10,8 +10,9 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   prettier,
   {
-    // domain/ must stay pure: no wall clock, no randomness (arch 2.3).
-    files: ['**/src/domain/**/*.ts'],
+    // domain/ must stay pure: no wall clock, no randomness (arch 2.3). Also covers a module's
+    // sub-folder domain, e.g. packages/account/src/identity/domain/ (W06-2).
+    files: ['**/src/domain/**/*.ts', '**/src/*/domain/**/*.ts'],
     rules: {
       'no-restricted-properties': [
         'error',

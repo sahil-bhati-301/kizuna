@@ -1,13 +1,8 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- stubs until the W06-2 implementation lands */
-/** One append-only schedule entry (W06-2 Q1a). */
-export interface ScheduleEntry {
-  readonly effectiveFrom: Date;
-  readonly timezone: string;
-  readonly dayStartHour: number;
-}
+import { learningDayBounds, learningDayOf } from './learning-day.js';
+import type { Schedule } from './schedule-entry.js';
+import { validateDayStartHour, validateTimezone } from './settings.js';
 
-/** Append-only history, oldest first. The first entry governs every earlier instant. */
-export type Schedule = readonly ScheduleEntry[];
+export type { Schedule, ScheduleEntry } from './schedule-entry.js';
 
 export interface ScheduleChange {
   readonly timezone: string;
@@ -19,6 +14,9 @@ export interface ScheduleChange {
  * containing `at` (W06-2 AC4, Q1a). Never mutates `schedule`. Throws a ValidationError naming
  * the field for an invalid timezone or day start hour.
  */
-export function changeSchedule(_schedule: Schedule, _change: ScheduleChange, _at: Date): Schedule {
-  throw new Error('not implemented');
+export function changeSchedule(schedule: Schedule, change: ScheduleChange, at: Date): Schedule {
+  const timezone = validateTimezone(change.timezone);
+  const dayStartHour = validateDayStartHour(change.dayStartHour);
+  const { end } = learningDayBounds(learningDayOf(at, schedule), schedule);
+  return [...schedule, { effectiveFrom: end, timezone, dayStartHour }];
 }

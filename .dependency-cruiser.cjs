@@ -49,17 +49,17 @@ module.exports = {
     },
     {
       name: 'domain-not-to-infra',
-      comment: 'domain/ imports nothing from infra/ (arch 8.2).',
+      comment: 'domain/ imports nothing from infra/ (arch 8.2), also in a sub-folder such as identity/.',
       severity: 'error',
-      from: { path: '/src/domain/' },
-      to: { path: '/src/infra/' },
+      from: { path: ['/src/domain/', '/src/[^/]+/domain/'] },
+      to: { path: ['/src/infra/', '/src/[^/]+/infra/'] },
     },
     {
       name: 'domain-not-to-app',
-      comment: 'domain/ is the innermost layer; it does not reach into app/.',
+      comment: 'domain/ is the innermost layer; it does not reach into app/ (sub-folders included).',
       severity: 'error',
-      from: { path: '/src/domain/' },
-      to: { path: '/src/app/' },
+      from: { path: ['/src/domain/', '/src/[^/]+/domain/'] },
+      to: { path: ['/src/app/', '/src/[^/]+/app/'] },
     },
     {
       name: 'domain-no-io',
@@ -76,6 +76,14 @@ module.exports = {
       severity: 'error',
       from: { path: diffHashFiles },
       to: { ...ioTarget, pathNot: '^(node:)?crypto$' },
+    },
+    {
+      name: 'sub-module-domain-kernel-only',
+      comment:
+        'A sub-folder domain (e.g. packages/account/src/identity/domain/) is pure and imports only its own folder and @kizuna/kernel: no I/O, no npm, no app/infra (account.md 2.2, W06-2 AC1). Tests may import their runners.',
+      severity: 'error',
+      from: { path: '^packages/([^/]+)/src/([^/]+)/domain/', pathNot: '\\.test\\.ts$' },
+      to: { pathNot: ['^packages/$1/src/$2/domain/', '^packages/kernel/src/index\\.ts$'] },
     },
     {
       name: 'contracts-imports-no-domain-module',

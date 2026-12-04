@@ -39,7 +39,12 @@ const expected = {
   'module-public-api-only': ['packages/content/src/index.ts'],
   'domain-no-io': ['apps/pipeline/src/domain/diff/other.ts', 'packages/memory/src/domain/io.ts'],
   'domain-no-io-diff-hash': ['apps/pipeline/src/domain/diff/diff.ts'],
-  'domain-not-to-infra': ['packages/memory/src/domain/layering.ts'],
+  'domain-not-to-infra': [
+    'packages/account/src/identity/domain/impure.ts',
+    'packages/memory/src/domain/layering.ts',
+  ],
+  'domain-not-to-app': ['packages/account/src/identity/domain/impure.ts'],
+  'sub-module-domain-kernel-only': ['packages/account/src/identity/domain/impure.ts'],
   'contracts-imports-no-domain-module': ['packages/contracts/src/index.ts'],
   'sim-dev-and-ci-only': ['packages/memory/src/index.ts'],
   'no-app-to-app': ['apps/server/src/main.ts'],
@@ -66,6 +71,30 @@ test('the diff exception allows node:crypto in diff.ts only, and still bans othe
     other.map((v) => v.to),
     ['crypto'],
   );
+});
+
+test('a sub-folder domain (account identity/domain) imports nothing but kernel and itself (W06-2 AC1)', () => {
+  const hits = (from) =>
+    result.summary.violations
+      .filter((v) => v.from === from && v.rule.name === 'sub-module-domain-kernel-only')
+      .map((v) => v.to)
+      .sort();
+  assert.deepEqual(hits('packages/account/src/identity/domain/impure.ts'), [
+    'fs',
+    'packages/account/src/identity/app/service.ts',
+    'packages/account/src/identity/infra/repo.ts',
+    'packages/memory/src/index.ts',
+  ]);
+  const clean = 'packages/account/src/identity/domain/day.ts';
+  assert.deepEqual(
+    result.summary.violations.filter((v) => v.from === clean),
+    [],
+  );
+  const deps = result.modules.find((m) => m.source === clean).dependencies.map((d) => d.resolved);
+  assert.deepEqual(deps.sort(), [
+    'packages/account/src/identity/domain/zone.ts',
+    'packages/kernel/src/index.ts',
+  ]);
 });
 
 test('no other rule fires in the fixture', () => {
