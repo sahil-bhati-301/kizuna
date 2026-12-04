@@ -29,5 +29,5 @@
 
 ## Rules
 - Add a feature route: add it to the contracts table, then a handler in `createHandlers`. No ad hoc `app.get`.
-- `/ready` runs `select 1` through the pool; `/health` never touches the database.
+- `main.ts` listens, then `loadReleaseIndex(pool)` once (W05-5); `buildApp({ content })` gets a getter. `/ready` runs `select 1`, answers 503 until the index is loaded, and returns `release.semver`; `/health` never touches the database.
 - Tests: `src/**/*.test.ts` (Vitest, `app.inject`). `ready.test.ts` uses Testcontainers (skips locally without Docker; never in CI).

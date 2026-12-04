@@ -1,3 +1,4 @@
+import { loadReleaseIndex, type ReleaseIndex } from '@kizuna/content';
 import { systemClock } from '@kizuna/kernel';
 import { routes } from '@kizuna/contracts';
 import { buildApp, assertRoutesMatchTable } from './app.js';
@@ -11,12 +12,14 @@ async function main(): Promise<void> {
   const config = parseConfig(process.env);
   const logger = createLogger(config);
   const pool = createPool(config, logger);
+  const loaded: { index?: ReleaseIndex } = {};
   const { app, registered } = buildApp({
     config,
     clock: systemClock,
     newId: createCryptoIdGenerator(systemClock),
     logger,
     pool,
+    content: () => loaded.index,
   });
   assertRoutesMatchTable(registered, routes);
 
@@ -30,6 +33,10 @@ async function main(): Promise<void> {
   process.once('SIGINT', () => void stop('SIGINT'));
 
   await app.listen({ port: config.PORT, host: config.HOST });
+  // Loaded once per process (W05-5 Q2 a); /ready answers 503 until then. A release switch is a restart.
+  const index = await loadReleaseIndex(pool);
+  loaded.index = index;
+  logger.info({ semver: index.semver, counts: index.counts }, 'content release loaded');
 }
 
 main().catch((error: unknown) => {

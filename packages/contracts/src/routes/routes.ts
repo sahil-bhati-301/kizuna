@@ -23,6 +23,8 @@ export const readyResponseSchema = z
   .object({
     status: z.enum(['ready', 'not_ready']),
     checks: z.record(z.string(), z.enum(['up', 'down'])),
+    /** The content release the process serves (W05-5). */
+    release: z.object({ semver: z.string() }),
   })
   .meta({ id: 'Ready' });
 

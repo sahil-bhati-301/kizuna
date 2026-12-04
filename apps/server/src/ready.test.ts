@@ -1,4 +1,5 @@
 import { PROBLEM_CONTENT_TYPE, problemSchema } from '@kizuna/contracts';
+import { buildReleaseIndex, type ReleaseIndex } from '@kizuna/content';
 import { createFakeClock, createIdGenerator, createSeededRng } from '@kizuna/kernel';
 import { APP_ROLE, runMigrations, setAppRolePassword } from '@kizuna/persistence';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
@@ -26,6 +27,7 @@ describe.skipIf(!run)('GET /ready (Testcontainers Postgres)', () => {
   let container: StartedPostgreSqlContainer;
   let pool: pg.Pool;
   let built: BuiltApp;
+  let index: ReleaseIndex | undefined;
 
   beforeAll(async () => {
     container = await new PostgreSqlContainer('postgres:16-alpine').start();
@@ -38,6 +40,7 @@ describe.skipIf(!run)('GET /ready (Testcontainers Postgres)', () => {
     url.username = APP_ROLE;
     url.password = password;
 
+    index = undefined;
     const logger = createLogger({ LOG_LEVEL: 'silent', NODE_ENV: 'test' });
     pool = createPool({ DATABASE_URL: url.toString() }, logger);
     const clock = createFakeClock(new Date('2026-12-03T00:00:00Z'));
@@ -47,6 +50,7 @@ describe.skipIf(!run)('GET /ready (Testcontainers Postgres)', () => {
       newId: createIdGenerator({ clock, rng: createSeededRng(3) }),
       logger,
       pool,
+      content: () => index,
     });
   });
 
@@ -57,9 +61,33 @@ describe.skipIf(!run)('GET /ready (Testcontainers Postgres)', () => {
   });
 
   it('returns 200 when select 1 succeeds through the app role, then 503 problem+json once the database is down', async () => {
+    const before = await built.app.inject({ method: 'GET', url: '/ready' });
+    expect(before.statusCode).toBe(503);
+    index = buildReleaseIndex(
+      { semver: '9.9.9', contentSha256: 'x' },
+      Object.fromEntries(
+        [
+          'radical',
+          'kanji',
+          'component',
+          'kanjiComponent',
+          'reading',
+          'word',
+          'wordKanji',
+          'relation',
+          'featureTag',
+          'itemKeyword',
+          'idRedirect',
+        ].map((k) => [k, []]),
+      ) as never,
+    );
     const up = await built.app.inject({ method: 'GET', url: '/ready' });
     expect(up.statusCode).toBe(200);
-    expect(up.json()).toEqual({ status: 'ready', checks: { db: 'up' } });
+    expect(up.json()).toEqual({
+      status: 'ready',
+      checks: { db: 'up', content: 'up' },
+      release: { semver: '9.9.9' },
+    });
     const who = await pool.query<{ current_user: string }>('select current_user');
     expect(who.rows[0]!.current_user).toBe(APP_ROLE);
 

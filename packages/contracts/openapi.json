@@ -152,11 +152,24 @@
                 "down"
               ]
             }
+          },
+          "release": {
+            "type": "object",
+            "properties": {
+              "semver": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "semver"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
           "status",
-          "checks"
+          "checks",
+          "release"
         ],
         "additionalProperties": false
       }

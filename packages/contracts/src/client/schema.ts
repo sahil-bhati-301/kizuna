@@ -57,6 +57,9 @@ export interface components {
             checks: {
                 [key: string]: "up" | "down";
             };
+            release: {
+                semver: string;
+            };
             /** @enum {string} */
             status: "ready" | "not_ready";
         };
