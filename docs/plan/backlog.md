@@ -16,6 +16,8 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W05-4) outbox: no cleanup of old published rows yet; add a scheduled delete before the table grows (W16 at the latest).
 - (W05-4) migration 0006 still says the worker uses `kizuna_app`; the worker now uses `kizuna_worker` (0007). Merged migration left unedited; fix the comment in the next migration that touches roles.
 
+- (W06 planning, Neon check) production database (W16): Neon's 2026 incidents hit mainly scale-to-zero compute, so run production on always-on compute, and use a paid plan with 14-day point-in-time recovery (arch §7.8); re-check Neon's status history before launch.
+
 ## Ideas
 - (W01-4 review) markers: `parseReading` accepts inner or doubled hyphens as stem text (`--た`, `た--`, `た-べる`); decide whether they should be a typed error. Owner call before W01-3 relies on it.
 - (W01-4 review) kana: half-width katakana (U+FF66–FF9F) and Small Kana Extension (U+1B130–1B16F) pass through unconverted and are not in KANA_EXCEPTIONS; list them or normalise half-width at the parser edge. Also not normalised: the Kangxi Radicals block (⽔ etc.).

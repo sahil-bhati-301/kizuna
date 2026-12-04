@@ -1,10 +1,10 @@
 # STATUS
 
-Phase 1 · Week W06 (Accounts, web shell, staging) planned, awaiting owner approval · Updated: W06 planning (2026-12-04)
+Phase 1 · Week W06 (Accounts, web shell, staging) approved, not started · Updated: W06 approval (2026-12-04)
 Light: 🟢 green (weekly 52% on window day 5, line 75%; 5h 18%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- Owner: read docs/plan/weeks/W06.md, answer its 16 OPEN-Qs (7 Tier A) and approve. Then start with `/wp W06-2` (day 1, alongside W06-3). Send /usage and note when the weekly window resets.
+- Next session: `/wp W06-2` (day 1), then `/wp W06-3`. Start `dockerd` before briefing implementers. Owner: send /usage and note when the weekly window resets.
 - O-12 and O-13 are needed by W06 day 3; the secrets list is in the W06 owner tasks.
 - W05 done: all 6 WPs merged (PRs #47–#52). Calibration 0.52 (8 ÷ 15.5), ≈1.5% per M-eq; pooled W02–W05 ≈2.3% → capacity ≈26 M-eq (range 22–30). Plan W06 against 23 until a second week confirms. W06 is half Tier A (W06-1, W06-2), so keep one Tier A WP per session.
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
@@ -32,13 +32,14 @@ Light: 🟢 green (weekly 52% on window day 5, line 75%; 5h 18%). Run /budget wi
 - (none)
 
 ## OPEN-Q
-- W06: 16 questions awaiting the owner (W06-2 Q1–Q4, W06-1 Q1–Q3 are Tier A); listed at the end of docs/plan/weeks/W06.md.
+- (none)
 
 ## Changes for W06 (from the W05 retro)
 - Before merging, check `verify` is green on `main` as well as on the branch; cap turbo test concurrency in CI (two load timeouts this week).
 - Start `dockerd` before briefing any implementer or spec-tester so Docker tests run in the first pass.
 
 ## Last decisions
+- W06 approval (owner, 2026-12-04): plan approved; all 16 OPEN-Q recommendations taken (Tier A: W06-2 Q1–Q4, W06-1 Q1–Q3). Neon kept after a fresh check: staging on the free plan; production needs always-on compute and 14-day PITR (backlog).
 - W05 approval (owner, 2026-12-03): plan approved; all 12 OPEN-Q recommendations taken. W05-4 Q4–Q5 (owner): the owner installs `pgboss` at migrate time; a separate `kizuna_worker` role runs the relay and handlers; `kizuna_app` keeps INSERT on `kernel.outbox` only.
 - Gate 0 (owner, 2026-12-03): go. O-10 delegated to Claude (95 of 100 ok, 5 flagged in backlog; recorded as an agent check).
 - O-11 (owner, 2026-12-02): ADR-0002 accepted. Launch set meaning, context, word_meaning; default new limit 5; flagged facets off.
