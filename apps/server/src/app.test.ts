@@ -312,7 +312,7 @@ describe('request context and logs', () => {
 });
 
 describe('route table contract', () => {
-  it('real table: health and ready are registered, nothing else', async () => {
+  it('real table: health, ready and the /v1/me routes are registered, nothing else', async () => {
     const stream = new PassThrough();
     const clock = createFakeClock(NOW);
     const { app, registered } = buildApp({
@@ -324,7 +324,12 @@ describe('route table contract', () => {
     });
     await app.ready();
     expect(() => assertRoutesMatchTable(registered, routes)).not.toThrow();
-    expect([...registered].sort()).toEqual(['get /health', 'get /ready']);
+    expect([...registered].sort()).toEqual([
+      'get /health',
+      'get /ready',
+      'get /v1/me',
+      'patch /v1/me/settings',
+    ]);
   });
 
   it('fails when a registered route is not in the table', () => {

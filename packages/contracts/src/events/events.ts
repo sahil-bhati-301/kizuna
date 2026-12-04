@@ -23,6 +23,16 @@ export const userRegisteredPayloadSchema = z.object({
 });
 export type UserRegisteredPayload = z.infer<typeof userRegisteredPayloadSchema>;
 
+/**
+ * A learner changed their settings (W06-5). Written in the PATCH transaction only when something
+ * changed. `changed` lists the fields (by API name) whose values differ; values are not carried.
+ */
+export const settingsChangedPayloadSchema = z.object({
+  userId: z.uuid(),
+  changed: z.array(z.string()).min(1),
+});
+export type SettingsChangedPayload = z.infer<typeof settingsChangedPayloadSchema>;
+
 /** For W05-4 outbox tests only. Not produced by any module. */
 export const testPingPayloadSchema = z.object({ message: z.string() });
 export type TestPingPayload = z.infer<typeof testPingPayloadSchema>;
@@ -33,6 +43,7 @@ export type TestPingPayload = z.infer<typeof testPingPayloadSchema>;
 export const eventRegistry = {
   UserDeleted: userDeletedPayloadSchema,
   UserRegistered: userRegisteredPayloadSchema,
+  SettingsChanged: settingsChangedPayloadSchema,
   TestPing: testPingPayloadSchema,
 } as const;
 export type EventType = keyof typeof eventRegistry;

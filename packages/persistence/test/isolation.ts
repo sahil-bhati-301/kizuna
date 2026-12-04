@@ -3,7 +3,12 @@
 // created here, never by a migration. W06/W07 add their repository methods to the registry.
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { userSettingsRepo, type StoredSettings } from '@kizuna/account';
+import {
+  scheduleHistoryRepo,
+  userProfileRepo,
+  userSettingsRepo,
+  type StoredSettings,
+} from '@kizuna/account';
 import { withUserTx, type UserTx } from '@kizuna/kernel/db';
 import type pg from 'pg';
 import { APP_ROLE } from '../src/index.js';
@@ -77,6 +82,16 @@ const seedSettings: Setup<undefined> = async (tx) => {
   return undefined;
 };
 
+const seededEntry = {
+  effectiveFrom: new Date('2026-12-05T19:00:00Z'),
+  timezone: 'Asia/Kolkata',
+  dayStartHour: 9,
+};
+const seedHistory: Setup<undefined> = async (tx) => {
+  await scheduleHistoryRepo.upsert(tx, seededEntry, new Date('2026-12-04T08:00:00Z'));
+  return undefined;
+};
+
 /** Every repository method over user-owned data. Add new methods here (W06 identity, W07 memory). */
 export const isolationRegistry: readonly IsolationEntry[] = [
   entry({
@@ -111,6 +126,52 @@ export const isolationRegistry: readonly IsolationEntry[] = [
         newPerDayMax: 3,
         track: 'jlpt',
       }),
+  }),
+  // W06-5: settings update, the profile view and the schedule history (packages/account).
+  entry({
+    name: 'identity.user_settings.getRecord',
+    setup: seedSettings,
+    method: (tx) => userSettingsRepo.getRecord(tx),
+  }),
+  entry({
+    name: 'identity.user_settings.update',
+    setup: seedSettings,
+    method: (tx) =>
+      userSettingsRepo.update(
+        tx,
+        { dailyGoal: 20, track: 'jlpt', reminders: { daily: 'B-secret' }, ui: { theme: 'B-dark' } },
+        new Date('2026-12-04T10:00:00Z'),
+      ),
+  }),
+  entry({
+    name: 'identity.user_profile.get',
+    setup: seedSettings,
+    method: (tx) => userProfileRepo.get(tx),
+  }),
+  entry({
+    name: 'identity.user_profile.setSchedule',
+    setup: seedSettings,
+    method: (tx) =>
+      userProfileRepo.setSchedule(
+        tx,
+        { timezone: 'Pacific/Auckland', dayStartHour: 7 },
+        new Date('2026-12-04T10:00:00Z'),
+      ),
+  }),
+  entry({
+    name: 'identity.user_schedule_history.list',
+    setup: seedHistory,
+    method: (tx) => scheduleHistoryRepo.list(tx),
+  }),
+  entry({
+    name: 'identity.user_schedule_history.upsert',
+    setup: seedHistory,
+    method: (tx) =>
+      scheduleHistoryRepo.upsert(
+        tx,
+        { effectiveFrom: seededEntry.effectiveFrom, timezone: 'Europe/Lisbon', dayStartHour: 2 },
+        new Date('2026-12-04T10:00:00Z'),
+      ),
   }),
 ];
 

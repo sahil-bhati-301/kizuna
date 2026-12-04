@@ -7,11 +7,25 @@ export type StoredSettings = Pick<
   'dailyGoal' | 'desiredRetention' | 'newPerDayMax' | 'track'
 >;
 
+/** Every stored setting the API shows and changes (W06-5). */
+export interface SettingsRecord extends StoredSettings {
+  readonly reminders: Readonly<Record<string, unknown>>;
+  readonly ui: Readonly<Record<string, unknown>>;
+}
+
+/** A partial change to the stored settings; `reminders` and `ui` are the merged, final objects. */
+export type SettingsRecordPatch = Partial<SettingsRecord>;
+
 interface Row {
   daily_goal_minutes: string;
   desired_retention: number;
   new_per_day_max: number;
   track: string;
+}
+
+interface FullRow extends Row {
+  reminders: Record<string, unknown>;
+  ui: Record<string, unknown>;
 }
 
 const fromRow = (row: Row): StoredSettings => ({
@@ -55,5 +69,39 @@ export const userSettingsRepo = {
         WHERE user_id = nullif(current_setting('app.user_id', true), '')::uuid`,
     );
     return rows[0] ? fromRow(rows[0]) : undefined;
+  },
+
+  /** All stored settings of the transaction's user, or undefined when they have none. */
+  async getRecord(tx: UserTx): Promise<SettingsRecord | undefined> {
+    const { rows } = await tx.query<FullRow>(
+      `SELECT daily_goal_minutes, desired_retention, new_per_day_max, track, reminders, ui
+         FROM identity.user_settings
+        WHERE user_id = nullif(current_setting('app.user_id', true), '')::uuid`,
+    );
+    const row = rows[0];
+    return row ? { ...fromRow(row), reminders: row.reminders, ui: row.ui } : undefined;
+  },
+
+  /** Writes the fields present in `patch` on the transaction's user's row (one UPDATE). */
+  async update(tx: UserTx, patch: SettingsRecordPatch, now: Date): Promise<void> {
+    const sets: string[] = [];
+    const values: unknown[] = [];
+    const add = (column: string, value: unknown, cast = '') => {
+      values.push(value);
+      sets.push(`${column} = $${values.length}${cast}`);
+    };
+    if (patch.dailyGoal !== undefined) add('daily_goal_minutes', String(patch.dailyGoal));
+    if (patch.desiredRetention !== undefined) add('desired_retention', patch.desiredRetention);
+    if (patch.newPerDayMax !== undefined) add('new_per_day_max', patch.newPerDayMax);
+    if (patch.track !== undefined) add('track', patch.track);
+    if (patch.reminders !== undefined) add('reminders', JSON.stringify(patch.reminders), '::jsonb');
+    if (patch.ui !== undefined) add('ui', JSON.stringify(patch.ui), '::jsonb');
+    if (sets.length === 0) return;
+    add('updated_at', now);
+    await tx.query(
+      `UPDATE identity.user_settings SET ${sets.join(', ')}
+        WHERE user_id = nullif(current_setting('app.user_id', true), '')::uuid`,
+      values,
+    );
   },
 };

@@ -1,24 +1,9 @@
 import { z } from 'zod';
 import { problemSchema } from '../problem/problem.js';
+import { getMeRoute, updateSettingsRoute } from './me.js';
+import type { Route } from './route.js';
 
-export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
-
-/** A route as data. W05-2 registers the same table with Fastify; the OpenAPI document is built from it. */
-export interface Route {
-  readonly operationId: string;
-  readonly method: HttpMethod;
-  /** OpenAPI path template, e.g. `/v1/things/{id}`. */
-  readonly path: string;
-  readonly summary: string;
-  readonly params?: z.ZodObject;
-  readonly query?: z.ZodObject;
-  readonly headers?: z.ZodObject;
-  readonly body?: z.ZodType;
-  readonly response: z.ZodType;
-  readonly successStatus: number;
-  /** Further statuses documented as problem+json in OpenAPI (not validated by the server). */
-  readonly errorStatuses?: readonly number[];
-}
+export type { HttpMethod, Route } from './route.js';
 
 export const healthResponseSchema = z.object({ status: z.literal('ok') }).meta({ id: 'Health' });
 export const readyResponseSchema = z
@@ -50,7 +35,12 @@ export const readyRoute = {
   errorStatuses: [503],
 } as const satisfies Route;
 
-export const routes = [healthRoute, readyRoute] as const satisfies readonly Route[];
+export const routes = [
+  healthRoute,
+  readyRoute,
+  getMeRoute,
+  updateSettingsRoute,
+] as const satisfies readonly Route[];
 
 /** Schema every route may return on failure, served as application/problem+json. */
 export const errorSchema = problemSchema;

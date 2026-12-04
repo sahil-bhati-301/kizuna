@@ -76,7 +76,12 @@ export function mapError(error: unknown): MappedProblem {
     if (error instanceof Type) {
       // 5xx never carries the error's own message: it can hold hosts, SQL or paths.
       const detail = status >= 500 ? UNAVAILABLE_DETAIL : (error as AppError).message;
-      return { status, slug, detail, unexpected: false };
+      const field = (error as AppError).details?.field;
+      const errors =
+        status === 400 && typeof field === 'string'
+          ? [{ path: `body.${field}`, message: (error as AppError).message }]
+          : undefined;
+      return { status, slug, detail, ...(errors ? { errors } : {}), unexpected: false };
     }
   }
   // Fastify's own 4xx (bad JSON, wrong content type, payload too large): safe to explain.

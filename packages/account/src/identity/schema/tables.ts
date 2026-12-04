@@ -7,6 +7,7 @@ import {
   integer,
   jsonb,
   pgSchema,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -14,7 +15,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 // Drizzle source for the identity schema (account.md §7.5, W06-1 Q1a). Only drizzle-kit reads this
-// file (drizzle.config.ts); it is not part of the package entry. Migration: 0008_identity_schema.sql,
+// file (drizzle.config.ts); it is not part of the package entry. Migrations: 0008_identity_schema.sql and 0009_identity_schedule_history.sql,
 // which adds the roles, grants and RLS by hand.
 //
 // `user`, `session`, `account` and `verification` are Better Auth's tables (Q1a): Better Auth maps
@@ -123,5 +124,28 @@ export const userSettings = identitySchema.table(
     check('user_settings_retention_range', sql`${t.desiredRetention} BETWEEN 0.80 AND 0.95`),
     check('user_settings_new_per_day_range', sql`${t.newPerDayMax} BETWEEN 0 AND 50`),
     check('user_settings_track_allowed', sql`${t.track} IN ('default', 'jlpt', 'kyoiku')`),
+  ],
+);
+
+/**
+ * Append-only schedule history (W06-2 Q1a, W06-5): one row per timezone or day-start entry, oldest
+ * first. The entry with the latest `effective_from` may still be pending; a second change in the
+ * same learning day replaces it (Q8). User-owned: RLS via `kernel.enable_user_rls`.
+ */
+export const userScheduleHistory = identitySchema.table(
+  'user_schedule_history',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    effectiveFrom: tstz('effective_from').notNull(),
+    timezone: text('timezone').notNull(),
+    dayStartHour: integer('day_start_hour').notNull(),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+    updatedAt: tstz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.effectiveFrom] }),
+    check('user_schedule_history_day_start_hour_range', sql`${t.dayStartHour} BETWEEN 0 AND 12`),
   ],
 );

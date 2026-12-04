@@ -13,6 +13,7 @@ export {
   eventEnvelopeSchema,
   userDeletedPayloadSchema,
   userRegisteredPayloadSchema,
+  settingsChangedPayloadSchema,
   testPingPayloadSchema,
   eventRegistry,
   EventParseError,
@@ -26,6 +27,7 @@ export type {
   EventParseErrorReason,
   UserDeletedPayload,
   UserRegisteredPayload,
+  SettingsChangedPayload,
   TestPingPayload,
 } from './events/events.js';
 export {
@@ -37,5 +39,15 @@ export {
   readyResponseSchema,
 } from './routes/routes.js';
 export type { Route, HttpMethod } from './routes/routes.js';
+export {
+  getMeRoute,
+  updateSettingsRoute,
+  meResponseSchema,
+  updateSettingsBodySchema,
+  updateSettingsResponseSchema,
+  userProfileSchema,
+  userSettingsSchema,
+  pendingScheduleSchema,
+} from './routes/me.js';
 export { createApiClient } from './client/client.js';
 export type { paths, components, operations } from './client/client.js';
