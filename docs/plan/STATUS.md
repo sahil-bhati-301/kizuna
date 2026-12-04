@@ -1,15 +1,16 @@
 # STATUS
 
-Phase 1 · Week W05 (Server foundation) closed, W06 (Accounts, web shell, staging) not planned · Updated: W05 retro (2026-12-04)
-Light: 🟢 green (weekly 52% on window day 5, line 75%; 5h 18%). Run /budget with /usage figures at the start and end of every session.
+Phase 1 · Week W06 (Accounts, web shell, staging) approved, not started · Updated: W06 approval (2026-12-04)
+Light: 🟢 green (weekly 54% on window day 5, line 75%; 5h 33%; weekly window resets 2026-12-05 00:30). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- Owner: send /usage, note when the weekly window resets, then run `/plan-week W06`. It writes the weekly plan and WP files and stops for approval.
+- Next session: `/wp W06-2` (day 1), then `/wp W06-3`. Start `dockerd` before briefing implementers. Owner: send /usage at the start and end of every session.
+- O-12 and O-13 are needed by W06 day 3; the secrets list is in the W06 owner tasks.
 - W05 done: all 6 WPs merged (PRs #47–#52). Calibration 0.52 (8 ÷ 15.5), ≈1.5% per M-eq; pooled W02–W05 ≈2.3% → capacity ≈26 M-eq (range 22–30). Plan W06 against 23 until a second week confirms. W06 is half Tier A (W06-1, W06-2), so keep one Tier A WP per session.
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
-- (none; W06 not planned)
+- (none started) W06 planned: W06-2, W06-3, W06-1, W06-5, W06-4, W06-6, W06-7 (7 WPs, 6.5 M-eq, ≈16.5%).
 
 ## Handoff notes for W06
 - Server: fill the `requireUser(ctx)` seam in `apps/server/src/ctx.ts` and call `setRequestUser` so logs get `userHash`. Register event handlers in `apps/server/src/compose.ts` with `defineHandler`; commands use `runCommand`.
@@ -38,6 +39,7 @@ Light: 🟢 green (weekly 52% on window day 5, line 75%; 5h 18%). Run /budget wi
 - Start `dockerd` before briefing any implementer or spec-tester so Docker tests run in the first pass.
 
 ## Last decisions
+- W06 approval (owner, 2026-12-04): plan approved; all 16 OPEN-Q recommendations taken (Tier A: W06-2 Q1–Q4, W06-1 Q1–Q3). Neon kept after a fresh check: staging on the free plan; production needs always-on compute and 14-day PITR (backlog).
 - W05 approval (owner, 2026-12-03): plan approved; all 12 OPEN-Q recommendations taken. W05-4 Q4–Q5 (owner): the owner installs `pgboss` at migrate time; a separate `kizuna_worker` role runs the relay and handlers; `kizuna_app` keeps INSERT on `kernel.outbox` only.
 - Gate 0 (owner, 2026-12-03): go. O-10 delegated to Claude (95 of 100 ok, 5 flagged in backlog; recorded as an agent check).
 - O-11 (owner, 2026-12-02): ADR-0002 accepted. Launch set meaning, context, word_meaning; default new limit 5; flagged facets off.
