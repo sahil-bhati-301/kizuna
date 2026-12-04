@@ -14,7 +14,11 @@ describe('route table', () => {
   it('round-trips responses through the schemas', () => {
     expect(healthRoute.response.parse({ status: 'ok' })).toEqual({ status: 'ok' });
     expect(() => healthRoute.response.parse({ status: 'nope' })).toThrow();
-    const ready = { status: 'ready', checks: { db: 'up' } };
+    const ready = {
+      status: 'ready',
+      checks: { db: 'up', content: 'up' },
+      release: { semver: '0.1.1' },
+    };
     expect(readyRoute.response.parse(ready)).toEqual(ready);
   });
 });

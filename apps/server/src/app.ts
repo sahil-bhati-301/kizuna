@@ -1,4 +1,5 @@
 import { routes as contractRoutes, type Route } from '@kizuna/contracts';
+import type { ReleaseIndex } from '@kizuna/content';
 import type { Clock } from '@kizuna/kernel';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
@@ -25,6 +26,8 @@ export interface AppDeps {
   readonly newId: () => string;
   readonly logger: AppLogger;
   readonly pool: Pool;
+  /** Returns the content index once loaded. Default: never loaded (`/ready` answers 503). */
+  readonly content?: () => ReleaseIndex | undefined;
   /** Tests only: a different table or handler set. Defaults to the contracts table. */
   readonly routes?: readonly Route[];
   readonly handlers?: Record<string, RouteHandler>;
@@ -39,7 +42,13 @@ export interface BuiltApp {
 /** The composition root of the HTTP API: no environment reads, everything arrives in `deps`. */
 export function buildApp(deps: AppDeps): BuiltApp {
   const table: readonly Route[] = deps.routes ?? contractRoutes;
-  const handlers = deps.handlers ?? createHandlers({ pool: deps.pool, logger: deps.logger });
+  const handlers =
+    deps.handlers ??
+    createHandlers({
+      pool: deps.pool,
+      logger: deps.logger,
+      content: deps.content ?? (() => undefined),
+    });
 
   const app = Fastify({
     loggerInstance: deps.logger,

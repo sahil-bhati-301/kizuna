@@ -169,5 +169,6 @@ describe('no-app-to-app rule', () => {
       }
       expect(out).toContain('no-app-to-app');
     });
-  });
+    // depcruise runs as a child process; under CI load with parallel suites it can exceed 5 s.
+  }, 30_000);
 });

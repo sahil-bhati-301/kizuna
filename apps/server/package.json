@@ -15,6 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@kizuna/content": "workspace:*",
     "@kizuna/contracts": "workspace:*",
     "@kizuna/kernel": "workspace:*",
     "fastify": "^5.0.0",

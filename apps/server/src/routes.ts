@@ -1,4 +1,5 @@
 import { healthRoute, readyRoute, type Route } from '@kizuna/contracts';
+import type { ReleaseIndex } from '@kizuna/content';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
 import { UnavailableError } from './errors.js';
@@ -9,6 +10,8 @@ export type RouteHandler = (request: FastifyRequest, reply: FastifyReply) => unk
 export interface HandlerDeps {
   readonly pool: Pool;
   readonly logger: AppLogger;
+  /** The loaded content index, or undefined until start-up has loaded it (W05-5). */
+  readonly content: () => ReleaseIndex | undefined;
 }
 
 /**
@@ -26,7 +29,13 @@ export function createHandlers(deps: HandlerDeps): Record<string, RouteHandler> 
         request.log.warn({ err: cause }, 'readiness check failed');
         throw new UnavailableError('The database is not reachable.', { cause });
       }
-      return { status: 'ready', checks: { db: 'up' } };
+      const index = deps.content();
+      if (!index) throw new UnavailableError('The content release is not loaded yet.');
+      return {
+        status: 'ready',
+        checks: { db: 'up', content: 'up' },
+        release: { semver: index.semver },
+      };
     },
   };
 }

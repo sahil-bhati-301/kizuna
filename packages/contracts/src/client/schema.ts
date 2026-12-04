@@ -57,6 +57,9 @@ export interface components {
             checks: {
                 [key: string]: "up" | "down";
             };
+            release: {
+                semver: string;
+            };
             /** @enum {string} */
             status: "ready" | "not_ready";
         };
@@ -114,6 +117,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ready"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Error (RFC 9457 problem details) */

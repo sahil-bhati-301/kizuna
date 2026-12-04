@@ -10,3 +10,8 @@ export type {
   SimSnapshot,
   SimWord,
 } from './domain/sim-snapshot.js';
+export { buildReleaseIndex } from './runtime/build.js';
+export * from './runtime/queries.js';
+export type * from './runtime/types.js';
+export { loadReleaseIndex, NoCurrentReleaseError } from './infra/load.js';
+export type { IndexClient, IndexPool } from './infra/load.js';

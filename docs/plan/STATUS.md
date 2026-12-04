@@ -1,14 +1,15 @@
 # STATUS
 
-Phase 1 · Week W05 (Server foundation) · in progress (W05-6, W05-1, W05-3 and W05-2 merged, W05-4 in review) · Updated: W05-4 handoff (2026-12-04)
-Light: 🟢 green at W05-2 start (weekly 46% on day 4 of the window, line 60%). Run /budget with /usage figures at the start and end of every session.
+Phase 1 · Week W05 (Server foundation) · in progress (W05-6, W05-1, W05-3, W05-2 and W05-4 merged, W05-5 in review) · Updated: W05-5 handoff (2026-12-04)
+Light: 🟢 green at W05-5 start (weekly 51% on day 5 of the window, line 75%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W05 planned (weeks/W05.md, wp/W05-1…6): 6 WPs, ≈15.5%, all 12 OPEN-Qs answered (recommendations taken). W05-6 merged (PR #47), W05-1 merged (PR #48). W05-3 merged (PR #49). W05-2 merged (PR #50). W05-4 done, PR #51 open (merge on green CI). Next: `/wp W05-5`.
+- W05 planned (weeks/W05.md, wp/W05-1…6): 6 WPs, ≈15.5%, all 12 OPEN-Qs answered (recommendations taken). W05-6 merged (PR #47), W05-1 merged (PR #48). W05-3 merged (PR #49). W05-2 merged (PR #50). W05-4 merged (PR #51). W05-5 done, PR #52 open (merge on green CI). Next: `/retro W05` once PR #52 merges.
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
-- W05-4: done, PR #51 open (merge on green CI). Opus review x2: 0 must-fix; should-fix fixed. Migration 0007 adds `kizuna_worker`; set `WORKER_DATABASE_URL` and run `migrate:jobs` after `db:migrate`.
+- W05-5: done, PR #52 open (merge on green CI). Sonnet review: 0 must-fix; 3 should-fix fixed. Full 0.1.1 index: 1.4 s load, 208 MB heap. Server depends on `@kizuna/content`; `/ready` is 503 until the index loads.
+- W05-4: merged (PR #51). Opus review x2: 0 must-fix; should-fix fixed. Migration 0007 adds `kizuna_worker`; set `WORKER_DATABASE_URL` and run `migrate:jobs` after `db:migrate`.
 - W05-2: merged (PR #50).
 - W05-3: merged (PR #49). Migration 0006 was edited before merge: reset local databases that applied it.
 - W05-1: merged (PR #48).
@@ -58,4 +59,5 @@ Light: 🟢 green at W05-2 start (weekly 46% on day 4 of the window, line 60%). 
 - Local DB: `pnpm db:up`, `pnpm db:migrate`, `pnpm db:down`. In a cloud session, start Docker with `dockerd &` before the harness test.
 
 ## Flaky tests
+- apps/pipeline `sources.test.ts` "no-app-to-app rule": spawns depcruise; timed out at 5 s in CI on main (6d8f6b8) and PR #52. Timeout raised to 30 s in PR #52. Second load-related timeout this week: cap turbo test concurrency in CI if a third appears.
 - packages/sim `workload.test.ts` "simulateLearner invariants": timed out at 5 s in CI once W05-4 added parallel Testcontainers/pg-boss suites (fine locally, under 1 s). Timeout raised to 30 s on that describe in PR #51. Watch CI time; if it creeps up, cap turbo test concurrency in CI.

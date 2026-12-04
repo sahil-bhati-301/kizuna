@@ -22,6 +22,15 @@ function operationFor(route: Route): Operation {
         description: 'Success',
         content: { 'application/json': { schema: route.response } },
       },
+      ...Object.fromEntries(
+        (route.errorStatuses ?? []).map((status) => [
+          status,
+          {
+            description: 'Error (RFC 9457 problem details)',
+            content: { [PROBLEM_CONTENT_TYPE]: { schema: problemSchema } },
+          },
+        ]),
+      ),
       default: {
         description: 'Error (RFC 9457 problem details)',
         content: { [PROBLEM_CONTENT_TYPE]: { schema: problemSchema } },
