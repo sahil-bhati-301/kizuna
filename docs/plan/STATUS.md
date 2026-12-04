@@ -1,22 +1,22 @@
 # STATUS
 
-Phase 1 · Week W06 (Accounts, web shell, staging) in progress · Updated: W06-2 PR (2026-12-04)
+Phase 1 · Week W06 (Accounts, web shell, staging) in progress · Updated: W06-3 PR (2026-12-04)
 Light: 🟢 green (weekly 57% on window day 5, line 75%; 5h 55%; weekly window resets 2026-12-05 00:30). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W06-2 PR #55 open (verify green, review must-fix 0); merge once CI is green. Next session: `/wp W06-3`. Start `dockerd` before briefing implementers. Owner: send /usage at the start and end of every session.
+- W06-3 PR #57 open (verify green, axe clean); merge once CI is green. W06-2 merged (PR #55). Next session: `/wp W06-1`. Start `dockerd` before briefing implementers. Owner: send /usage at the start and end of every session.
 - O-12 and O-13 are needed by W06 day 3; the secrets list is in the W06 owner tasks.
 - W05 done: all 6 WPs merged (PRs #47–#52). Calibration 0.52 (8 ÷ 15.5), ≈1.5% per M-eq; pooled W02–W05 ≈2.3% → capacity ≈26 M-eq (range 22–30). Plan W06 against 23 until a second week confirms. W06 is half Tier A (W06-1, W06-2), so keep one Tier A WP per session.
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
-- W06-2: PR #55 open, awaiting CI and merge.
-- W06 planned next: W06-3, W06-1, W06-5, W06-4, W06-6, W06-7.
+- W06-3: PR #57 open, awaiting CI and merge.
+- W06 planned next: W06-1, W06-5, W06-4, W06-6, W06-7.
 
 ## Handoff notes for W06
 - Server: fill the `requireUser(ctx)` seam in `apps/server/src/ctx.ts` and call `setRequestUser` so logs get `userHash`. Register event handlers in `apps/server/src/compose.ts` with `defineHandler`; commands use `runCommand`.
 - Database: `pnpm db:migrate`, then `pnpm --filter @kizuna/server migrate:jobs` (installs pg-boss), and set `WORKER_DATABASE_URL`. Nothing sets `kizuna_app`'s or `kizuna_worker`'s password outside the harness yet: W06-4 must.
-- Web: move `buildOpenApiDocument` to an `./openapi` subpath before W06-3 uses the client (backlog). `/ready` is 503 until the content index loads and its 200 body carries the release `semver`.
+- Web (W06-3): build with `pnpm exec turbo run build --filter=@kizuna/web`; `buildOpenApiDocument` is at `@kizuna/contracts/openapi`. `/ready` is 503 until the content index loads and its 200 body carries the release `semver`.
 - User-owned tables: create in a migration, call `kernel.enable_user_rls('<schema>.<table>')`, take `UserTx`, and add every method to `isolationRegistry`.
 
 ## Owner tasks
