@@ -31,10 +31,9 @@ GRANT USAGE ON SCHEMA kernel TO kizuna_worker;
 --> statement-breakpoint
 GRANT SELECT, UPDATE ON kernel.outbox TO kizuna_worker;
 --> statement-breakpoint
--- kernel.processed_event: handlers insert their dedup row. The app keeps SELECT, INSERT from 0006
--- (in-process dispatch); the worker gets full DML.
-GRANT SELECT, INSERT, UPDATE, DELETE ON kernel.processed_event TO kizuna_worker;
---> statement-breakpoint
+-- kernel.processed_event: no grant here. The worker inherits SELECT, INSERT from kizuna_app
+-- (0006), which is all the dedup insert needs; no UPDATE or DELETE, so it cannot wipe dedup rows.
+--
 -- pgboss: created empty here, owned by the owner. pg-boss installs into it with
 -- CREATE SCHEMA IF NOT EXISTS, so the default privileges below cover every table and sequence it
 -- creates now and in later pg-boss migrations. DML only: no CREATE on the schema, so kizuna_worker

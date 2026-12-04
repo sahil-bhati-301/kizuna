@@ -447,6 +447,30 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
       expect(rows).toEqual([{ who: 'kizuna_worker', su: false, bypass: false }]);
     });
 
+    it('kizuna_worker inherits kizuna_app grants but cannot SET ROLE kizuna_app', async () => {
+      const { rows } = await owner.query<{ usage: boolean; set: boolean }>(
+        `SELECT pg_has_role('kizuna_worker', 'kizuna_app', 'USAGE') AS usage,
+                pg_has_role('kizuna_worker', 'kizuna_app', 'SET') AS set`,
+      );
+      expect(rows).toEqual([{ usage: true, set: false }]);
+      await expect(worker.query('SET ROLE kizuna_app')).rejects.toMatchObject(denied);
+    });
+
+    it('kizuna_worker can insert dedup rows but cannot UPDATE or DELETE kernel.processed_event', async () => {
+      const e = ping('worker-dedup');
+      expect(await counting('wdedup').handle(worker, e)).toBe('processed');
+      await expect(
+        worker.query("UPDATE kernel.processed_event SET consumer = 'x' WHERE event_id = $1", [
+          e.id,
+        ]),
+      ).rejects.toMatchObject(denied);
+      await expect(
+        worker.query('DELETE FROM kernel.processed_event WHERE event_id = $1', [e.id]),
+      ).rejects.toMatchObject(denied);
+      await expect(worker.query('TRUNCATE kernel.processed_event')).rejects.toMatchObject(denied);
+      expect(await processed('wdedup')).toBe(1);
+    });
+
     it('kizuna_worker reaches user tables through withUserTx, and RLS still isolates users', async () => {
       await createFixtureTable(db);
       const other = '0190a000-0000-7000-8000-0000000000bb';
