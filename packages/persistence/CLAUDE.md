@@ -4,13 +4,14 @@ Migrations for every module (one journal), local database set-up and the test ha
 
 ## Commands (from the repo root)
 - `pnpm db:up`: `docker compose up -d --wait`; returns once Postgres is healthy, with a 60 s limit. Credentials: kizuna/kizuna, database kizuna, port 5432.
-- `pnpm db:migrate`: `drizzle-kit migrate` against `DATABASE_URL` (defaults to the compose database). Migrations live in `packages/persistence/drizzle/`. `pnpm db:down` stops the database.
+- `pnpm db:migrate`: `drizzle-kit migrate`, then builds `@kizuna/server` and runs its `migrate:jobs` (pg-boss install), both against `DATABASE_URL` (defaults to the compose database; owner role). Migrations live in `packages/persistence/drizzle/`. `pnpm db:down` stops the database.
 - Config: `drizzle.config.ts` at the root. Each module keeps its Drizzle schema in `packages/<module>/src/schema/` and lists it in `schema`.
 - New migration: `npx drizzle-kit generate --name <module>_<what>` (or `--custom` for hand-written SQL). One journal, one ordered history; name every file with its module (W05-3 Q1a).
+- `pnpm db:roles` (W06-4): `src/roles-cli.ts` sets the `kizuna_app`, `kizuna_worker` and `kizuna_auth` passwords on the owner connection `DATABASE_URL` from `APP_DB_PASSWORD`, `WORKER_DB_PASSWORD` and `AUTH_DB_PASSWORD` (all three required; error names variables, never values). Idempotent (`ALTER ROLE … PASSWORD`), run on every deploy; prints only the role names. Test: `test/roles.test.ts`.
 - Local DB: after `pnpm db:migrate`, `kizuna_app`, `kizuna_worker` and `kizuna_auth` have no password. Set them from config with `setAppRolePassword`, `setWorkerRolePassword` and `setAuthRolePassword` (never in a migration).
 
 ## Public API (`src/index.ts` only)
-- `runMigrations(pool)`, `migrationsFolder`, `APP_ROLE` (`'kizuna_app'`), `WORKER_ROLE` (`'kizuna_worker'`), `AUTH_ROLE` (`'kizuna_auth'`), `setAppRolePassword`, `setWorkerRolePassword` and `setAuthRolePassword` (each `(pool, password)`, run on the owner connection).
+- `runMigrations(pool)`, `migrationsFolder`, `APP_ROLE` (`'kizuna_app'`), `WORKER_ROLE` (`'kizuna_worker'`), `AUTH_ROLE` (`'kizuna_auth'`), `setAppRolePassword`, `setWorkerRolePassword` and `setAuthRolePassword` (each `(pool, password)`, run on the owner connection), `applyRolePasswords(pool, env)` and `ROLE_PASSWORD_ENV`.
 
 ## Test harness (`test/harness.ts`)
 - `startTestDatabase()` starts a fresh Postgres 16 container per test file, migrates it and returns `{ pool, begin, createAppPool, createWorkerPool, workerConnectionString, stop }`. `pool` is the owner (superuser; RLS does not apply). `begin()` opens a transaction; roll it back in `afterEach` for isolation. `createAppPool({ max })` returns a pool logged in as `kizuna_app` (the API: commands, in-process dispatch), `createWorkerPool({ max })` one logged in as `kizuna_worker` (relay, queued handler runs); random passwords per container. Call `stop()` in `afterAll`; it ends open app and worker pools too.

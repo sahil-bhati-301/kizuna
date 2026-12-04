@@ -58,3 +58,27 @@ async function setRolePassword(
   ]);
   await pool.query(rows[0]!.sql);
 }
+
+/** Environment variables `db:roles` reads: one password per login role. */
+export const ROLE_PASSWORD_ENV = {
+  [APP_ROLE]: 'APP_DB_PASSWORD',
+  [WORKER_ROLE]: 'WORKER_DB_PASSWORD',
+  [AUTH_ROLE]: 'AUTH_DB_PASSWORD',
+} as const;
+
+/**
+ * Sets the three login-role passwords from `env` on the owner connection (W06-4 Q2a). Every
+ * variable is required, so a deploy never leaves a role without a password; the error names the
+ * variables, never a value. Idempotent: `ALTER ROLE … PASSWORD` can run on every deploy.
+ */
+export async function applyRolePasswords(
+  pool: Pool,
+  env: Record<string, string | undefined>,
+): Promise<string[]> {
+  const missing = Object.values(ROLE_PASSWORD_ENV).filter((name) => !env[name]);
+  if (missing.length > 0) throw new Error(`db:roles: missing ${missing.join(', ')}`);
+  await setAppRolePassword(pool, env[ROLE_PASSWORD_ENV[APP_ROLE]]!);
+  await setWorkerRolePassword(pool, env[ROLE_PASSWORD_ENV[WORKER_ROLE]]!);
+  await setAuthRolePassword(pool, env[ROLE_PASSWORD_ENV[AUTH_ROLE]]!);
+  return [APP_ROLE, WORKER_ROLE, AUTH_ROLE];
+}

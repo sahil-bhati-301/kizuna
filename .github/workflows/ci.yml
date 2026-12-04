@@ -42,6 +42,8 @@ jobs:
             turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
             turbo-${{ runner.os }}-
 
+      # Test concurrency is capped at 2 tasks by `concurrency` in turbo.json (W05 retro: two
+      # Testcontainers load timeouts), so every turbo run here and locally respects it.
       - name: Verify
         run: pnpm verify
 
@@ -120,3 +122,62 @@ jobs:
             cat "$dir/diff.json"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # W06-4 AC2: on pull requests, prove the deploy path without deploying: build the image and run
+  # the migrations, pg-boss install and role passwords against a throwaway Postgres.
+  staging-dry-run:
+    name: staging-dry-run
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: kizuna
+          POSTGRES_PASSWORD: kizuna
+          POSTGRES_DB: kizuna
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kizuna" --health-interval 5s --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://kizuna:kizuna@localhost:5432/kizuna
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the server image
+        run: docker build -f apps/server/Dockerfile -t kizuna-server .
+
+      - name: Check image size (limit 300 MB)
+        run: |
+          size=$(docker image inspect kizuna-server --format '{{.Size}}')
+          echo "image size: $((size / 1000000)) MB"
+          test "$size" -lt 300000000
+
+      - name: Both entrypoints load
+        run: |
+          # No config: each must stop with a configuration error, not a missing-module crash.
+          docker run --rm kizuna-server 2>&1 | grep -q 'Invalid configuration'
+          docker run --rm --entrypoint node kizuna-server dist/worker.js 2>&1 | grep -q 'Invalid configuration'
+
+      - name: Migrate (drizzle, then pg-boss install)
+        run: pnpm db:migrate
+
+      - name: Set role passwords
+        env:
+          APP_DB_PASSWORD: dry-run-app-password
+          WORKER_DB_PASSWORD: dry-run-worker-password
+          AUTH_DB_PASSWORD: dry-run-auth-password
+        run: pnpm db:roles

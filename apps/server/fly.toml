@@ -1,0 +1,54 @@
+# Staging api and worker (W06-4): one image, two process groups. Deploy from the repository root:
+#   flyctl deploy --config apps/server/fly.toml --dockerfile apps/server/Dockerfile --ha=false
+# (`--ha=false`: one machine per group; staging has one user.) Secrets live in Fly, not here:
+# see apps/server/CLAUDE.md "Environment".
+
+app = "kizuna-staging" # OWNER: replace with the Fly app name you created (`fly apps create`).
+
+# OWNER: pick the region, ideally the one nearest your Neon project. An EU region keeps the
+# arch 7.8 EU-hosting option open (for example "ams" or "fra"). Not chosen yet, so a deploy
+# fails until this is set.
+primary_region = "REPLACE_ME"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  LOG_LEVEL = "info"
+  PORT = "3001"
+  TRUST_PROXY = "true" # Fly's proxy adds one X-Forwarded-For hop (W06-1 AC6).
+
+[processes]
+  api = "node dist/main.js"
+  worker = "node dist/worker.js"
+
+# API: scales to zero when idle, wakes on the first request (Q3a).
+[http_service]
+  processes = ["api"]
+  internal_port = 3001
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "15s"
+    timeout = "3s"
+    grace_period = "10s"
+
+  # /ready answers 503 until the content release index is loaded and 200 with the release semver.
+  [[http_service.checks]]
+    method = "GET"
+    path = "/ready"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "30s"
+
+# Worker: no HTTP port, always on (one machine: `fly scale count worker=1` if it ever differs).
+[[vm]]
+  processes = ["api", "worker"]
+  size = "shared-cpu-1x"
+  memory = "512mb"
