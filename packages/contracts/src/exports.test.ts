@@ -9,7 +9,6 @@ describe('public surface', () => {
       'IDEMPOTENCY_KEY_HEADER',
       'MAX_PAGE_LIMIT',
       'PROBLEM_CONTENT_TYPE',
-      'buildOpenApiDocument',
       'createApiClient',
       'cursorQuerySchema',
       'errorSchema',

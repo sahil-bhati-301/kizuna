@@ -49,14 +49,16 @@ module.exports = {
     },
     {
       name: 'domain-not-to-infra',
-      comment: 'domain/ imports nothing from infra/ (arch 8.2), also in a sub-folder such as identity/.',
+      comment:
+        'domain/ imports nothing from infra/ (arch 8.2), also in a sub-folder such as identity/.',
       severity: 'error',
       from: { path: ['/src/domain/', '/src/[^/]+/domain/'] },
       to: { path: ['/src/infra/', '/src/[^/]+/infra/'] },
     },
     {
       name: 'domain-not-to-app',
-      comment: 'domain/ is the innermost layer; it does not reach into app/ (sub-folders included).',
+      comment:
+        'domain/ is the innermost layer; it does not reach into app/ (sub-folders included).',
       severity: 'error',
       from: { path: ['/src/domain/', '/src/[^/]+/domain/'] },
       to: { path: ['/src/app/', '/src/[^/]+/app/'] },
@@ -131,6 +133,13 @@ module.exports = {
         path: '^packages/',
         pathNot: ['^packages/(contracts|content|ui)/', '^packages/drills/(src/)?grading/'],
       },
+    },
+    {
+      name: 'ui-web-only',
+      comment: 'packages/ui is web-only: nothing but apps/web imports it (arch 8.2).',
+      severity: 'error',
+      from: { pathNot: ['^apps/web/', '^packages/ui/'] },
+      to: { path: '^packages/ui/' },
     },
   ],
   options: {

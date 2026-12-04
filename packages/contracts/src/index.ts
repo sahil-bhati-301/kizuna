@@ -35,6 +35,5 @@ export {
   readyResponseSchema,
 } from './routes/routes.js';
 export type { Route, HttpMethod } from './routes/routes.js';
-export { buildOpenApiDocument } from './openapi/document.js';
 export { createApiClient } from './client/client.js';
 export type { paths, components, operations } from './client/client.js';
