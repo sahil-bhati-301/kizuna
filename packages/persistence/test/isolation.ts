@@ -233,6 +233,19 @@ function appPool(db: TestDatabase): pg.Pool {
 }
 
 /**
+ * Creates `identity.user` rows (as the owner) for the harness's users, so user-owned tables with a
+ * foreign key to `identity.user` (such as `identity.user_settings`, W06-1) accept their rows.
+ */
+async function seedUsers(db: TestDatabase, ids: readonly string[]): Promise<void> {
+  for (const id of ids) {
+    await db.pool.query(`INSERT INTO identity."user" (id, email) VALUES ($1, $2)`, [
+      id,
+      `isolation-${id}@example.test`,
+    ]);
+  }
+}
+
+/**
  * Seeds data as a fresh user A (`setup`) and calls `repoMethod` as a fresh user B. Throws if:
  * - any string value of A's rows (ids, user_id, text columns) appears in B's result or error;
  * - any of A's rows (in any RLS-enabled table) was changed or deleted, or A gained rows;
@@ -248,6 +261,7 @@ export async function assertIsolated<S>(
 ): Promise<void> {
   const app = appPool(db);
   const [userA, userB, userC] = [randomUUID(), randomUUID(), randomUUID()];
+  await seedUsers(db, [userA, userB, userC]);
   const seeded = await withUserTx(app, { userId: userA }, setup);
   const tables = await userTables(db.pool);
 

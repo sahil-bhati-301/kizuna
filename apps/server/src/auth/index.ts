@@ -247,8 +247,18 @@ export function createAuth(deps: CreateAuthDeps): AuthService {
 
   return {
     async handle(request, reply) {
-      const [rawPath = '', search = ''] = request.url.split(/\?(.*)/s);
-      const path = rawPath.slice(AUTH_PREFIX.length);
+      // The decoded, normalised path (./path.ts): what the limits match is what Better Auth gets.
+      const apiPath = request.apiPath;
+      if (apiPath === null || !apiPath.startsWith(`${AUTH_PREFIX}/`)) {
+        return sendProblem(reply, request, {
+          status: 404,
+          slug: 'not-found',
+          detail: 'No such auth route.',
+          unexpected: false,
+        });
+      }
+      const path = apiPath.slice(AUTH_PREFIX.length);
+      const search = request.url.includes('?') ? request.url.slice(request.url.indexOf('?')) : '';
       const body = (request.body ?? {}) as Record<string, unknown>;
       const query = (request.query ?? {}) as Record<string, unknown>;
 
@@ -280,7 +290,7 @@ export function createAuth(deps: CreateAuthDeps): AuthService {
       if (request.method !== 'GET' && request.method !== 'HEAD' && request.body !== undefined) {
         init.body = JSON.stringify(request.body);
       }
-      const url = `${baseURL}${path}${search ? `?${search}` : ''}`;
+      const url = `${baseURL}${path.split('/').map(encodeURIComponent).join('/')}${search}`;
       const res = await store.run({ timezone, method }, () => auth.handler(new Request(url, init)));
 
       void reply.code(res.status);

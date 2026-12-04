@@ -12,7 +12,7 @@ Identity, engagement and billing (arch §2.2), shipped as one package with a sub
 ## Layout
 - `src/identity/domain/`: pure code. `zone.ts` (Intl time zone maths, not exported), `learning-day.ts`, `schedule-entry.ts` (types), `schedule.ts`, `settings.ts`. Goldens in `__golden__/` are hand-computed: never regenerate them from the code.
 - `src/identity/app/register-user.ts`, `src/identity/infra/user-settings-repo.ts` (W06-1); W06-5 adds the settings endpoints.
-- `src/identity/schema/tables.ts`: Drizzle source of the identity schema (`user`, `session`, `account`, `verification`, `user_settings`), read only by drizzle-kit (`drizzle.config.ts`). Migration `0008_identity_schema.sql` adds the `kizuna_auth` role, grants and RLS by hand. Better Auth owns the first four (apps/server/CLAUDE.md, Auth). `user_settings` has no foreign key to `user` (the isolation harness seeds settings for users without a `user` row); W16 deletes by `user_id`. `daily_goal_minutes` is text (`5`, `10`, `20`, `clear-all-due`); check constraints mirror the W06-2 ranges.
+- `src/identity/schema/tables.ts`: Drizzle source of the identity schema (`user`, `session`, `account`, `verification`, `user_settings`), read only by drizzle-kit (`drizzle.config.ts`). Migration `0008_identity_schema.sql` adds the `kizuna_auth` role, grants and RLS by hand. Better Auth owns the first four (apps/server/CLAUDE.md, Auth). `user_settings.user_id` references `user` (ON DELETE CASCADE). `daily_goal_minutes` is text (`5`, `10`, `20`, `clear-all-due`); check constraints mirror the W06-2 ranges.
 - Areas may call each other directly (account.md §2.2); other modules use `src/index.ts`.
 
 ## Decisions (W06-2)

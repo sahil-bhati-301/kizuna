@@ -97,15 +97,13 @@ export const verification = identitySchema.table(
   (t) => [index('verification_identifier_idx').on(t.identifier)],
 );
 
-/**
- * One row per user (account.md §7.5). User-owned: RLS via `kernel.enable_user_rls`. No foreign key
- * to `user`: the isolation harness seeds settings for users that have no `user` row, and the
- * deletion cascade (W16) deletes by `user_id` in every schema anyway.
- */
+/** One row per user (account.md §7.5). User-owned: RLS via `kernel.enable_user_rls`. */
 export const userSettings = identitySchema.table(
   'user_settings',
   {
-    userId: uuid('user_id').primaryKey(),
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => user.id, { onDelete: 'cascade' }),
     /** `5`, `10`, `20` or `clear-all-due` (W06-2 Q3a), so text. */
     dailyGoalMinutes: text('daily_goal_minutes').notNull().default('10'),
     desiredRetention: doublePrecision('desired_retention').notNull().default(0.9),

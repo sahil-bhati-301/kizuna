@@ -10,6 +10,7 @@ import {
 import type { Pool } from 'pg';
 import type { AuthService } from './auth/index.js';
 import { createOriginCheck } from './auth/origin.js';
+import { normalisePath } from './auth/path.js';
 import type { Config } from './config.js';
 import { createRequestCtx, resolveRequestId, setRequestUser } from './ctx.js';
 import { errorHandler, notFoundHandler } from './errors.js';
@@ -71,7 +72,9 @@ export function buildApp(deps: AppDeps): BuiltApp {
     // Fastify's completion line uses the logger bound at request start, before the user is known.
     // We log our own in onResponse so it carries userHash once auth has set a user.
     disableRequestLogging: true,
-    trustProxy: deps.config.TRUST_PROXY ?? false,
+    // One hop: the client is the address our proxy appended (rightmost X-Forwarded-For entry),
+    // not the leftmost one, which the client controls (W06-1 AC6).
+    trustProxy: deps.config.TRUST_PROXY ? (_address: string, hop: number) => hop < 1 : false,
   });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -86,8 +89,10 @@ export function buildApp(deps: AppDeps): BuiltApp {
   });
 
   app.decorateRequest('ctx');
+  app.decorateRequest('apiPath', null);
   app.addHook('onRequest', async (request, reply) => {
     request.ctx = createRequestCtx(request.id, deps.clock);
+    request.apiPath = normalisePath(request.url);
     void reply.header('x-request-id', request.ctx.requestId);
   });
 
@@ -98,7 +103,7 @@ export function buildApp(deps: AppDeps): BuiltApp {
   if (auth) {
     // A valid session cookie makes the request a user's: ctx.userId, ctx.tz, log userHash (AC4).
     app.addHook('onRequest', async (request, reply) => {
-      if (!request.url.startsWith('/v1/')) return;
+      if (!request.apiPath?.startsWith('/v1/')) return;
       const user = await auth.sessionUser(request, reply);
       if (user) setRequestUser(request, user, deps.config.LOG_HASH_KEY);
     });

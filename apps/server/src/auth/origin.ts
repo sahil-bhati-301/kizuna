@@ -1,5 +1,6 @@
 import { ForbiddenError } from '@kizuna/kernel';
 import type { FastifyRequest } from 'fastify';
+import './path.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -28,7 +29,13 @@ export function createOriginCheck(allowed: readonly string[]) {
   const origins = new Set(allowed);
   return async (request: FastifyRequest): Promise<void> => {
     if (SAFE_METHODS.has(request.method)) return;
-    if (!isGuarded(request.url.split('?')[0]!)) return;
+    // The matched route pattern and the decoded path, never the raw URL: Fastify routes
+    // `/%761/things` to /v1/things. A path that cannot be decoded is guarded too.
+    const path = request.apiPath;
+    const pattern = request.routeOptions.url;
+    const guarded =
+      path === null || isGuarded(path) || (pattern !== undefined && isGuarded(pattern));
+    if (!guarded) return;
     const origin = first(request.headers.origin);
     const referer = first(request.headers.referer);
     const source = origin !== undefined ? origin : referer ? originOf(referer) : undefined;

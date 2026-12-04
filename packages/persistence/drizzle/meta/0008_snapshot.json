@@ -1,5 +1,5 @@
 {
-  "id": "c04e8ee7-48e4-4480-87a5-95bf6db9de7f",
+  "id": "b45abcab-2ad3-4e5f-b9ec-7797745d43da",
   "prevId": "d32fda87-b348-4ff6-bcf2-84960f6c480e",
   "version": "7",
   "dialect": "postgresql",
@@ -1641,7 +1641,18 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "user_settings_user_id_user_id_fk": {
+          "name": "user_settings_user_id_user_id_fk",
+          "tableFrom": "user_settings",
+          "tableTo": "user",
+          "schemaTo": "identity",
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
