@@ -70,3 +70,5 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W05-1 review) `@kizuna/contracts` barrel exports `buildOpenApiDocument`, so `zod-openapi` reaches the browser bundle (browser-safe, only bloat). Move it to an `./openapi` subpath export before W06-3 uses the client.
 - (W05-1 review) problem+json: `type` is a plain string (RFC 9457 says URI reference) and `instance` is required (RFC: optional). Revisit when W05-2 writes the error handler.
 - (W05-4) Chain `pnpm db:migrate` with the pg-boss install (`pnpm --filter @kizuna/server migrate:jobs`) so local and deploy migrate in one step (root package.json, outside W05-4's packages).
+- (W06-2 review) Domain purity rules (`domain-no-io`, `sub-module-domain-kernel-only`, the ESLint domain rule) do not catch `fetch` or `process` used as globals. Add a `no-restricted-globals` rule for `domain/` folders.
+- (W06-2) `domain-no-io` in `.dependency-cruiser.cjs` matches `/src/domain/` only (a kernel test pins the path); sub-module domains rely on `sub-module-domain-kernel-only`. Generalise to `/src/(*/)?domain/` and update the kernel test.
