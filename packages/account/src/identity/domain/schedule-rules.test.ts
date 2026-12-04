@@ -5,7 +5,7 @@ import { learningDayBounds, learningDayOf, type LocalDate } from './learning-day
 import { changeSchedule, type Schedule } from './schedule.js';
 
 // Review follow-ups to W06-2: the `skipped` flag on bounds (Q6a), schedule ordering, and a
-// second change in the same learning day (Q8, provisional).
+// second change in the same learning day (Q8a).
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -137,7 +137,7 @@ describe('schedule shape', () => {
   });
 });
 
-describe('a second change in the same learning day (Q8, provisional)', () => {
+describe('a second change in the same learning day (Q8a)', () => {
   it('replaces the pending entry, which has not taken effect yet', () => {
     const once = changeSchedule(
       single('UTC', 4),
