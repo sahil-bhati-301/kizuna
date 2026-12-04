@@ -39,4 +39,17 @@ describe('error serialiser scrubbing', () => {
     expect(text).toContain('[redacted]');
     expect(text).toContain('database error');
   });
+
+  it('never logs WORKER_DATABASE_URL or its password', () => {
+    const url = 'postgres://kizuna_worker:w0rker-pw@db.internal:5432/kizuna';
+    const stream = new PassThrough();
+    const log = createLogger(
+      { LOG_LEVEL: 'debug', NODE_ENV: 'test', WORKER_DATABASE_URL: url },
+      stream,
+    );
+    log.error({ err: new Error(`connect failed for ${url} with w0rker-pw`) }, 'database error');
+    const text = (stream.read() as Buffer).toString();
+    for (const secret of [url, 'w0rker-pw']) expect(text).not.toContain(secret);
+    expect(text).toContain('[redacted]');
+  });
 });
