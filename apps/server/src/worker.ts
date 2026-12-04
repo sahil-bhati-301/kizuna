@@ -1,7 +1,7 @@
 import type { EventHandler } from '@kizuna/kernel/db';
 import { startEventWorker } from './compose.js';
-import { ConfigError, parseConfig, parseMigrateConfig } from './config.js';
-import { createPool } from './db.js';
+import { ConfigError, parseMigrateConfig, parseWorkerConfig } from './config.js';
+import { createWorkerPool } from './db.js';
 import { installJobQueue } from './job-queue.js';
 import { createLogger, toKernelLogger } from './logger.js';
 
@@ -21,16 +21,18 @@ async function migrateJobs(): Promise<void> {
   process.stdout.write('pg-boss schema installed and up to date\n');
 }
 
-/** Worker entrypoint: the outbox relay and the pg-boss event handlers, as `kizuna_app`. */
+/**
+ * Worker entrypoint: the outbox relay and the pg-boss event handlers, as `kizuna_worker`
+ * (`WORKER_DATABASE_URL`, W05-4 Q5a).
+ */
 async function main(): Promise<void> {
   // The only place (with main.ts) that reads the environment.
-  const config = parseConfig(process.env);
+  const config = parseWorkerConfig(process.env);
   const logger = createLogger(config);
-  // Handler transactions may run longer than an API query.
-  const pool = createPool(config, logger, { queryTimeoutMs: 30_000 });
+  const pool = createWorkerPool(config, logger);
   const worker = await startEventWorker({
     pool,
-    connectionString: config.DATABASE_URL,
+    connectionString: config.WORKER_DATABASE_URL,
     logger: toKernelLogger(logger),
     handlers,
   });

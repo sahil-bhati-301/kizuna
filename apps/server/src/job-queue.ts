@@ -4,7 +4,7 @@ import { PgBoss, type ConstructorOptions } from 'pg-boss';
 export const JOB_QUEUE_SCHEMA = 'pgboss';
 
 /**
- * Runtime pg-boss options for the worker, which logs in as `kizuna_app` (W05-4 Q4a). It holds DML
+ * Runtime pg-boss options for the worker, which logs in as `kizuna_worker` (W05-4 Q4a, Q5a). It holds DML
  * only on `pgboss`, so everything that needs DDL or ownership is off: no install or migration
  * (`migrate: false` also keeps the background migrator off), no REINDEX, no cron scheduler (no
  * schedules yet). Maintenance (supervise) runs: it only updates and deletes rows.
@@ -24,7 +24,7 @@ export function runtimeBossOptions(connectionString: string): ConstructorOptions
 
 /**
  * Installs or migrates the pg-boss schema. Owner connection only, at migrate time, after the
- * Drizzle journal (`migrate:jobs`; W05-4 Q4a). Tables it creates get `kizuna_app` DML from the
+ * Drizzle journal (`migrate:jobs`; W05-4 Q4a). Tables it creates get `kizuna_worker` DML from the
  * default privileges in migration 0007. Resolves once the schema matches this pg-boss version.
  */
 export async function installJobQueue(ownerConnectionString: string): Promise<void> {

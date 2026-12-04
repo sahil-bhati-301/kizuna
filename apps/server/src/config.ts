@@ -24,6 +24,20 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
   return parseWith(configSchema, env);
 }
 
+/**
+ * The worker's environment (W05-4 Q5a): `WORKER_DATABASE_URL` logs in as `kizuna_worker`, not the
+ * API's role, so the worker never reads `DATABASE_URL`. No PORT or HOST: it serves nothing.
+ */
+export const workerConfigSchema = configSchema
+  .pick({ NODE_ENV: true, LOG_LEVEL: true, LOG_HASH_KEY: true })
+  .extend({ WORKER_DATABASE_URL: z.string().min(1, 'is required') });
+export type WorkerConfig = z.infer<typeof workerConfigSchema>;
+
+/** Parses the worker's environment (`worker.js` without `--migrate-jobs`). */
+export function parseWorkerConfig(env: Record<string, string | undefined>): WorkerConfig {
+  return parseWith(workerConfigSchema, env);
+}
+
 /** The migrate step's environment: only `DATABASE_URL`, which there is the owner's connection. */
 export const migrateConfigSchema = configSchema.pick({ DATABASE_URL: true });
 export type MigrateConfig = z.infer<typeof migrateConfigSchema>;

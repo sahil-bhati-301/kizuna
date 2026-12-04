@@ -15,9 +15,9 @@ import { PgBoss, type Db, type JobWithMetadata } from 'pg-boss';
 import { runtimeBossOptions } from './job-queue.js';
 
 export interface EventWorkerOptions {
-  /** App pool (`kizuna_app`) for the relay and handler transactions (W05-4 Q4a). */
+  /** Worker pool (`kizuna_worker`) for the relay and handler transactions (W05-4 Q4a, Q5a). */
   readonly pool: pg.Pool;
-  /** App-role connection string for pg-boss's own pool (`migrate: false`). */
+  /** Worker-role connection string for pg-boss's own pool (`migrate: false`). */
   readonly connectionString: string;
   readonly logger: Logger;
   readonly handlers: readonly EventHandler[];
@@ -77,7 +77,7 @@ function errorMessage(error: unknown): string {
 }
 
 /**
- * Starts the event worker (platform §2.3, §7.6): pg-boss as `kizuna_app`, one queue per consumer
+ * Starts the event worker (platform §2.3, §7.6): pg-boss as `kizuna_worker`, one queue per consumer
  * and event type subscribed to that type (Q1a), with retries and a dead-letter queue (Q3a), a
  * pg-boss worker per queue running the handler, and the `outbox.relay` loop publishing outbox rows
  * to every subscribed queue in the relay transaction (Q2a).

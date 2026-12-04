@@ -2,7 +2,13 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import pg from 'pg';
-import { APP_ROLE, runMigrations, setAppRolePassword } from '../src/index.js';
+import {
+  APP_ROLE,
+  runMigrations,
+  setAppRolePassword,
+  setWorkerRolePassword,
+  WORKER_ROLE,
+} from '../src/index.js';
 
 export function dockerAvailable(): boolean {
   try {
@@ -30,6 +36,10 @@ export interface TestDatabase {
   begin(): Promise<{ client: pg.PoolClient; rollback(): Promise<void> }>;
   /** A new pool logged in as `kizuna_app` (RLS applies). `stop()` ends any still open. */
   createAppPool(options?: { max?: number }): pg.Pool;
+  /** A new pool logged in as `kizuna_worker` (relay, pg-boss, handlers; RLS applies). */
+  createWorkerPool(options?: { max?: number }): pg.Pool;
+  /** Connection string of `kizuna_worker` (for pg-boss). */
+  workerConnectionString: string;
   stop(): Promise<void>;
 }
 
@@ -46,7 +56,17 @@ export async function startTestDatabase(): Promise<TestDatabase> {
   const appUri = new URL(container.getConnectionUri());
   appUri.username = APP_ROLE;
   appUri.password = appPassword;
+  const workerPassword = randomBytes(18).toString('base64url');
+  await setWorkerRolePassword(pool, workerPassword);
+  const workerUri = new URL(container.getConnectionUri());
+  workerUri.username = WORKER_ROLE;
+  workerUri.password = workerPassword;
   const appPools: pg.Pool[] = [];
+  const open = (uri: URL, max = 10) => {
+    const p = new pg.Pool({ connectionString: uri.toString(), max });
+    appPools.push(p);
+    return p;
+  };
   return {
     pool,
     async begin() {
@@ -64,10 +84,12 @@ export async function startTestDatabase(): Promise<TestDatabase> {
       };
     },
     createAppPool(options = {}) {
-      const app = new pg.Pool({ connectionString: appUri.toString(), max: options.max ?? 10 });
-      appPools.push(app);
-      return app;
+      return open(appUri, options.max);
     },
+    createWorkerPool(options = {}) {
+      return open(workerUri, options.max);
+    },
+    workerConnectionString: workerUri.toString(),
     async stop() {
       await Promise.all(appPools.filter((p) => !p.ended).map((p) => p.end()));
       await pool.end();

@@ -4,8 +4,9 @@
 // over random interleavings of relay, duplicate sends and in-process dispatch (AC5).
 // The pg-boss path (two workers, retries, dead letter, N >= 50 end to end) is in
 // apps/server/src/event-worker.test.ts.
-// Q4a: every runtime path (commands, relay, handlers, dispatch) runs on an app pool (kizuna_app);
-// the owner pool only creates fixtures, resets tables and reads the results.
+// Q4a and Q5a: commands and in-process dispatch run on an app pool (kizuna_app, as the API does);
+// the relay and queued handler deliveries run on a worker pool (kizuna_worker); the owner pool
+// only creates fixtures, resets tables and reads the results.
 import {
   createFakeClock,
   createIdGenerator,
@@ -29,6 +30,7 @@ import fc from 'fast-check';
 import type pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { skipReason, startTestDatabase, type TestDatabase } from './harness.js';
+import { createFixtureTable, noteRepo } from './isolation.js';
 
 const reason = skipReason();
 if (reason) console.warn(`[persistence] skipping outbox test: ${reason}`);
@@ -59,8 +61,10 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
   let db: TestDatabase;
   /** Owner: fixtures, resets and checks. */
   let owner: pg.Pool;
-  /** kizuna_app: every runtime path (Q4a). */
+  /** kizuna_app: commands and in-process dispatch (the API). */
   let pool: pg.Pool;
+  /** kizuna_worker: relay and queued handler deliveries (Q5a). */
+  let worker: pg.Pool;
 
   const count = async (sql: string, values: unknown[] = []) =>
     Number((await owner.query<{ n: string }>(sql, values)).rows[0]!.n);
@@ -78,6 +82,7 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
     db = await startTestDatabase();
     owner = db.pool;
     pool = db.createAppPool({ max: 20 });
+    worker = db.createWorkerPool({ max: 20 });
     await owner.query('CREATE SCHEMA test_fx');
     await owner.query(
       'CREATE TABLE test_fx.effect (consumer text NOT NULL, event_id uuid NOT NULL)',
@@ -136,8 +141,8 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
       const publish = async (_tx: TxQuery, e: DomainEvent) => {
         sent.push(e);
       };
-      expect(await relayOnce({ pool, publish, batchSize: 10 })).toBe(3);
-      expect(await relayOnce({ pool, publish, batchSize: 10 })).toBe(0);
+      expect(await relayOnce({ pool: worker, publish, batchSize: 10 })).toBe(3);
+      expect(await relayOnce({ pool: worker, publish, batchSize: 10 })).toBe(0);
       expect(sent.map((e) => e.id).sort()).toEqual(events.map((e) => e.id).sort());
       for (const e of events) {
         const got = sent.find((s) => s.id === e.id)!;
@@ -156,7 +161,7 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
       const seenInTx: unknown[] = [];
       await expect(
         relayOnce({
-          pool,
+          pool: worker,
           publish: async (tx) => {
             // The row is locked by this transaction, still unpublished from outside.
             seenInTx.push((await tx.query('SELECT 1 AS ok')).rows[0]);
@@ -171,7 +176,11 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
       ).toBe(1);
       const sent: string[] = [];
       expect(
-        await relayOnce({ pool, publish: async (_tx, ev) => void sent.push(ev.id), batchSize: 10 }),
+        await relayOnce({
+          pool: worker,
+          publish: async (_tx, ev) => void sent.push(ev.id),
+          batchSize: 10,
+        }),
       ).toBe(1);
       expect(sent).toEqual([e.id]);
     });
@@ -186,7 +195,7 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
       const sent1: string[] = [];
       const sent2: string[] = [];
       const relay1 = relayOnce({
-        pool,
+        pool: worker,
         publish: async (_tx, e) => {
           sent1.push(e.id);
           await gate;
@@ -196,7 +205,7 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
       while (sent1.length === 0) await sleep(10);
       // relay1 holds row locks; with SKIP LOCKED relay2 takes the other rows without waiting.
       const relay2 = relayOnce({
-        pool,
+        pool: worker,
         publish: async (_tx, e) => void sent2.push(e.id),
         batchSize: 10,
       });
@@ -210,7 +219,7 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
       expect(await relay1).toBe(10);
       expect(new Set([...sent1, ...sent2]).size).toBe(20);
       expect(sent1.filter((id) => sent2.includes(id))).toEqual([]);
-      expect(await relayOnce({ pool, publish: async () => {}, batchSize: 10 })).toBe(0);
+      expect(await relayOnce({ pool: worker, publish: async () => {}, batchSize: 10 })).toBe(0);
     });
   });
 
@@ -218,16 +227,16 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
     it('a second delivery of the same event is a no-op', async () => {
       const h = counting('alpha');
       const e = ping('d');
-      expect(await h.handle(pool, e)).toBe('processed');
-      expect(await h.handle(pool, e)).toBe('duplicate');
+      expect(await h.handle(worker, e)).toBe('processed');
+      expect(await h.handle(worker, e)).toBe('duplicate');
       expect(await effects('alpha', e.id)).toBe(1);
       expect(await processed('alpha')).toBe(1);
     });
 
     it('dedup is per consumer: another consumer still processes the event', async () => {
       const e = ping('per-consumer');
-      expect(await counting('alpha').handle(pool, e)).toBe('processed');
-      expect(await counting('beta').handle(pool, e)).toBe('processed');
+      expect(await counting('alpha').handle(worker, e)).toBe('processed');
+      expect(await counting('beta').handle(worker, e)).toBe('processed');
       expect(await effects('alpha', e.id)).toBe(1);
       expect(await effects('beta', e.id)).toBe(1);
     });
@@ -235,10 +244,10 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
     it('a throwing handler leaves no dedup row and no effect, and its retry processes it', async () => {
       const h = counting('alpha', { failTimes: 1 });
       const e = ping('retry');
-      await expect(h.handle(pool, e)).rejects.toThrow(/transient failure/);
+      await expect(h.handle(worker, e)).rejects.toThrow(/transient failure/);
       expect(await processed('alpha')).toBe(0);
       expect(await effects('alpha')).toBe(0);
-      expect(await h.handle(pool, e)).toBe('processed');
+      expect(await h.handle(worker, e)).toBe('processed');
       expect(await processed('alpha')).toBe(1);
       expect(await effects('alpha')).toBe(1);
     });
@@ -246,7 +255,7 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
     it('concurrent deliveries of one event: exactly one is processed', async () => {
       const h = counting('alpha');
       const e = ping('race');
-      const results = await Promise.all(Array.from({ length: 5 }, () => h.handle(pool, e)));
+      const results = await Promise.all(Array.from({ length: 5 }, () => h.handle(worker, e)));
       expect(results.filter((r) => r === 'processed')).toHaveLength(1);
       expect(results.filter((r) => r === 'duplicate')).toHaveLength(4);
       expect(await effects('alpha', e.id)).toBe(1);
@@ -260,8 +269,8 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
         );
         seen.push(rows[0]!.u);
       });
-      await h.handle(pool, createEvent({ newId, clock }, 'UserScoped', { userId: USER }));
-      await h.handle(pool, createEvent({ newId, clock }, 'UserScoped', { message: 'none' }));
+      await h.handle(worker, createEvent({ newId, clock }, 'UserScoped', { userId: USER }));
+      await h.handle(worker, createEvent({ newId, clock }, 'UserScoped', { message: 'none' }));
       expect(seen).toEqual([USER, null]);
     });
   });
@@ -270,8 +279,12 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
     /** Relays the outbox and delivers each published event to `handler`, as the worker would. */
     async function outboxPath(handler: EventHandler) {
       const published: DomainEvent[] = [];
-      await relayOnce({ pool, publish: async (_tx, e) => void published.push(e), batchSize: 100 });
-      for (const e of published) await handler.handle(pool, e);
+      await relayOnce({
+        pool: worker,
+        publish: async (_tx, e) => void published.push(e),
+        batchSize: 100,
+      });
+      for (const e of published) await handler.handle(worker, e);
     }
 
     it('dispatch first, then the outbox copy: the handler runs once', async () => {
@@ -349,14 +362,14 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
             const delivered: DomainEvent[] = [];
             const deliver = async (e: DomainEvent) => {
               delivered.push(e);
-              await Promise.all(handlers.map((h) => h.handle(pool, e)));
+              await Promise.all(handlers.map((h) => h.handle(worker, e)));
             };
             const step = async (o: { kind: string; event: number }) => {
               const e = events[o.event % n]!;
               if (o.kind === 'dispatch') await dispatcher.dispatch([e]);
               else if (o.kind === 'relay')
                 await relayOnce({
-                  pool,
+                  pool: worker,
                   publish: async (_tx, ev) => void delivered.push(ev),
                   batchSize: 3,
                 });
@@ -366,7 +379,7 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
                   e.id,
                 ]);
                 await relayOnce({
-                  pool,
+                  pool: worker,
                   publish: async (_tx, ev) => void delivered.push(ev),
                   batchSize: 3,
                 });
@@ -377,13 +390,13 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
             // Drain: relay everything left, then deliver every relayed copy (duplicates included).
             while (
               (await relayOnce({
-                pool,
+                pool: worker,
                 publish: async (_tx, ev) => void delivered.push(ev),
                 batchSize: 3,
               })) > 0
             );
             for (const e of [...delivered])
-              await Promise.all(handlers.map((h) => h.handle(pool, e)));
+              await Promise.all(handlers.map((h) => h.handle(worker, e)));
             for (const c of consumers) {
               expect(await effects(c)).toBe(n);
               expect(await processed(c)).toBe(n);
@@ -393,5 +406,58 @@ describe.skipIf(reason !== undefined)('outbox, relay and handler dedup (Postgres
         { numRuns: 25 },
       );
     }, 120_000);
+  });
+  describe('Q5a: kizuna_app appends only; kizuna_worker relays and handles under RLS', () => {
+    const denied = { code: '42501' };
+
+    it('kizuna_app can INSERT into kernel.outbox but cannot SELECT or UPDATE it', async () => {
+      const e = ping('app-only-inserts');
+      await withUserTx(pool, { userId: USER }, (tx) => appendToOutbox(tx, e));
+      await expect(pool.query('SELECT id, payload FROM kernel.outbox')).rejects.toMatchObject(
+        denied,
+      );
+      await expect(
+        pool.query('UPDATE kernel.outbox SET published_at = now() WHERE id = $1', [e.id]),
+      ).rejects.toMatchObject(denied);
+      await expect(
+        relayOnce({ pool, publish: async () => {}, batchSize: 10 }),
+      ).rejects.toMatchObject(denied);
+      expect(
+        await count('SELECT count(*) AS n FROM kernel.outbox WHERE published_at IS NULL'),
+      ).toBe(1);
+    });
+
+    it('kizuna_app has nothing on pgboss; kizuna_worker has USAGE and no CREATE', async () => {
+      const { rows } = await owner.query<{ role: string; usage: boolean; create: boolean }>(
+        `SELECT r AS role, has_schema_privilege(r, 'pgboss', 'USAGE') AS usage,
+                has_schema_privilege(r, 'pgboss', 'CREATE') AS create
+           FROM unnest(ARRAY['kizuna_app', 'kizuna_worker']) AS r ORDER BY r`,
+      );
+      expect(rows).toEqual([
+        { role: 'kizuna_app', usage: false, create: false },
+        { role: 'kizuna_worker', usage: true, create: false },
+      ]);
+    });
+
+    it('kizuna_worker logs in without superuser or BYPASSRLS', async () => {
+      const { rows } = await worker.query<{ who: string; su: boolean; bypass: boolean }>(
+        `SELECT current_user AS who, rolsuper AS su, rolbypassrls AS bypass
+           FROM pg_roles WHERE rolname = current_user`,
+      );
+      expect(rows).toEqual([{ who: 'kizuna_worker', su: false, bypass: false }]);
+    });
+
+    it('kizuna_worker reaches user tables through withUserTx, and RLS still isolates users', async () => {
+      await createFixtureTable(db);
+      const other = '0190a000-0000-7000-8000-0000000000bb';
+      const { id } = await withUserTx(worker, { userId: USER }, (tx) =>
+        noteRepo.create(tx, 'worker-wrote-this'),
+      );
+      expect(
+        await withUserTx(worker, { userId: USER }, (tx) => noteRepo.getById(tx, id)),
+      ).toMatchObject({ id, user_id: USER });
+      expect(await withUserTx(worker, { userId: other }, (tx) => noteRepo.list(tx))).toEqual([]);
+      expect((await worker.query('SELECT * FROM test_fixture.note')).rows).toEqual([]);
+    });
   });
 });

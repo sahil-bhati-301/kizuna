@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ConfigError, parseConfig } from './config.js';
+import { ConfigError, parseConfig, parseWorkerConfig } from './config.js';
 
 const good = { DATABASE_URL: 'postgres://u:p@localhost/db', LOG_HASH_KEY: 'k'.repeat(32) };
 
@@ -48,5 +48,31 @@ describe('parseConfig', () => {
 
   it('rejects an unknown LOG_LEVEL', () => {
     expect(() => parseConfig({ ...good, LOG_LEVEL: 'loud' })).toThrow(/LOG_LEVEL/);
+  });
+});
+
+describe('parseWorkerConfig (W05-4 Q5a)', () => {
+  const worker = {
+    WORKER_DATABASE_URL: 'postgres://kizuna_worker:p@localhost/db',
+    LOG_HASH_KEY: 'k'.repeat(32),
+  };
+
+  it('reads WORKER_DATABASE_URL and never DATABASE_URL', () => {
+    const config = parseWorkerConfig({ ...worker, DATABASE_URL: 'postgres://kizuna_app:p@x/db' });
+    expect(config).toMatchObject({
+      WORKER_DATABASE_URL: worker.WORKER_DATABASE_URL,
+      LOG_LEVEL: 'info',
+      NODE_ENV: 'development',
+    });
+    expect(config).not.toHaveProperty('DATABASE_URL');
+  });
+
+  it('names a missing WORKER_DATABASE_URL on one line, even when DATABASE_URL is set', () => {
+    expect(() =>
+      parseWorkerConfig({
+        DATABASE_URL: 'postgres://u:p@localhost/db',
+        LOG_HASH_KEY: worker.LOG_HASH_KEY,
+      }),
+    ).toThrow(/^Invalid configuration: WORKER_DATABASE_URL is required$/);
   });
 });

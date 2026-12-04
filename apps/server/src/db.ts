@@ -1,5 +1,5 @@
 import pg from 'pg';
-import type { Config } from './config.js';
+import type { Config, WorkerConfig } from './config.js';
 import type { AppLogger } from './logger.js';
 
 /** The app-role pool (DATABASE_URL logs in as kizuna_app). Short timeouts keep /ready quick. */
@@ -8,10 +8,25 @@ export function createPool(
   logger: AppLogger,
   options: { queryTimeoutMs?: number } = {},
 ): pg.Pool {
+  return openPool(config.DATABASE_URL, logger, options.queryTimeoutMs ?? 2_000);
+}
+
+/**
+ * The worker pool (WORKER_DATABASE_URL logs in as kizuna_worker, W05-4 Q5a). Handler
+ * transactions may run longer than an API query: 30 s query timeout.
+ */
+export function createWorkerPool(
+  config: Pick<WorkerConfig, 'WORKER_DATABASE_URL'>,
+  logger: AppLogger,
+): pg.Pool {
+  return openPool(config.WORKER_DATABASE_URL, logger, 30_000);
+}
+
+function openPool(connectionString: string, logger: AppLogger, queryTimeoutMs: number): pg.Pool {
   const pool = new pg.Pool({
-    connectionString: config.DATABASE_URL,
+    connectionString,
     connectionTimeoutMillis: 2_000,
-    query_timeout: options.queryTimeoutMs ?? 2_000,
+    query_timeout: queryTimeoutMs,
     idleTimeoutMillis: 30_000,
   });
   // An idle connection dropping must not crash the process.
