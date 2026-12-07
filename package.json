@@ -17,6 +17,7 @@
     "db:down": "docker compose down",
     "db:migrate": "drizzle-kit migrate && turbo run build --filter=@kizuna/server --output-logs=errors-only && DATABASE_URL=${DATABASE_URL:-postgres://kizuna:kizuna@localhost:5432/kizuna} pnpm --filter @kizuna/server migrate:jobs",
     "db:roles": "turbo run build --filter=@kizuna/persistence --output-logs=errors-only && node packages/persistence/dist/roles-cli.js",
+    "smoke:staging": "pnpm --filter @kizuna/smoke smoke",
     "sim:snapshot": "pnpm --filter @kizuna/pipeline sim:snapshot",
     "sim:workload": "turbo run build --filter=@kizuna/sim --output-logs=errors-only >&2 && node packages/sim/dist/cli/workload.js",
     "sim:facets": "turbo run build --filter=@kizuna/sim --output-logs=errors-only >&2 && node packages/sim/dist/cli/facets.js"

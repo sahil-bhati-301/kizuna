@@ -70,3 +70,6 @@ Staging is one Fly app (`apps/server/fly.toml`) with two process groups from one
 - Add a feature route: add it to the contracts table, then a handler in `createHandlers`. No ad hoc `app.get`.
 - `main.ts` listens, then `loadReleaseIndex(pool)` once (W05-5); `buildApp({ content })` gets a getter. `/ready` runs `select 1`, answers 503 until the index is loaded, and returns `release.semver`; `/health` never touches the database.
 - Tests: `src/**/*.test.ts` (Vitest, `app.inject`). `ready.test.ts` uses Testcontainers (skips locally without Docker; never in CI).
+
+### Staging web (W06-7)
+Fly secrets for the web origin: `WEB_ORIGINS=https://staging.<domain>`, `AUTH_BASE_URL=https://staging.<domain>/api/auth` (so Google's redirect URI is `https://staging.<domain>/api/auth/callback/google`), `TRUST_PROXY=true` (the request arrives through Vercel then Fly). The session cookie is then `__Secure-kizuna.session_token` on the staging host: Secure, HttpOnly, SameSite=Lax (covered by `auth.int.test.ts`; `e2e/smoke` checks the OAuth-state cookie of the proxied sign-in). Smoke: `SMOKE_BASE_URL=https://staging.<domain> pnpm smoke:staging`.

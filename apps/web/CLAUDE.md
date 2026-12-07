@@ -11,3 +11,9 @@ Next.js App Router client for Kizuna (arch §7.1). May import only contracts, dr
 ## How to test
 - `pnpm verify:affected` (Vitest component tests with a stubbed `ApiProvider`; see `src/test-utils.tsx`).
 - E2E (Docker needed): `E2E_CHROME_PATH=/usr/bin/google-chrome pnpm --filter @kizuna/web e2e` (omit the variable where `playwright install chromium` works). `e2e/global-setup.ts` starts Testcontainers Postgres, migrates, builds the server, starts the API on 3101 (dev mailer, `GET /api/dev/mailbox`) and `next dev` on 3100. Build the server first: `pnpm exec turbo run build --filter=@kizuna/server`.
+
+## Deploy (W06-7, staging on Vercel)
+- `vercel.json`: project Root Directory `apps/web`, install and build run from the repo root (turbo builds `@kizuna/contracts` and `@kizuna/ui` first), output `.next`. Set the project's Node.js version to 22.x in Vercel settings (`vercel.json` cannot; the root `engines` says `>=22`).
+- `git.deploymentEnabled: false`: Vercel's Git integration does not deploy. `.github/workflows/deploy-staging.yml` runs `vercel pull`, `vercel build --prod` and `vercel deploy --prebuilt --prod` after the API deploy job succeeds (Q1 b), then the smoke suite.
+- `API_ORIGIN` (the Fly app origin, e.g. `https://<app>.fly.dev`) is read by `next.config.ts` at build time and baked into the `/api/*` rewrite. In CI it is the GitHub environment variable `STAGING_API_ORIGIN`; changing it needs a redeploy.
+- The release CDN base (`cdn.<domain>` or an `r2.dev` URL, Q2) is configuration, never hardcoded. The web client does not use it yet (W08).

@@ -2,7 +2,7 @@
  * `pnpm --filter @kizuna/pipeline release:publish [releaseDir] [--strict]`: reads
  * release.json.gz and report.json from dist/release/<semver>/ (written by release:build), refuses
  * a release with blocking failures, and writes chunks, stroke SVGs, attribution.json, the dataset
- * and manifest.json into the same directory. Uploading is W06.
+ * and manifest.json into the same directory. Upload is `release:upload`.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
