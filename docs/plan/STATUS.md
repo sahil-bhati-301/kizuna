@@ -4,7 +4,7 @@ Phase 1 · Week W06 (Accounts, web shell, staging) in progress · Updated: W06-6
 Light: 🟢 green (weekly 65% on window day 5, line 75%; 5h 48%; weekly window resets 2026-12-05 00:30). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W06-6 PR #61 open (verify green, 1363 tests; Playwright 2 green; axe clean). W06-4 merged (PR #60). Next session: `/wp W06-7`. Start `dockerd` before briefing implementers. Owner: send /usage at the start and end of every session.
+- W06-6 PR #61 open (verify green, 1363 tests; Playwright 2 green; axe clean). W06-4 merged (PR #60). Next session: `/wp W06-7`, then `/wp W06-8` (after PR #61 merges). Start `dockerd` before briefing implementers. Owner: send /usage at the start and end of every session.
 - O-12 and O-13 are needed by W06 day 3; the secrets list is in the W06 owner tasks.
 - W05 done: all 6 WPs merged (PRs #47–#52). Calibration 0.52 (8 ÷ 15.5), ≈1.5% per M-eq; pooled W02–W05 ≈2.3% → capacity ≈26 M-eq (range 22–30). Plan W06 against 23 until a second week confirms. W06 is half Tier A (W06-1, W06-2), so keep one Tier A WP per session.
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
@@ -12,7 +12,7 @@ Light: 🟢 green (weekly 65% on window day 5, line 75%; 5h 48%; weekly window r
 ## Active WPs
 - W06-6: PR #61 open, awaiting CI and merge.
 - W06-4 merged (PR #60). First deploy needs the owner's Fly app, region, Fly secrets and 5 GitHub secrets (see W06-4 Handoff).
-- W06 planned next: W06-7.
+- W06 planned next: W06-7, W06-8 (onboarding flag; added 2026-12-07 from W06-6 Q2).
 
 ## Handoff notes for W06
 - Server: fill the `requireUser(ctx)` seam in `apps/server/src/ctx.ts` and call `setRequestUser` so logs get `userHash`. Register event handlers in `apps/server/src/compose.ts` with `defineHandler`; commands use `runCommand`.
@@ -37,13 +37,14 @@ Light: 🟢 green (weekly 65% on window day 5, line 75%; 5h 48%; weekly window r
 - (none)
 
 ## OPEN-Q
-- W06-6 Q2 (B): W06-5 skipped `onboarded_at`; web uses `settings.ui.onboarded` as a stopgap. Add the column in a small follow-up WP (recommended) or keep the stopgap?
+- (none)
 
 ## Changes for W06 (from the W05 retro)
 - Before merging, check `verify` is green on `main` as well as on the branch; cap turbo test concurrency in CI (two load timeouts this week).
 - Start `dockerd` before briefing any implementer or spec-tester so Docker tests run in the first pass.
 
 ## Last decisions
+- W06-6 Q2 (owner, 2026-12-07): add `onboarded_at` properly; planned as W06-8 (B/S, 1.5%). The web's `settings.ui.onboarded` stopgap is migrated and removed there.
 - W06-1 Q5 (owner, 2026-12-04): `kizuna_auth` gets INSERT on `identity.user_settings` (under RLS) and on `kernel.outbox`, so sign-up is one transaction.
 - W06-1 (2026-12-04): Better Auth 1.7.29 pinned; `TRUST_PROXY` trusts one hop; `user_settings` keyed to `identity.user` with ON DELETE CASCADE. Handoff in docs/plan/wp/W06-1.md.
 - W06-2 OPEN-Qs (owner, 2026-12-04): Q5 retention [0.80, 0.95] to match memory; Q6 very large east moves skip dates (zero-length day, `skipped: true`); Q7 first schedule entry covers earlier instants; Q8 a second change in one learning day replaces the pending entry (W06-5 must allow updating a pending row).
