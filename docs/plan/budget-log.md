@@ -22,3 +22,4 @@ Written by the budget guard. "Ended by" is one of `done`, `wrap-up`, `checkpoint
 | 2026-12-04 | 5 | c4e2ab94 | claude/brave-euler-p0x9ye | ? | ? | 47% | ? | 32% | unknown | — |
 | 2026-12-04 | 5 | 05efe025 | claude/beautiful-sagan-6788v8 | ? | ? | 57% | ? | 59% | unknown | — |
 | 2026-12-04 | 5 | 91f3b5ac | claude/eloquent-brown-f6mbu1 | ? | ? | 58% | ? | 66% | unknown | — |
+| 2026-12-04 | 5 | f2e71bca | claude/festive-wozniak-248r0z | ? | ? | 65% | ? | 48% | unknown | — |
