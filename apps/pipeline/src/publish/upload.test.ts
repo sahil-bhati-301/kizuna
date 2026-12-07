@@ -37,4 +37,12 @@ describe('uploadRelease', () => {
   it('rejects a bad semver', async () => {
     await expect(uploadRelease(new MemoryObjectStore(), '../x', files)).rejects.toThrow();
   });
+
+  it('rejects absolute and parent-relative paths', async () => {
+    for (const path of ['/etc/passwd', '../x.json', 'a/../../x', 'C:/x']) {
+      await expect(
+        uploadRelease(new MemoryObjectStore(), '0.1.1', [{ path, bytes: enc('x') }]),
+      ).rejects.toThrow(/unsafe/);
+    }
+  });
 });

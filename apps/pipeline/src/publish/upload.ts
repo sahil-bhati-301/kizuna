@@ -44,7 +44,20 @@ export function contentTypeFor(path: string): string {
   return TYPES[path.slice(path.lastIndexOf('.') + 1)] ?? 'application/octet-stream';
 }
 
+/** Manifest paths must stay inside the release directory. */
+export function assertSafePath(path: string): void {
+  if (
+    path === '' ||
+    path.startsWith('/') ||
+    /^[A-Za-z]:/.test(path) ||
+    path.includes('\\') ||
+    path.split('/').includes('..')
+  )
+    throw new Error(`unsafe path in manifest: ${path}`);
+}
+
 export function objectKey(semver: string, path: string): string {
+  assertSafePath(path);
   if (!/^\d+\.\d+\.\d+$/.test(semver)) throw new Error(`not a semver: ${semver}`);
   return `releases/${semver}/${path}`;
 }

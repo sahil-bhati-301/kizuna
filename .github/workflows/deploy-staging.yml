@@ -16,6 +16,8 @@ name: Deploy staging
 #   STAGING_AUTH_DB_PASSWORD      password to set for kizuna_auth
 #   VERCEL_TOKEN                  Vercel access token (deploy only)
 #   VERCEL_ORG_ID, VERCEL_PROJECT_ID   from `.vercel/project.json` after `vercel link` in the repo root
+# The linked Vercel project must be staging-only: this workflow uses --environment=production and
+# --prod, which publish to that project's production alias.
 # Environment variables (staging environment, Settings > Environments > staging > Variables):
 #   STAGING_API_ORIGIN            Fly API origin for the /api proxy (becomes API_ORIGIN at build)
 #   STAGING_URL                   https://staging.<domain>; must start with https://staging.
@@ -102,8 +104,17 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
+      - name: Check staging URL
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: |
+          case "$STAGING_URL" in
+            https://staging.*) ;;
+            *) echo "STAGING_URL must start with https://staging." >&2; exit 1 ;;
+          esac
+
       - name: Install Vercel CLI
-        run: pnpm add --global vercel@latest
+        run: pnpm add --global vercel@68.6.0
 
       - name: Pull project settings
         run: vercel pull --yes --environment=production --token "$VERCEL_TOKEN"

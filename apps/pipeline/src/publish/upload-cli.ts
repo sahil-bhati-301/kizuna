@@ -1,7 +1,8 @@
 /**
  * `pnpm --filter @kizuna/pipeline release:upload [releaseDir]`: uploads the files listed in
  * manifest.json (plus the manifest) from a `release:publish` output directory to
- * `releases/<semver>/` in an S3-compatible bucket. Objects already present with the same sha256
+ * `releases/<semver>/` in an S3-compatible bucket. The manifest goes last, so a failed upload leaves
+ * no new manifest; rerun to resume (uploaded chunks are skipped). Objects already present with the same sha256
  * are skipped. Environment: S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY.
  */
 import { readFile } from 'node:fs/promises';
@@ -9,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CURRENT_RELEASE_SEMVER } from '../release/build.ts';
 import { createS3Store } from './s3-store.ts';
-import { uploadRelease } from './upload.ts';
+import { assertSafePath, uploadRelease } from './upload.ts';
 import type { UploadFile } from './upload.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -28,6 +29,7 @@ try {
     files: { path: string }[];
   };
   const files: UploadFile[] = [{ path: 'manifest.json', bytes: manifestBytes }];
+  for (const f of manifest.files) assertSafePath(f.path);
   for (const f of manifest.files)
     files.push({ path: f.path, bytes: await readFile(join(dir, f.path)) });
   const store = createS3Store({
