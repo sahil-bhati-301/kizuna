@@ -77,3 +77,4 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W06-1) Passkey table (account §7.5) not created: passkeys are out of scope until the passkey WP.
 - W06-5: bound the size and number of keys of the `reminders` and `ui` objects in `PATCH /v1/me/settings`.
 - W06-5: lock the settings row (or re-read it) in `update-settings.ts` so the `changed` list is exact under concurrent PATCHes.
+- (W06-6) Settings: the sign-in `/dev/mailbox` route and the Playwright stack are not run in CI yet; add an e2e job (needs Docker and Playwright browsers).

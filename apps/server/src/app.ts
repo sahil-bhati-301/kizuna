@@ -39,6 +39,11 @@ export interface AppDeps {
   readonly content?: () => ReleaseIndex | undefined;
   /** Better Auth (W06-1), mounted under /auth/*. Without it every request is anonymous. */
   readonly auth?: AuthService;
+  /**
+   * Development and e2e only (W06-6): the messages the in-memory mailer holds, served at
+   * `GET /dev/mailbox` so a test can read the magic link. Never passed in production.
+   */
+  readonly devMailbox?: () => readonly { to: string; subject: string; text: string }[];
   /** Tests only: a different table or handler set. Defaults to the contracts table. */
   readonly routes?: readonly Route[];
   readonly handlers?: Record<string, RouteHandler>;
@@ -52,6 +57,8 @@ export interface BuiltApp {
 
 /** Better Auth's routes (W06-1); the public path is /api/auth/* through the web proxy. */
 const AUTH_MOUNT = '/auth/*';
+/** Test-only mailbox (W06-6); the public path is /api/dev/mailbox. */
+const DEV_MAILBOX = '/dev/mailbox';
 
 /** The composition root of the HTTP API: no environment reads, everything arrives in `deps`. */
 export function buildApp(deps: AppDeps): BuiltApp {
@@ -92,7 +99,7 @@ export function buildApp(deps: AppDeps): BuiltApp {
   const registered = new Set<string>();
   app.addHook('onRoute', (opts) => {
     // The /auth/* mount is Better Auth's, not a table route (W06-1 AC2).
-    if (opts.url === AUTH_MOUNT) return;
+    if (opts.url === AUTH_MOUNT || opts.url === DEV_MAILBOX) return;
     for (const method of [opts.method].flat()) registered.add(routeKey(method, opts.url));
   });
 
@@ -119,6 +126,14 @@ export function buildApp(deps: AppDeps): BuiltApp {
       method: ['GET', 'POST'],
       url: AUTH_MOUNT,
       handler: (request, reply) => auth.handle(request, reply),
+    });
+  }
+
+  const devMailbox = deps.devMailbox;
+  if (devMailbox) {
+    app.get<{ Querystring: { to?: string } }>(DEV_MAILBOX, async (request) => {
+      const { to } = request.query;
+      return { messages: devMailbox().filter((m) => to === undefined || m.to === to) };
     });
   }
 
