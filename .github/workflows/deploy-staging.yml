@@ -4,6 +4,9 @@ name: Deploy staging
 # workflow migrates the Neon database, sets the role passwords, then deploys api and worker to Fly.
 # Any failing step stops the run before `fly deploy`.
 #
+# After the API deploy succeeds, `web` builds and deploys apps/web to Vercel (`vercel build` +
+# `vercel deploy --prebuilt`), then `smoke` runs e2e/smoke against the staging URL (W06-7).
+#
 # Repository secrets (Settings > Secrets and variables > Actions; set up once by the owner):
 #   FLY_API_TOKEN                 `fly tokens create deploy -a <app>`; deploys only.
 #   STAGING_DATABASE_URL_OWNER    Neon DIRECT (unpooled) URL of the database owner role; used for
@@ -11,6 +14,13 @@ name: Deploy staging
 #   STAGING_APP_DB_PASSWORD       password to set for kizuna_app
 #   STAGING_WORKER_DB_PASSWORD    password to set for kizuna_worker
 #   STAGING_AUTH_DB_PASSWORD      password to set for kizuna_auth
+#   VERCEL_TOKEN                  Vercel access token (deploy only)
+#   VERCEL_ORG_ID, VERCEL_PROJECT_ID   from `.vercel/project.json` after `vercel link` in the repo root
+# The linked Vercel project must be staging-only: this workflow uses --environment=production and
+# --prod, which publish to that project's production alias.
+# Environment variables (staging environment, Settings > Environments > staging > Variables):
+#   STAGING_API_ORIGIN            Fly API origin for the /api proxy (becomes API_ORIGIN at build)
+#   STAGING_URL                   https://staging.<domain>; must start with https://staging.
 # These three must match the passwords inside the Fly secrets DATABASE_URL, WORKER_DATABASE_URL and
 # AUTH_DATABASE_URL (see apps/server/CLAUDE.md, Environment). The runtime secrets themselves live in
 # Fly (`fly secrets set`), not in GitHub.
@@ -71,3 +81,77 @@ jobs:
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
         run: flyctl deploy --remote-only --ha=false --config apps/server/fly.toml --dockerfile apps/server/Dockerfile
+
+  web:
+    name: deploy web to Vercel
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Check staging URL
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: |
+          case "$STAGING_URL" in
+            https://staging.*) ;;
+            *) echo "STAGING_URL must start with https://staging." >&2; exit 1 ;;
+          esac
+
+      - name: Install Vercel CLI
+        run: pnpm add --global vercel@68.6.0
+
+      - name: Pull project settings
+        run: vercel pull --yes --environment=production --token "$VERCEL_TOKEN"
+
+      - name: Build
+        env:
+          API_ORIGIN: ${{ vars.STAGING_API_ORIGIN }}
+        run: vercel build --prod --token "$VERCEL_TOKEN"
+
+      - name: Deploy prebuilt output
+        run: vercel deploy --prebuilt --prod --token "$VERCEL_TOKEN"
+
+  smoke:
+    name: staging smoke test
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: staging
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm --filter @kizuna/smoke exec playwright install --with-deps chromium
+
+      - name: Run smoke suite
+        env:
+          SMOKE_BASE_URL: ${{ vars.STAGING_URL }}
+        run: pnpm smoke:staging
