@@ -57,9 +57,6 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
     devDependencies:
-      '@testcontainers/minio':
-        specifier: 12.2.2
-        version: 12.2.2(bare-buffer@3.7.3)
       '@testcontainers/postgresql':
         specifier: ^12.2.2
         version: 12.2.2(bare-buffer@3.7.3)
@@ -1754,9 +1751,6 @@ packages:
     resolution: {integrity: sha512-UKENFXttzk3vQgMxiWHXHsD5biQc5B+YRdMRY6nXtT3KapOu/EgJ2wZKx8IBORQiUVe6b/GiwNeImCXuiN6XyQ==}
     peerDependencies:
       react: ^18 || ^19
-
-  '@testcontainers/minio@12.2.2':
-    resolution: {integrity: sha512-gX3cghcOWHvcT4YhRSGAc3lkFoROVeqOMJl8bscptoiFKBSsqPu/lMY/ci4WlVbrDNNtnqHOuYyuyDxtiBViAA==}
 
   '@testcontainers/postgresql@12.2.2':
     resolution: {integrity: sha512-ePhFeUswU6aHJ1HETznfnVKuR0KYtGkMfqE1DTltgSt21WokXFby/I+c7g/fPXSE9sfxfE+GtyoUeohejpVcSA==}
@@ -5062,15 +5056,6 @@ snapshots:
     dependencies:
       '@tanstack/query-core': 5.100.0
       react: 19.3.1
-
-  '@testcontainers/minio@12.2.2(bare-buffer@3.7.3)':
-    dependencies:
-      testcontainers: 12.2.2(bare-buffer@3.7.3)
-    transitivePeerDependencies:
-      - bare-abort-controller
-      - bare-buffer
-      - react-native-b4a
-      - supports-color
 
   '@testcontainers/postgresql@12.2.2(bare-buffer@3.7.3)':
     dependencies:

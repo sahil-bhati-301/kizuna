@@ -38,22 +38,30 @@ describe('SignInForm', () => {
   });
 
   it('sent: resend is disabled for 60 s, counts down, then sends again', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // Manual clock only: a clock that follows real time made the 60 s label
+    // flaky under CI load (it could already read 59 s when first found).
+    vi.useFakeTimers();
     const { authApi } = renderWithApi(<SignInForm next="/home" />);
     submit('you@example.com');
-    const resend = await screen.findByRole('button', { name: 'Resend link in 60 s' });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const resend = screen.getByRole('button', { name: 'Resend link in 60 s' });
     expect((resend as HTMLButtonElement).disabled).toBe(true);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(30_000);
     });
-    expect(screen.getByRole('button', { name: /Resend link in (29|30|31) s/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Resend link in 30 s' })).toBeTruthy();
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(31_000);
+      await vi.advanceTimersByTimeAsync(30_000);
     });
     const ready = screen.getByRole('button', { name: 'Resend link' }) as HTMLButtonElement;
     expect(ready.disabled).toBe(false);
     fireEvent.click(ready);
-    await waitFor(() => expect(authApi.requestMagicLink).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(authApi.requestMagicLink).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('button', { name: 'Resend link in 60 s' })).toBeTruthy();
   });
 

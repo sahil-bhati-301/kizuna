@@ -65,7 +65,7 @@ Light: 🟢 green (weekly 1% on window day 1, line 15%; 5h 3%; 2026-12-07 sessio
 - packages/sim `workload.test.ts` "simulateLearner invariants": timed out at 5 s in CI under parallel Testcontainers/pg-boss suites; timeout 30 s (PR #51).
 - apps/pipeline `sources.test.ts` "no-app-to-app rule": depcruise child process timed out at 5 s in CI, red on `main` from PR #51; timeout 30 s (PR #52). A third load timeout means cap turbo test concurrency in CI.
 
-- apps/web `sign-in-form` "resend is disabled for 60 s": failed once locally on the branch and once on baseline (W06-7). Watch in CI.
+- apps/web `sign-in-form` "resend is disabled for 60 s": flaky under CI load (clock followed real time); fixed in PR #62 with a manual fake clock.
 
 ## Merged earlier
 - W05 (6 WPs, PRs #47–#52): boundary rules, contracts, persistence rails, server, outbox and worker, content runtime.
