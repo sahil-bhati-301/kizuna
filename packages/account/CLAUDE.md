@@ -36,3 +36,6 @@ Identity, engagement and billing (arch §2.2), shipped as one package with a sub
 ## Schedule history and the profile view (W06-5, migration 0009)
 - `identity.user_schedule_history(user_id, effective_from, timezone, day_start_hour)`: user-owned, RLS, PK (user_id, effective_from). Before a user's first change there are no rows; the first change seeds a baseline row (epoch, the old values) so the schedule is never empty (Q7a).
 - `identity.user_profile` view: only the row of `app.user_id` (email, name, locale, timezone, day start); `kizuna_app` may SELECT it and UPDATE timezone, day_start_hour, updated_at, and still has nothing on `identity.user` itself. `identity.user` holds the learner's latest chosen zone; the history decides which zone a past day used.
+
+## Onboarding flag (W06-8, migration 0010)
+- `identity.user_settings.onboarded_at` (nullable) replaces the old `ui.onboarded` key (backfilled and removed by the migration). `updateSettings` takes `completeOnboarding: true` only (anything else is a `ValidationError` on that field); `userSettingsRepo.markOnboarded(tx, now)` sets it only while null, and only a first set adds `onboardedAt` to `changed`. `SettingsRecord.onboardedAt` feeds `onboarded` on `GET /v1/me` and the PATCH answer.

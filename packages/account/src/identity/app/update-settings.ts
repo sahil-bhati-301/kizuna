@@ -1,4 +1,10 @@
-import { NotFoundError, createEvent, type DomainEvent, type EventDeps } from '@kizuna/kernel';
+import {
+  NotFoundError,
+  ValidationError,
+  createEvent,
+  type DomainEvent,
+  type EventDeps,
+} from '@kizuna/kernel';
 import type { UserTx } from '@kizuna/kernel/db';
 import { changeSchedule, type ScheduleEntry } from '../domain/schedule.js';
 import {
@@ -27,6 +33,8 @@ export interface SettingsPatch {
   readonly ui?: Readonly<Record<string, unknown>>;
   readonly timezone?: unknown;
   readonly dayStartHour?: unknown;
+  /** Only `true` is valid; it records `onboarded_at` once (W06-8). */
+  readonly completeOnboarding?: unknown;
 }
 
 export interface UpdateSettingsResult {
@@ -90,6 +98,11 @@ export async function updateSettings(
   const dayStartHour =
     patch.dayStartHour !== undefined ? validateDayStartHour(patch.dayStartHour) : undefined;
 
+  if (patch.completeOnboarding !== undefined && patch.completeOnboarding !== true)
+    throw new ValidationError('completeOnboarding can only be true.', {
+      details: { field: 'completeOnboarding' },
+    });
+
   const [profile, current] = [await userProfileRepo.get(tx), await userSettingsRepo.getRecord(tx)];
   if (!profile || !current) throw new NotFoundError('No account found for this session.');
   const now = deps.clock.now();
@@ -115,6 +128,13 @@ export async function updateSettings(
     changed.push(key);
   }
   await userSettingsRepo.update(tx, next, now);
+  let onboardedAt = current.onboardedAt;
+  if (patch.completeOnboarding === true && onboardedAt === null) {
+    if (await userSettingsRepo.markOnboarded(tx, now)) {
+      onboardedAt = now;
+      changed.push('onboardedAt');
+    }
+  }
 
   const newTimezone = timezone ?? profile.timezone;
   const newDayStart = dayStartHour ?? profile.dayStartHour;
@@ -148,5 +168,5 @@ export async function updateSettings(
           changed,
         } satisfies SettingsChangedPayload)
       : undefined;
-  return { user, settings: { ...current, ...next }, pendingSchedule, event };
+  return { user, settings: { ...current, ...next, onboardedAt }, pendingSchedule, event };
 }

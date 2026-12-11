@@ -50,6 +50,8 @@ export const meResponseSchema = z
     settings: userSettingsSchema,
     /** Entitlement keys; empty until W27. */
     entitlements: z.array(z.string()),
+    /** True once the learner has finished goal onboarding (`onboarded_at` is set; W06-8). */
+    onboarded: z.boolean(),
     release: z.object({ semver: z.string() }),
   })
   .meta({ id: 'Me' });
@@ -65,6 +67,8 @@ export const updateSettingsBodySchema = z
     ui: z.record(z.string(), z.unknown()),
     timezone: z.string(),
     dayStartHour: z.number().int(),
+    /** Only `true` is accepted; records when onboarding finished, once (W06-8). */
+    completeOnboarding: z.literal(true),
   })
   .partial()
   .meta({ id: 'UpdateSettings' });
@@ -75,6 +79,8 @@ export const updateSettingsResponseSchema = z
     settings: userSettingsSchema,
     /** The schedule entry that takes effect at the end of the current learning day, if any. */
     pendingSchedule: pendingScheduleSchema.nullable(),
+    /** The same flag as `GET /v1/me`, so the web can refresh its cached profile. */
+    onboarded: z.boolean(),
   })
   .meta({ id: 'UpdateSettingsResult' });
 

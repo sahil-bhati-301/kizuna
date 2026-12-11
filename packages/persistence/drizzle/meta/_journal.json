@@ -71,6 +71,13 @@
       "when": 1796384484455,
       "tag": "0009_identity_schedule_history",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796967834416,
+      "tag": "0010_identity_onboarded_at",
+      "breakpoints": true
     }
   ]
 }

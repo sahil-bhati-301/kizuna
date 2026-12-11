@@ -53,6 +53,7 @@ export function createHandlers(deps: HandlerDeps): Record<string, RouteHandler> 
         user: me.user,
         settings: settingsBody(me.settings),
         entitlements: [...ctx.entitlements],
+        onboarded: me.settings.onboardedAt !== null,
         release: { semver: index.semver },
       };
     },
@@ -72,6 +73,7 @@ export function createHandlers(deps: HandlerDeps): Record<string, RouteHandler> 
       return {
         user: result.user,
         settings: settingsBody(result.settings),
+        onboarded: result.settings.onboardedAt !== null,
         pendingSchedule: result.pendingSchedule
           ? {
               effectiveFrom: result.pendingSchedule.effectiveFrom.toISOString(),

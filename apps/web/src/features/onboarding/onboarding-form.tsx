@@ -98,7 +98,7 @@ function GoalForm({ me, next }: { me: Me; next: string }) {
     }
     setError(null);
     try {
-      await update.mutateAsync({ dailyGoal: goal, timezone: zone, ui: { onboarded: true } });
+      await update.mutateAsync({ dailyGoal: goal, timezone: zone, completeOnboarding: true });
       router.replace(next);
     } catch {
       setError('We could not save your choices. Check your connection and try again.');

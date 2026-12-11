@@ -43,7 +43,7 @@ describe('OnboardingForm', () => {
     fireEvent.change(screen.getByLabelText('Your timezone'), { target: { value: 'Asia/Tokyo' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
     await waitFor(() => expect(routerMock.replace).toHaveBeenCalledWith('/study'));
-    expect(patches).toEqual([{ dailyGoal: 20, timezone: 'Asia/Tokyo', ui: { onboarded: true } }]);
+    expect(patches).toEqual([{ dailyGoal: 20, timezone: 'Asia/Tokyo', completeOnboarding: true }]);
   });
 
   it('can pick "Clear all due"', async () => {

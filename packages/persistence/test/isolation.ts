@@ -143,6 +143,12 @@ export const isolationRegistry: readonly IsolationEntry[] = [
         new Date('2026-12-04T10:00:00Z'),
       ),
   }),
+  // W06-8: onboarded_at is set through markOnboarded; B's call must not touch A's row.
+  entry({
+    name: 'identity.user_settings.markOnboarded',
+    setup: seedSettings,
+    method: (tx) => userSettingsRepo.markOnboarded(tx, new Date('2026-12-04T10:00:00Z')),
+  }),
   entry({
     name: 'identity.user_profile.get',
     setup: seedSettings,

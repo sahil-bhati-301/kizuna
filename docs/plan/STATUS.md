@@ -1,19 +1,19 @@
 # STATUS
 
-Phase 1 · Week W06 (Accounts, web shell, staging) in progress · Updated: W06-7 PR (2026-12-07)
+Phase 1 · Week W06 (Accounts, web shell, staging) in progress · Updated: W06-8 PR (2026-12-11)
 Light: 🟢 green (weekly 1% on window day 1, line 15%; 5h 3%; 2026-12-07 session start). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- W06-7 PR #62 open (verify green, 1368 tests). W06-6 merged (PR #61). Next session: `/wp W06-8`. Staging goes live once the owner finishes the W06-7 setup steps (docs/runbooks/staging.md). Start `dockerd` before briefing implementers. Owner: send /usage at the start and end of every session.
+- W06-8 PR open (verify green, 1372 tests). W06-7 merged (PR #62). Next session: W06 retro (`/retro W06`) once W06-8 merges. Staging goes live once the owner finishes the W06-7 setup steps (docs/runbooks/staging.md). Start `dockerd` before briefing implementers. Owner: send /usage at the start and end of every session.
 - O-12 and O-13 are needed by W06 day 3; the secrets list is in the W06 owner tasks.
 - W05 done: all 6 WPs merged (PRs #47–#52). Calibration 0.52 (8 ÷ 15.5), ≈1.5% per M-eq; pooled W02–W05 ≈2.3% → capacity ≈26 M-eq (range 22–30). Plan W06 against 23 until a second week confirms. W06 is half Tier A (W06-1, W06-2), so keep one Tier A WP per session.
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
-- W06-7: PR #62 open, awaiting CI and merge; AC5 (owner sign-in on staging) pending owner setup.
+- W06-8: PR open, awaiting CI and merge.
+- W06-7 merged (PR #62); AC5 (owner sign-in on staging) pending owner setup.
 - W06-6 merged (PR #61).
 - W06-4 merged (PR #60). First deploy needs the owner's Fly app, region, Fly secrets and 5 GitHub secrets (see W06-4 Handoff).
-- W06 planned next: W06-8 (onboarding flag; added 2026-12-07 from W06-6 Q2).
 
 ## Handoff notes for W06
 - Server: fill the `requireUser(ctx)` seam in `apps/server/src/ctx.ts` and call `setRequestUser` so logs get `userHash`. Register event handlers in `apps/server/src/compose.ts` with `defineHandler`; commands use `runCommand`.
