@@ -113,6 +113,8 @@ export const userSettings = identitySchema.table(
     reminders: jsonb('reminders').notNull().default({}),
     ui: jsonb('ui').notNull().default({}),
     experimentsOptOut: boolean('experiments_opt_out').notNull().default(false),
+    /** When the learner finished goal onboarding (W06-8); null until then. */
+    onboardedAt: tstz('onboarded_at'),
     createdAt: tstz('created_at').notNull().defaultNow(),
     updatedAt: tstz('updated_at').notNull().defaultNow(),
   },

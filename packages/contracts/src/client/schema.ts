@@ -77,6 +77,7 @@ export interface components {
         };
         Me: {
             entitlements: string[];
+            onboarded: boolean;
             release: {
                 semver: string;
             };
@@ -112,6 +113,8 @@ export interface components {
             status: "ready" | "not_ready";
         };
         UpdateSettings: {
+            /** @constant */
+            completeOnboarding?: true;
             dailyGoal?: 5 | 10 | 20 | "clear-all-due";
             dayStartHour?: number;
             desiredRetention?: number;
@@ -127,6 +130,7 @@ export interface components {
             };
         };
         UpdateSettingsResult: {
+            onboarded: boolean;
             pendingSchedule: components["schemas"]["PendingSchedule"] | null;
             settings: components["schemas"]["UserSettings"];
             user: components["schemas"]["UserProfile"];

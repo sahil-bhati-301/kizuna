@@ -36,6 +36,7 @@ describe.skipIf(!run)('GET /v1/me and PATCH /v1/me/settings (Testcontainers Post
   let owner: pg.Pool;
   let pool: pg.Pool;
   let built: BuiltApp;
+  const clock = createFakeClock(new Date('2026-12-04T08:00:00Z'));
 
   const as = (user: string) => ({ 'x-test-user': user, origin: ORIGIN });
   const get = (user?: string) =>
@@ -79,7 +80,6 @@ describe.skipIf(!run)('GET /v1/me and PATCH /v1/me/settings (Testcontainers Post
     url.password = password;
     const logger = createLogger({ LOG_LEVEL: 'silent', NODE_ENV: 'test' });
     pool = createPool({ DATABASE_URL: url.toString() }, logger);
-    const clock = createFakeClock(new Date('2026-12-04T08:00:00Z'));
     const auth: AuthService = {
       handle: () => Promise.reject(new Error('unused')),
       sessionUser: (request) => {
@@ -144,6 +144,7 @@ describe.skipIf(!run)('GET /v1/me and PATCH /v1/me/settings (Testcontainers Post
         ui: {},
       },
       entitlements: [],
+      onboarded: false,
       release: { semver: '9.9.9' },
     });
   });
@@ -232,5 +233,44 @@ describe.skipIf(!run)('GET /v1/me and PATCH /v1/me/settings (Testcontainers Post
     );
     const rows = await pool.query('SELECT id FROM identity.user_profile');
     expect(rows.rows).toHaveLength(0); // no app.user_id: no rows
+  });
+
+  it('W06-8: completeOnboarding sets onboarded_at once; repeating it changes nothing', async () => {
+    const stamp = async (user: string) =>
+      (
+        await owner.query<{ onboarded_at: Date | null }>(
+          'SELECT onboarded_at FROM identity.user_settings WHERE user_id = $1',
+          [user],
+        )
+      ).rows[0]!.onboarded_at;
+    const changedLists = async () =>
+      (await events(A)).map((e) => e.payload.payload.changed as string[]);
+    expect((await get(A)).json().onboarded).toBe(false);
+    expect(await stamp(A)).toBeNull();
+
+    const bad = await patch(A, { completeOnboarding: false });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().errors[0].path).toBe('body.completeOnboarding');
+    expect(await stamp(A)).toBeNull();
+
+    const before = (await events(A)).length;
+    const first = await patch(A, { completeOnboarding: true });
+    expect(first.statusCode).toBe(200);
+    expect(first.json().onboarded).toBe(true);
+    expect((await get(A)).json().onboarded).toBe(true);
+    const firstStamp = await stamp(A);
+    expect(firstStamp?.toISOString()).toBe(clock.now().toISOString());
+    expect((await changedLists()).at(-1)).toEqual(['onboardedAt']);
+    expect(await events(A)).toHaveLength(before + 1);
+
+    clock.advance(3_600_000);
+    const again = await patch(A, { completeOnboarding: true });
+    expect(again.statusCode).toBe(200);
+    expect(again.json().onboarded).toBe(true);
+    expect((await stamp(A))?.toISOString()).toBe(firstStamp?.toISOString());
+    expect(await events(A)).toHaveLength(before + 1);
+
+    expect((await get(B)).json().onboarded).toBe(false);
+    expect(await stamp(B)).toBeNull();
   });
 });

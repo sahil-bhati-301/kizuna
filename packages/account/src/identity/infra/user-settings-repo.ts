@@ -11,10 +11,12 @@ export type StoredSettings = Pick<
 export interface SettingsRecord extends StoredSettings {
   readonly reminders: Readonly<Record<string, unknown>>;
   readonly ui: Readonly<Record<string, unknown>>;
+  /** When goal onboarding finished (W06-8), or null. */
+  readonly onboardedAt: Date | null;
 }
 
 /** A partial change to the stored settings; `reminders` and `ui` are the merged, final objects. */
-export type SettingsRecordPatch = Partial<SettingsRecord>;
+export type SettingsRecordPatch = Partial<Omit<SettingsRecord, 'onboardedAt'>>;
 
 interface Row {
   daily_goal_minutes: string;
@@ -26,6 +28,7 @@ interface Row {
 interface FullRow extends Row {
   reminders: Record<string, unknown>;
   ui: Record<string, unknown>;
+  onboarded_at: Date | null;
 }
 
 const fromRow = (row: Row): StoredSettings => ({
@@ -74,12 +77,28 @@ export const userSettingsRepo = {
   /** All stored settings of the transaction's user, or undefined when they have none. */
   async getRecord(tx: UserTx): Promise<SettingsRecord | undefined> {
     const { rows } = await tx.query<FullRow>(
-      `SELECT daily_goal_minutes, desired_retention, new_per_day_max, track, reminders, ui
+      `SELECT daily_goal_minutes, desired_retention, new_per_day_max, track, reminders, ui, onboarded_at
          FROM identity.user_settings
         WHERE user_id = nullif(current_setting('app.user_id', true), '')::uuid`,
     );
     const row = rows[0];
-    return row ? { ...fromRow(row), reminders: row.reminders, ui: row.ui } : undefined;
+    return row
+      ? { ...fromRow(row), reminders: row.reminders, ui: row.ui, onboardedAt: row.onboarded_at }
+      : undefined;
+  },
+
+  /**
+   * Sets `onboarded_at` to `now` for the transaction's user only while it is null. Returns true
+   * when this call set it (false: already onboarded, or no row).
+   */
+  async markOnboarded(tx: UserTx, now: Date): Promise<boolean> {
+    const { rowCount } = await tx.query(
+      `UPDATE identity.user_settings SET onboarded_at = $1, updated_at = $1
+        WHERE user_id = nullif(current_setting('app.user_id', true), '')::uuid
+          AND onboarded_at IS NULL`,
+      [now],
+    );
+    return (rowCount ?? 0) > 0;
   },
 
   /** Writes the fields present in `patch` on the transaction's user's row (one UPDATE). */

@@ -17,12 +17,9 @@ export class ApiStatusError extends Error {
 
 export const ME_KEY = ['me'] as const;
 
-/**
- * Onboarding is done once the goal screen saved (W06-6 Q2: the flag lives in `settings.ui`
- * until the `onboarded_at` column of W06-6 Q1 exists).
- */
+/** Onboarding is done once the goal screen saved (the server records `onboarded_at`, W06-8). */
 export function isOnboarded(me: Me): boolean {
-  return me.settings.ui['onboarded'] === true;
+  return me.onboarded;
 }
 
 /** GET /v1/me. A 401 becomes an `ApiStatusError(401)`; the guard turns that into a redirect. */
@@ -50,7 +47,9 @@ export function useUpdateSettings() {
     },
     onSuccess: (result) => {
       queryClient.setQueryData<Me | undefined>(ME_KEY, (old) =>
-        old ? { ...old, user: result.user, settings: result.settings } : old,
+        old
+          ? { ...old, user: result.user, settings: result.settings, onboarded: result.onboarded }
+          : old,
       );
     },
   });

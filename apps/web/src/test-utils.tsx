@@ -5,7 +5,7 @@ import { ApiProvider, createWebApiClient, type AuthApi } from './shared/api';
 
 export const routerMock = { replace: vi.fn(), push: vi.fn(), refresh: vi.fn() };
 
-export const meBody = (ui: Record<string, unknown> = {}, goal: unknown = 10) => ({
+export const meBody = (over: { onboarded?: boolean } = {}, goal: unknown = 10) => ({
   user: {
     id: '0193e000-0000-7000-8000-00000000000a',
     email: 'a@example.test',
@@ -20,9 +20,10 @@ export const meBody = (ui: Record<string, unknown> = {}, goal: unknown = 10) => 
     newPerDayMax: 5,
     track: 'default',
     reminders: {},
-    ui,
+    ui: {},
   },
   entitlements: [],
+  onboarded: over.onboarded ?? false,
   release: { semver: '1.0.0' },
 });
 
