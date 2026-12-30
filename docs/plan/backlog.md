@@ -79,3 +79,7 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - W06-5: lock the settings row (or re-read it) in `update-settings.ts` so the `changed` list is exact under concurrent PATCHes.
 - (W06-6) Settings: the sign-in `/dev/mailbox` route and the Playwright stack are not run in CI yet; add an e2e job (needs Docker and Playwright browsers).
 - (W06-8) `PATCH /v1/me/settings` still accepts a `ui.onboarded` key (now unused); reject or strip that reserved key so stale data does not build up again.
+- (W06-3) web: the app frame renders two `<nav aria-label="Main">` (one hidden per width). axe passes; use one nav when the frame gets real content.
+- (W06-4) Not verified without vendor accounts: `BYPASSRLS` for `kizuna_maint` on Neon, the Fly build context with `--config`, the image size on the GitHub runner. Check them in W15-5.
+- (W07 planning) memory: no job yet creates future `review_event` partitions, prunes `review_idempotency` after 35 days or writes trace checkpoints; needed in W16 at the latest (`db.maintenance`), together with the outbox cleanup.
+- (W07 planning) memory: the 28-day acceptance window and 7-day session expiry belong to `drills` (W08-3); `recordReviews` trusts its caller for them.
