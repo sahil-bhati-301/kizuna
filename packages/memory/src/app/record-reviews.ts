@@ -265,6 +265,12 @@ export async function recordReviews(
   return { outcomes, events };
 }
 
+/**
+ * The later of two times. A batch reads its receive time before it waits for the trace's lock, so
+ * one received earlier may be saved last; the trace's own times must not go back.
+ */
+const latest = (a: Date | null, b: Date) => (a !== null && a > b ? a : b);
+
 /** Recall just before `at`; null without S, or for an answer from before the last review. */
 function recallBefore(trace: Trace, facet: Facet, at: Date): number | null {
   if (trace.memory === null) return null;
@@ -350,8 +356,8 @@ async function applyToTrace(
     ...traceToRow(next),
     // Names what computed S, D and the due date, which multiple choice leaves alone.
     schedulerVersion: countsForScheduling ? SCHEDULER_VERSION : row.schedulerVersion,
-    replayedAt: isLate ? receivedAt : row.replayedAt,
-    updatedAt: receivedAt,
+    replayedAt: isLate ? latest(row.replayedAt, receivedAt) : row.replayedAt,
+    updatedAt: latest(row.updatedAt, receivedAt),
   };
   if (!(await traceRepo.update(tx, row.id, nextRow)))
     throw new Error('memory_trace: a locked trace could not be updated');

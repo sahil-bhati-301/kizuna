@@ -1,21 +1,21 @@
 # STATUS
 
-Phase 1 · Week W07 (Memory module) in progress · Updated: W07-2 (2026-12-30)
+Phase 1 · Week W07 (Memory module) in progress · Updated: W07-3 (2026-12-30)
 
 ## Next step
-- Merge the W07-2 PR if it is still open, then start W07-3 (`/wp W07-3`); plan in docs/plan/weeks/W07.md. Order: W07-3 → W07-4 → W07-5.
+- Merge the W07-3 PR if it is still open, then start W07-4 (`/wp W07-4`); plan in docs/plan/weeks/W07.md. Order: W07-4 → W07-5.
 - W06 done: all 8 WPs merged (PRs #55, #57–#63).
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
-- W07-1 merged (PR #68). W07-2 built and reviewed, PR open (handoff in docs/plan/wp/W07-2.md). W07-3 to W07-5 are planned, not started.
+- W07-1 and W07-2 merged (PRs #68, #69). W07-3 built and reviewed, PR open (handoff in docs/plan/wp/W07-3.md). W07-4 and W07-5 are planned, not started.
 
 ## Handoff notes for W07
 - Commands: `runCommand(deps, ctx, (tx, emit) => …)`; module functions take `UserTx` and return events for the caller to `emit` (pattern: `updateSettings` in packages/account). Events go in the `contracts` registry. Handlers: `defineHandler`, registered in `apps/server/src/compose.ts`.
 - User-owned tables: create in a migration, call `kernel.enable_user_rls('<schema>.<table>')`, grant `kizuna_app` explicitly, take `UserTx`, add every method to `isolationRegistry`.
 - Memory domain (W04-1): `startTrace`, `applyAnswer`, `scheduleTyped`, `traceStage` are pure and tested; time and learning days are injected. `kernel.engine_version_set` exists (uuid ID).
-- `recordReviews` and `startTraces` (W07-2) save answers and start traces. No endpoint may call `recordReviews` before W07-3: a late typed answer still throws and undoes its batch.
+- `recordReviews` and `startTraces` (W07-2) save answers and start traces. A late typed answer rebuilds its trace (W07-3).
 - `memory` may import only `kernel` and `content`; W08-3 passes retention and learning days in from `account`.
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`. `GET /v1/me` and `PATCH /v1/me/settings` are live.
 

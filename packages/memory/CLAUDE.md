@@ -17,8 +17,8 @@ Memory traces, FSRS scheduling and trace stages (arch §2.2, §4.1–§4.3, §4.
 - `recordReviews(tx, deps, learner, batch)` returns `{ outcomes, events }`: outcomes in batch order (`recorded`, `duplicate`, `unknown_trace`), events (`ReviewRecorded`, `TraceStageChanged`) in apply order. The caller emits the events in the same transaction. `deps.engineVersions` names the other components; memory adds `scheduler`.
 - Lock order, never to be changed in one place only: engine version set, traces by ID, keys ascending, then apply (clamped time, then batch order). Read further traces with `getByIds`, which takes no lock.
 - An unknown trace claims no key. `stage` and `dueAt` in an outcome are the trace after the whole batch.
-- Late typed answers (`occurred_at <= last_review_at`): `rebuildTrace` replays the stored scheduling events plus the late one from `initial_state`, under the same row lock, and sets `replayed_at`. The late event is inserted after the replay, once, with `pre_*`/`post_*` from its place in the history. Late multiple choice never rebuilds.
-- `deps.loadCheckpoint(traceId)` is the seam for `trace_checkpoint` (W16); absent means none. An answer from before `asOf` is stored with null `pre_*`/`post_*` and does not count.
+- Late typed answers (`occurred_at <= last_review_at`): `rebuildTrace` replays the stored scheduling events plus the late one from `initial_state`, under the same row lock, and sets `replayed_at` (never moved back). The late event is inserted after the replay, once, with `pre_*`/`post_*` from its place in the history. Late multiple choice never rebuilds.
+- `deps.loadCheckpoint(tx, traceId)` is the seam for `trace_checkpoint` (W16); absent means none. An answer from before `asOf` is stored with null `pre_*`/`post_*`, and replay ignores it.
 - Payload types `ReviewRecordedPayload` and `TraceStageChangedPayload` mirror the schemas in `contracts`, which memory may not import.
 
 ## Repositories (W07-1, server only)

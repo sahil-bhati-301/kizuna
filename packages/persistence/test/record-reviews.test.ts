@@ -1321,7 +1321,7 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
         ]);
         await send(u, day(15), [typed(id!, day(15))]);
         const asked: string[] = [];
-        const loadCheckpoint: LoadCheckpoint = (traceId) => {
+        const loadCheckpoint: LoadCheckpoint = (_tx, traceId) => {
           asked.push(traceId);
           return Promise.resolve({ asOf, trace: checkpoint });
         };
@@ -1408,6 +1408,17 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
           replayedAt: direct ? null : (aFirst ? b : a)[2],
         });
         expect(await eventsOf(u)).toHaveLength(3);
+      });
+
+      it('a batch received earlier but saved last moves neither replayed_at nor updated_at back', async () => {
+        const { u, id } = await graduated();
+        await send(u, day(6), [typed(id, day(2))]);
+        await send(u, day(5), [typed(id, day(1))]);
+        expect(await traceOf(u, id)).toMatchObject({
+          reps: 4,
+          replayedAt: day(6),
+          updatedAt: day(6),
+        });
       });
     });
 

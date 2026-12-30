@@ -13,7 +13,7 @@ export interface TraceCheckpoint {
 }
 
 /** The trace's latest checkpoint, or null. No checkpoints are written before W16. */
-export type LoadCheckpoint = (traceId: string) => Promise<TraceCheckpoint | null>;
+export type LoadCheckpoint = (tx: UserTx, traceId: string) => Promise<TraceCheckpoint | null>;
 
 export interface RebuiltTrace {
   readonly trace: Trace;
@@ -32,7 +32,7 @@ export async function rebuildTrace(
   late: SchedulingEvent,
   loadCheckpoint?: LoadCheckpoint,
 ): Promise<RebuiltTrace> {
-  const checkpoint = (await loadCheckpoint?.(row.id)) ?? null;
+  const checkpoint = (await loadCheckpoint?.(tx, row.id)) ?? null;
   const base = checkpoint ?? { trace: initialStateToTrace(row.initialState) };
   // An answer is never received before it occurred, so this bound loses nothing after `asOf`.
   const receivedSince = checkpoint?.asOf ?? row.createdAt;
