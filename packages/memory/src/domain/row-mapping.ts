@@ -59,3 +59,49 @@ function rowToMemory(row: TraceRow, dueAt: Date): FsrsMemory | null {
     throw new Error('memory_trace: stability, difficulty and last review must be set together');
   return { stability, difficulty, lastReviewAt, dueAt, reps, lapses };
 }
+
+/**
+ * The creation state in `memory_trace.initial_state`: a `Trace` that went through JSON, so its
+ * dates are ISO strings. Throws if it is not a whole trace.
+ */
+export function initialStateToTrace(initialState: Readonly<Record<string, unknown>>): Trace {
+  const { state, step, memory, dueAt, cameBack } = initialState;
+  if (state !== 'learning' && state !== 'graduated') throw malformed('state');
+  if (step !== 'mc' && step !== 'typed') throw malformed('step');
+  if (state === 'graduated' && memory === null) throw malformed('memory');
+  if (cameBack !== undefined && typeof cameBack !== 'boolean') throw malformed('cameBack');
+  return {
+    state,
+    step,
+    memory: memory === null ? null : parseMemory(memory),
+    dueAt: parseDate(dueAt, 'dueAt'),
+    ...(cameBack !== undefined && { cameBack }),
+  };
+}
+
+function parseMemory(value: unknown): FsrsMemory {
+  if (typeof value !== 'object' || value === null) throw malformed('memory');
+  const m = value as Record<string, unknown>;
+  return {
+    stability: parseNumber(m.stability, 'stability'),
+    difficulty: parseNumber(m.difficulty, 'difficulty'),
+    lastReviewAt: parseDate(m.lastReviewAt, 'lastReviewAt'),
+    dueAt: parseDate(m.dueAt, 'memory.dueAt'),
+    reps: parseNumber(m.reps, 'reps'),
+    lapses: parseNumber(m.lapses, 'lapses'),
+  };
+}
+
+function parseNumber(value: unknown, field: string): number {
+  if (typeof value !== 'number') throw malformed(field);
+  return value;
+}
+
+function parseDate(value: unknown, field: string): Date {
+  const date = new Date(typeof value === 'string' ? value : NaN);
+  if (Number.isNaN(date.getTime())) throw malformed(field);
+  return date;
+}
+
+const malformed = (field: string) =>
+  new Error(`memory_trace: initial_state has no valid "${field}"`);

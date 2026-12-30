@@ -1,10 +1,9 @@
-// W07-2: `startTraces` and `recordReviews` against Postgres as kizuna_app. Spec: memory.md §4.3,
+// W07-2 and W07-3: `startTraces` and `recordReviews` against Postgres as kizuna_app. Spec: memory.md §4.3,
 // §4.7, §7.5 (partitioning and uniqueness, concurrency). Expected values come from the spec
 // formulas and the pure Learning flow (W04-1). Isolation of the methods is in isolation.ts.
 import { randomUUID } from 'node:crypto';
 import { parseEvent } from '@kizuna/contracts';
 import {
-  ConflictError,
   createFakeClock,
   createIdGenerator,
   createSeededRng,
@@ -22,7 +21,6 @@ import {
   applyAnswer,
   FACET_FAMILIES,
   FAMILY_PARAMS,
-  OutOfOrderAnswerError,
   recordReviews,
   reviewEventRepo,
   SCHEDULER_VERSION,
@@ -30,8 +28,10 @@ import {
   startTraces,
   traceRepo,
   type Facet,
+  type Grade,
   type LearningDay,
   type LessonItem,
+  type LoadCheckpoint,
   type MemoryDeps,
   type ReviewAnswer,
   type ReviewBatch,
@@ -98,6 +98,58 @@ const specR = (days: number, s: number, facet: Facet) => {
 
 /** `real` columns: compare in single precision. */
 const f32 = (x: number | null) => (x === null ? null : Math.fround(x));
+
+interface Fact {
+  readonly at: Date;
+  readonly grade: Grade;
+  readonly mode?: ReviewAnswer['mode'];
+}
+interface Played {
+  readonly at: Date;
+  readonly before: Trace;
+  readonly after: Trace;
+}
+/** The reference: the pure flow over these answers in the order given. */
+const play = (
+  facts: readonly Fact[],
+  { base = startTrace(T0, { learningDay }), retention }: { base?: Trace; retention?: number } = {},
+) => {
+  let trace = base;
+  return facts.map(({ at, grade, mode = 'typed' }): Played => {
+    const before = trace;
+    const ctx = { family: 'meaning' as const, retention, learningDay };
+    trace = applyAnswer(before, { mode, grade, at }, ctx).trace;
+    return { at, before, after: trace };
+  });
+};
+const last = (steps: readonly Played[]) => steps.at(-1)!.after;
+/** The trace columns a rebuild must get right. */
+const asRow = (t: Trace) => ({
+  state: t.state === 'graduated' ? 'review' : 'learning',
+  learningStep: t.step,
+  cameBack: t.cameBack ?? false,
+  stability: t.memory?.stability ?? null,
+  difficulty: t.memory?.difficulty ?? null,
+  lastReviewAt: t.memory?.lastReviewAt ?? null,
+  dueAt: t.dueAt,
+  reps: t.memory?.reps ?? 0,
+  lapses: t.memory?.lapses ?? 0,
+});
+/** S and D before and after, of a stored event and of a reference step, in single precision. */
+const figures = (e: ReviewEventRecord) => ({
+  occurredAt: e.occurredAt,
+  preS: f32(e.preS),
+  preD: f32(e.preD),
+  postS: f32(e.postS),
+  postD: f32(e.postD),
+});
+const asFigures = ({ at, before, after: next }: Played) => ({
+  occurredAt: at,
+  preS: f32(before.memory?.stability ?? null),
+  preD: f32(before.memory?.difficulty ?? null),
+  postS: f32(next.memory?.stability ?? null),
+  postD: f32(next.memory?.difficulty ?? null),
+});
 
 class Injected extends Error {}
 
@@ -758,14 +810,30 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
       expect(ids).toEqual([...ids].sort());
     });
 
-    it('two typed answers clamped to one time on one trace are out of order until W07-3', async () => {
-      const u = randomUUID();
-      const [id] = await lesson(u);
-      const before = await snapshot(u);
-      const answers = [4, 5].map((h) => answer(id!, { occurredAt: after(h * HOUR) }));
-      await expect(review(u, answers)).rejects.toBeInstanceOf(OutOfOrderAnswerError);
-      expect(await snapshot(u)).toEqual(before);
-    });
+    it.each([
+      ['wrong, then correct', ['wrong', 'correct']],
+      ['correct, then wrong', ['correct', 'wrong']],
+    ] as const)(
+      'two typed answers clamped to one time on one trace count in batch order: %s',
+      async (_name, results) => {
+        const u = randomUUID();
+        const [id] = await lesson(u);
+        // Raw times in the opposite order; both are clamped to the receive time.
+        const at = after(HOUR);
+        const answers = results.map((result, i) =>
+          answer(id!, { result, occurredAt: after((5 - i) * HOUR) }),
+        );
+        const { outcomes } = await review(u, answers, at);
+        expect(statuses(outcomes)).toEqual(['recorded', 'recorded']);
+        const steps = play(results.map((r) => ({ at, grade: r === 'correct' ? 'good' : 'again' })));
+        const now = await traceOf(u, id!);
+        expect(now).toMatchObject({ ...asRow(last(steps)), replayedAt: at });
+        const stored = await eventsOf(u);
+        expect(stored.map(figures)).toEqual(steps.map(asFigures));
+        // No time has passed since the review before it.
+        expect(stored[1]!.preR).toBe(1);
+      },
+    );
 
     it('overlapping batches in opposite trace order do not deadlock', async () => {
       for (let round = 0; round < 3; round++) {
@@ -920,55 +988,543 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
     });
   });
 
-  describe('out-of-order answers (replaced by the rebuild in W07-3)', () => {
-    it.each([
-      ['older than', -1],
-      ['at the same time as', 0],
-    ])('a typed answer %s the last typed one throws and saves nothing', async (_name, ms) => {
+  describe('W07-3: rebuild', () => {
+    /** `n` days and 10 minutes after the lesson. */
+    const day = (n: number) => after(n * DAY + 10 * MIN);
+    const typed = (id: string, at: Date, grade: Grade = 'good') =>
+      answer(id, { occurredAt: at, result: grade === 'good' ? 'correct' : 'wrong' });
+    const good = (at: Date): Fact => ({ at, grade: 'good' });
+    const again = (at: Date): Fact => ({ at, grade: 'again' });
+
+    interface Setup {
+      readonly retention?: number;
+      readonly loadCheckpoint?: LoadCheckpoint;
+    }
+    /** One batch received at `receivedAt`, with a clock of its own. */
+    const batchAt =
+      (userId: string, receivedAt: Date, answers: readonly ReviewAnswer[], setup: Setup = {}) =>
+      (tx: UserTx) => {
+        const { retention, loadCheckpoint } = setup;
+        const own: MemoryDeps = {
+          ...deps,
+          clock: createFakeClock(receivedAt),
+          ...(loadCheckpoint && { loadCheckpoint }),
+        };
+        return recordReviews(tx, own, learner(userId, retention), batchOf(answers));
+      };
+    const send = (
+      userId: string,
+      receivedAt: Date,
+      answers: readonly ReviewAnswer[],
+      setup: Setup = {},
+    ) => as(userId, batchAt(userId, receivedAt, answers, setup));
+
+    /** A graduated trace with a Good on day 0 and on day 3, each received at once. */
+    const graduated = async () => {
       const u = randomUUID();
-      const [one, two] = await lesson(u, 2);
-      await review(u, [answer(one!, { occurredAt: after(10 * MIN) })]);
-      const before = await snapshot(u);
-      const late = answer(one!, { occurredAt: after(10 * MIN + ms) });
-      const error = await review(u, [answer(two!, { occurredAt: after(MIN) }), late]).catch(
-        (e: unknown) => e,
+      const [id] = await lesson(u);
+      await send(u, day(0), [typed(id!, day(0))]);
+      await send(u, day(3), [typed(id!, day(3))]);
+      return { u, id: id! };
+    };
+    const eventAt = async (userId: string, at: Date) =>
+      (await eventsOf(userId)).find((e) => e.occurredAt.getTime() === at.getTime())!;
+
+    describe('AC1: direct apply or rebuild', () => {
+      it.each([
+        ['rebuilds for', '1 ms older than', -1, true],
+        ['rebuilds for', 'at the same time as', 0, true],
+        ['applies directly', '1 ms newer than', 1, false],
+      ])('%s a typed answer %s the last typed one', async (_what, _name, ms, rebuilt) => {
+        const u = randomUUID();
+        const [id] = await lesson(u);
+        const [first, second] = [day(0), new Date(day(0).getTime() + ms)];
+        await send(u, after(HOUR), [typed(id!, first)]);
+        const { outcomes } = await send(u, after(2 * HOUR), [typed(id!, second, 'again')]);
+        expect(statuses(outcomes)).toEqual(['recorded']);
+        const facts = ms < 0 ? [again(second), good(first)] : [good(first), again(second)];
+        expect(await traceOf(u, id!)).toMatchObject({
+          ...asRow(last(play(facts))),
+          replayedAt: rebuilt ? after(2 * HOUR) : null,
+          updatedAt: after(2 * HOUR),
+        });
+      });
+
+      it.each(['good', 'again'] as const)(
+        'a late multiple-choice answer (%s) never triggers one',
+        async (grade) => {
+          const { u, id } = await graduated();
+          const before = await traceOf(u, id);
+          const late = { ...typed(id, day(1), grade), mode: 'mc' as const };
+          const { outcomes, events } = await send(u, day(4), [late]);
+          expect(statuses(outcomes)).toEqual(['recorded']);
+          expect(events.map((e) => e.type)).toEqual(['ReviewRecorded']);
+          expect(await traceOf(u, id)).toEqual({ ...before, updatedAt: day(4) });
+          expect(before.replayedAt).toBeNull();
+          expect(await eventAt(u, day(1))).toMatchObject({
+            countsForScheduling: false,
+            preR: null,
+          });
+        },
       );
-      expect(error).toBeInstanceOf(OutOfOrderAnswerError);
-      expect(error).toBeInstanceOf(ConflictError);
-      expect(error).toMatchObject({ code: 'CONFLICT', details: { traceId: one } });
-      expect(await snapshot(u)).toEqual(before);
+
+      it('a typed answer older than the last multiple-choice one applies directly', async () => {
+        const u = randomUUID();
+        const [id] = await lesson(u);
+        await send(u, day(1), [{ ...typed(id!, day(1)), mode: 'mc' }]);
+        await send(u, day(1), [typed(id!, day(0))]);
+        expect(await traceOf(u, id!)).toMatchObject({
+          ...asRow(last(play([good(day(0))]))),
+          replayedAt: null,
+        });
+      });
     });
 
-    it('1 ms newer than the last typed answer is in order', async () => {
-      const u = randomUUID();
-      const [id] = await lesson(u);
-      await review(u, [answer(id!, { occurredAt: after(10 * MIN) })]);
-      const next = answer(id!, { occurredAt: after(10 * MIN + 1) });
-      expect(statuses((await review(u, [next])).outcomes)).toEqual(['recorded']);
+    describe('AC3: what a rebuild reads and writes', () => {
+      it('a late answer in a later batch gives the trace of in-order delivery', async () => {
+        const { u, id } = await graduated();
+        const { outcomes } = await send(u, day(4), [typed(id, day(2), 'again')]);
+        const trace = last(play([good(day(0)), again(day(2)), good(day(3))]));
+        expect(await traceOf(u, id)).toMatchObject({
+          ...asRow(trace),
+          schedulerVersion: SCHEDULER_VERSION,
+          replayedAt: day(4),
+          updatedAt: day(4),
+        });
+        expect(outcomes).toMatchObject([
+          { status: 'recorded', grade: 'again', stage: specStage(trace), dueAt: trace.dueAt },
+        ]);
+      });
+
+      it('two late answers and a new one in the same batch', async () => {
+        const { u, id } = await graduated();
+        const answers = [typed(id, day(5)), typed(id, day(2), 'again'), typed(id, day(1), 'again')];
+        const { outcomes } = await send(u, day(6), answers);
+        const all = play([good(day(0)), again(day(1)), again(day(2)), good(day(3)), good(day(5))]);
+        const trace = last(all);
+        expect(await traceOf(u, id)).toMatchObject({ ...asRow(trace), replayedAt: day(6) });
+        expect(outcomes).toMatchObject(
+          answers.map(() => ({ status: 'recorded', stage: specStage(trace), dueAt: trace.dueAt })),
+        );
+        // The second late answer builds on the first, and the new one on the rebuilt trace.
+        for (const i of [1, 2, 4])
+          expect(figures(await eventAt(u, all[i]!.at))).toEqual(asFigures(all[i]!));
+      });
+
+      it('changes no stored event: every earlier row stays the same byte for byte', async () => {
+        const { u, id } = await graduated();
+        await send(u, day(3), [{ ...typed(id, day(1), 'again'), mode: 'mc' }]);
+        const before = (await snapshot(u))['memory.review_event']!;
+        expect(before).toHaveLength(3);
+        await send(u, day(4), [typed(id, day(2), 'again')]);
+        const now = (await snapshot(u))['memory.review_event']!;
+        expect(now).toHaveLength(4);
+        expect(now.filter((row) => before.includes(row))).toEqual(before);
+      });
+
+      it('stores the state just before and after the late answer at its place', async () => {
+        const { u, id } = await graduated();
+        await send(u, day(4), [typed(id, day(2), 'again')]);
+        const [, late] = play([good(day(0)), again(day(2))]);
+        const stored = await eventAt(u, day(2));
+        expect(figures(stored)).toEqual(asFigures(late!));
+        // S after the first Good is w[2]; two days have passed.
+        expect(stored.preR).toBeCloseTo(specR(2, FAMILY_PARAMS.meaning.w[2]!, 'meaning'), 6);
+        expect(stored).toMatchObject({ receivedAt: day(4), countsForScheduling: true });
+      });
+
+      it('a late answer that turns out to be the first one has no state before it', async () => {
+        const u = randomUUID();
+        const [id] = await lesson(u);
+        await send(u, day(2), [typed(id!, day(2))]);
+        await send(u, day(3), [typed(id!, day(0), 'again')]);
+        const steps = play([again(day(0)), good(day(2))]);
+        const stored = await eventAt(u, day(0));
+        expect(figures(stored)).toEqual(asFigures(steps[0]!));
+        expect(stored).toMatchObject({ preS: null, preD: null, preR: null });
+        expect(await traceOf(u, id!)).toMatchObject(asRow(last(steps)));
+      });
+
+      it('leaves out multiple choice and events received before the trace was created', async () => {
+        const u = randomUUID();
+        const [id] = await lesson(u);
+        // Received exactly when the trace was created: this one counts.
+        await send(u, T0, [typed(id!, T0)]);
+        await send(u, day(1), [{ ...typed(id!, day(1), 'again'), mode: 'mc' }]);
+        await send(u, day(3), [typed(id!, day(3))]);
+        const [first] = await eventsOf(u);
+        await as(u, (tx) =>
+          reviewEventRepo.insert(tx, {
+            ...first!,
+            id: newId(),
+            idempotencyKey: randomUUID(),
+            grade: 'again',
+            occurredAt: after(-HOUR),
+            receivedAt: after(-1),
+          }),
+        );
+        await send(u, day(4), [typed(id!, day(2), 'again')]);
+        expect(await traceOf(u, id!)).toMatchObject(
+          asRow(last(play([good(T0), again(day(2)), good(day(3))]))),
+        );
+      });
+
+      it('starts from the stored creation state, here one that already has S and D', async () => {
+        const u = randomUUID();
+        const id = newId();
+        const base: Trace = {
+          state: 'graduated',
+          step: 'typed',
+          memory: {
+            stability: 14,
+            difficulty: 5,
+            lastReviewAt: T0,
+            dueAt: after(14 * DAY),
+            reps: 0,
+            lapses: 0,
+          },
+          dueAt: after(14 * DAY),
+          cameBack: false,
+        };
+        await as(u, (tx) =>
+          traceRepo.insertNew(tx, {
+            id,
+            itemType: 'kanji',
+            itemId: 'known',
+            facet: 'meaning',
+            state: 'review',
+            stability: 14,
+            difficulty: 5,
+            lastReviewAt: T0,
+            dueAt: base.dueAt,
+            reps: 0,
+            lapses: 0,
+            learningStep: 'typed',
+            cameBack: false,
+            nEff: 0,
+            nEffAt: null,
+            priorP: null,
+            source: 'self_report',
+            initialState: JSON.parse(JSON.stringify(base)) as Record<string, unknown>,
+            schedulerVersion: SCHEDULER_VERSION,
+            createdAt: T0,
+            replayedAt: null,
+            updatedAt: T0,
+          }),
+        );
+        await send(u, day(8), [typed(id, day(8))]);
+        await send(u, day(9), [typed(id, day(4), 'again')]);
+        const steps = play([again(day(4)), good(day(8))], { base });
+        expect(await traceOf(u, id)).toMatchObject({ ...asRow(last(steps)), replayedAt: day(9) });
+        expect(figures(await eventAt(u, day(4)))).toEqual(asFigures(steps[0]!));
+      });
+
+      it('a later direct apply leaves replayed_at alone; so does a retry', async () => {
+        const { u, id } = await graduated();
+        const late = typed(id, day(2), 'again');
+        await send(u, day(4), [late]);
+        await send(u, day(7), [typed(id, day(7))]);
+        expect(await traceOf(u, id)).toMatchObject({ replayedAt: day(4), updatedAt: day(7) });
+        const before = await snapshot(u);
+        const { outcomes, events } = await send(u, day(8), [late]);
+        expect(statuses(outcomes)).toEqual(['duplicate']);
+        expect(events).toEqual([]);
+        expect(await snapshot(u)).toEqual(before);
+      });
+
+      // W07-4 will decide how a rebuild treats n_eff.
+      it('does not touch n_eff, n_eff_at and prior_p, nor the creation state', async () => {
+        const { u, id } = await graduated();
+        const kept = { nEff: 1.5, nEffAt: day(3), priorP: 0.25 };
+        await as(u, async (tx) => {
+          const [row] = await traceRepo.lockByIds(tx, [id]);
+          await traceRepo.update(tx, id, { ...row!, ...kept });
+        });
+        const { initialState, createdAt, source } = await traceOf(u, id);
+        await send(u, day(4), [typed(id, day(2), 'again')]);
+        expect(await traceOf(u, id)).toMatchObject({
+          ...kept,
+          initialState,
+          createdAt,
+          source,
+          replayedAt: day(4),
+        });
+      });
+
+      it('a changed retention moves only the due date (Q2)', async () => {
+        const facts = [good(day(0)), again(day(2)), good(day(3)), good(day(10))];
+        const rebuiltWith = async (retention: number) => {
+          const { u, id } = await graduated();
+          await send(u, day(10), [typed(id, day(10))]);
+          await send(u, day(11), [typed(id, day(2), 'again')], { retention });
+          const row = await traceOf(u, id);
+          expect(row).toMatchObject(asRow(last(play(facts, { retention }))));
+          return row;
+        };
+        const [usual, relaxed] = [await rebuiltWith(0.9), await rebuiltWith(0.8)];
+        expect(relaxed.dueAt!.getTime()).toBeGreaterThan(usual.dueAt!.getTime());
+        const { id, itemId } = usual;
+        expect({ ...relaxed, id, itemId, dueAt: usual.dueAt }).toEqual(usual);
+      });
     });
 
-    it('a late multiple-choice answer is stored and does not throw', async () => {
-      const u = randomUUID();
-      const [id] = await lesson(u);
-      await review(u, [answer(id!, { occurredAt: after(10 * MIN) })]);
-      const before = await traceOf(u, id!);
-      const late = answer(id!, { mode: 'mc', occurredAt: after(5 * MIN) });
-      expect(statuses((await review(u, [late])).outcomes)).toEqual(['recorded']);
-      expect(await eventsOf(u)).toMatchObject([
-        { occurredAt: late.occurredAt, countsForScheduling: false },
-        { countsForScheduling: true },
-      ]);
-      const { stability, dueAt, reps, lastReviewAt } = before;
-      expect(await traceOf(u, id!)).toMatchObject({ stability, dueAt, reps, lastReviewAt });
+    describe('Q1: equal occurred_at', () => {
+      it.each(['good', 'again'] as const)(
+        'counts by received_at before ID (received first: %s)',
+        async (firstGrade) => {
+          const u = randomUUID();
+          const [id] = await lesson(u);
+          const at = day(1);
+          const secondGrade = firstGrade === 'good' ? 'again' : 'good';
+          // The one received later is saved first, so it has the lower ID.
+          const later = await send(u, day(3), [typed(id!, at, secondGrade)]);
+          const earlier = await send(u, day(2), [typed(id!, at, firstGrade)]);
+          expect(
+            known(later.outcomes[0]).reviewEventId < known(earlier.outcomes[0]).reviewEventId,
+          ).toBe(true);
+          const steps = play([
+            { at, grade: firstGrade },
+            { at, grade: secondGrade },
+          ]);
+          expect(await traceOf(u, id!)).toMatchObject(asRow(last(steps)));
+          // The late one belongs first, so there is nothing before it.
+          const stored = (await eventsOf(u)).find((e) => e.grade === firstGrade)!;
+          expect(figures(stored)).toEqual(asFigures(steps[0]!));
+        },
+      );
     });
 
-    it('a typed answer older than the last multiple-choice one is in order', async () => {
-      const u = randomUUID();
-      const [id] = await lesson(u);
-      await review(u, [answer(id!, { mode: 'mc', occurredAt: after(20 * MIN) })]);
-      const typed = answer(id!, { occurredAt: after(10 * MIN) });
-      expect(statuses((await review(u, [typed])).outcomes)).toEqual(['recorded']);
+    describe('AC4: checkpoint port', () => {
+      const asOf = day(10);
+      const checkpoint: Trace = {
+        state: 'graduated',
+        step: 'typed',
+        memory: {
+          stability: 10,
+          difficulty: 5,
+          lastReviewAt: day(8),
+          dueAt: day(18),
+          reps: 4,
+          lapses: 1,
+        },
+        dueAt: day(18),
+        cameBack: false,
+      };
+      /** Stored: 1 ms before as_of (received after it), exactly at as_of, and 5 days after. */
+      const withHistory = async () => {
+        const u = randomUUID();
+        const [id] = await lesson(u);
+        await send(u, day(1), [typed(id!, day(1))]);
+        await send(u, day(12), [
+          typed(id!, new Date(asOf.getTime() - 1), 'again'),
+          typed(id!, asOf),
+        ]);
+        await send(u, day(15), [typed(id!, day(15))]);
+        const asked: string[] = [];
+        const loadCheckpoint: LoadCheckpoint = (traceId) => {
+          asked.push(traceId);
+          return Promise.resolve({ asOf, trace: checkpoint });
+        };
+        return { u, id: id!, asked, loadCheckpoint };
+      };
+
+      it('applies exactly the events from as_of on, and ignores an older one received later', async () => {
+        const { u, id, asked, loadCheckpoint } = await withHistory();
+        await send(u, day(16), [typed(id, day(13), 'again')], { loadCheckpoint });
+        const steps = play([good(asOf), again(day(13)), good(day(15))], { base: checkpoint });
+        expect(await traceOf(u, id)).toMatchObject({ ...asRow(last(steps)), replayedAt: day(16) });
+        expect(figures(await eventAt(u, day(13)))).toEqual(asFigures(steps[1]!));
+        expect(asked).toEqual([id]);
+      });
+
+      it('a late answer exactly at as_of is applied, after the stored one', async () => {
+        const { u, id, loadCheckpoint } = await withHistory();
+        await send(u, day(16), [typed(id, asOf, 'again')], { loadCheckpoint });
+        const facts = [good(asOf), again(asOf), good(day(15))];
+        expect(await traceOf(u, id)).toMatchObject(asRow(last(play(facts, { base: checkpoint }))));
+      });
+
+      it('a late answer older than as_of is stored without figures; the trace is the checkpoint’s', async () => {
+        const { u, id, loadCheckpoint } = await withHistory();
+        const { outcomes, events } = await send(u, day(16), [typed(id, day(9), 'again')], {
+          loadCheckpoint,
+        });
+        expect(statuses(outcomes)).toEqual(['recorded']);
+        expect(ofType(events, 'ReviewRecorded')).toHaveLength(1);
+        expect(await eventAt(u, day(9))).toMatchObject({
+          countsForScheduling: true,
+          preS: null,
+          preD: null,
+          preR: null,
+          postS: null,
+          postD: null,
+        });
+        const steps = play([good(asOf), good(day(15))], { base: checkpoint });
+        expect(await traceOf(u, id)).toMatchObject({ ...asRow(last(steps)), replayedAt: day(16) });
+      });
+
+      it('a port that has none gives the rebuild from the creation state', async () => {
+        const { u, id } = await graduated();
+        await send(u, day(4), [typed(id, day(2), 'again')], {
+          loadCheckpoint: () => Promise.resolve(null),
+        });
+        const facts = [good(day(0)), again(day(2)), good(day(3))];
+        expect(await traceOf(u, id)).toMatchObject(asRow(last(play(facts))));
+      });
+
+      it('is not asked for a direct apply or for multiple choice', async () => {
+        const { u, id, asked, loadCheckpoint } = await withHistory();
+        const mc = { ...typed(id, day(13)), mode: 'mc' as const };
+        await send(u, day(17), [mc, typed(id, day(17))], { loadCheckpoint });
+        expect(asked).toEqual([]);
+        expect((await traceOf(u, id)).replayedAt).toBeNull();
+      });
     });
+
+    describe('AC5: two transactions at once', () => {
+      // Each answer: its time, grade and receive time. `a` belongs before `b` in both cases.
+      const cases = [
+        ['different times', [day(2), 'again', day(6)], [day(4), 'good', day(5)]],
+        ['equal times', [day(4), 'again', day(5)], [day(4), 'good', day(6)]],
+      ] as const;
+      it.each(
+        cases.flatMap(([name, a, b]) => [
+          [name, 'the earlier answer', a, b, true] as const,
+          [name, 'the later answer', a, b, false] as const,
+        ]),
+      )('%s, %s commits first: the trace of in-order delivery', async (_n, _w, a, b, aFirst) => {
+        const u = randomUUID();
+        const [id] = await lesson(u);
+        await send(u, day(0), [typed(id!, day(0))]);
+        const [sendA, sendB] = [a, b].map(([at, grade, receivedAt]) =>
+          batchAt(u, receivedAt, [typed(id!, at, grade)]),
+        );
+        const results = await (aFirst ? overlap(u, sendA!, sendB!) : overlap(u, sendB!, sendA!));
+        expect(results.flatMap((r) => statuses(r.outcomes))).toEqual(['recorded', 'recorded']);
+        const facts = [good(day(0)), { at: a[0], grade: a[1] }, { at: b[0], grade: b[1] }];
+        const direct = aFirst && a[0] < b[0];
+        expect(await traceOf(u, id!)).toMatchObject({
+          ...asRow(last(play(facts))),
+          replayedAt: direct ? null : (aFirst ? b : a)[2],
+        });
+        expect(await eventsOf(u)).toHaveLength(3);
+      });
+    });
+
+    describe('AC6: one TraceStageChanged per rebuild', () => {
+      it('goes from the stage before the late answer to the stage after the rebuild', async () => {
+        const { u, id } = await graduated();
+        const steps = play([good(day(0)), again(day(2)), good(day(3))]);
+        // The replay itself passes through Learning; that must not show.
+        expect(steps.map((s) => specStage(s.after))).toEqual(['young', 'learning', 'young']);
+        const { outcomes, events } = await send(u, day(4), [typed(id, day(2), 'again')]);
+        const { reviewEventId } = known(outcomes[0]);
+        expect(events.map((e) => e.type)).toEqual(['ReviewRecorded', 'TraceStageChanged']);
+        const { itemId } = await traceOf(u, id);
+        const subject = {
+          userId: u,
+          reviewEventId,
+          traceId: id,
+          itemType: 'kanji',
+          itemId,
+          facet: 'meaning',
+          occurredAt: day(2).toISOString(),
+        };
+        expect(ofType(events, 'ReviewRecorded')).toMatchObject([
+          { ...subject, grade: 'again', receivedAt: day(4).toISOString() },
+        ]);
+        expect(ofType(events, 'TraceStageChanged')).toEqual([
+          { ...subject, from: 'mature', to: 'young' },
+        ]);
+        for (const e of events) {
+          const envelope = { ...toEnvelope(e), schemaVersion: 1 };
+          expect(parseEvent(envelope).payload).toEqual(e.payload);
+        }
+      });
+
+      it('none when the rebuild ends in the same stage', async () => {
+        const { u, id } = await graduated();
+        const steps = play([good(day(0)), good(day(1)), good(day(3))]);
+        expect(specStage(last(steps))).toBe('mature');
+        const { events } = await send(u, day(4), [typed(id, day(1))]);
+        expect(events.map((e) => e.type)).toEqual(['ReviewRecorded']);
+        expect((await traceOf(u, id)).replayedAt).toEqual(day(4));
+      });
+
+      it('two late answers in one batch: one event for each rebuild', async () => {
+        const { u, id } = await graduated();
+        const one = last(play([good(day(0)), again(day(1)), good(day(3))]));
+        const two = last(play([good(day(0)), again(day(1)), again(day(2)), good(day(3))]));
+        expect([one, two].map(specStage)).toEqual(['young', 'learning']);
+        const { outcomes, events } = await send(u, day(4), [
+          typed(id, day(1), 'again'),
+          typed(id, day(2), 'again'),
+        ]);
+        const ids = outcomes.map((o) => known(o).reviewEventId);
+        expect(ofType(events, 'TraceStageChanged')).toMatchObject([
+          { reviewEventId: ids[0], from: 'mature', to: 'young' },
+          { reviewEventId: ids[1], from: 'young', to: 'learning' },
+        ]);
+      });
+    });
+
+    describe('all or nothing', () => {
+      it.each([
+        ['reading the history', /select[\s\S]*from\s+memory\.review_event\b/i],
+        ['storing the late event', /insert\s+into\s+memory\.review_event\b/i],
+        ['moving the trace', /update\s+memory\.memory_trace\b/i],
+      ])('a failure after %s leaves nothing', async (_name, pattern) => {
+        const { u, id } = await graduated();
+        const before = await snapshot(u);
+        const late = batchAt(u, day(4), [typed(id, day(2), 'again')]);
+        await expect(
+          as(u, (tx) => late(afterStatement(tx, pattern, failAt(1)))),
+        ).rejects.toBeInstanceOf(Injected);
+        expect(await snapshot(u)).toEqual(before);
+
+        // The same batch then saves in full.
+        expect(statuses((await as(u, late)).outcomes)).toEqual(['recorded']);
+        const facts = [good(day(0)), again(day(2)), good(day(3))];
+        expect(await traceOf(u, id)).toMatchObject(asRow(last(play(facts))));
+      });
+    });
+
+    it('property: any delivery order ends in the trace of in-order delivery', async () => {
+      const step = fc.record({
+        // Zero gaps give equal times; those count in the order they were received.
+        gap: fc.oneof(
+          fc.constant(0),
+          fc.integer({ min: 1, max: 30 * MIN }),
+          fc.integer({ min: 12 * HOUR, max: 20 * DAY }),
+        ),
+        mode: fc.constantFrom('mc', 'typed', 'typed'),
+        grade: fc.constantFrom<Grade>('good', 'again'),
+        /** Where this answer falls in the delivery. */
+        delivery: fc.nat(1000),
+        endsBatch: fc.boolean(),
+      });
+      await fc.assert(
+        fc.asyncProperty(fc.array(step, { minLength: 2, maxLength: 7 }), async (steps) => {
+          const u = randomUUID();
+          const [id] = await lesson(u);
+          let ms = T0.getTime();
+          const delivered = steps
+            .map((s) => ({ ...s, at: new Date((ms += s.gap)) }))
+            .sort((a, b) => a.delivery - b.delivery);
+          let batch: ReviewAnswer[] = [];
+          for (const [i, s] of delivered.entries()) {
+            batch.push({ ...typed(id!, s.at, s.grade), mode: s.mode });
+            if (!s.endsBatch && i < delivered.length - 1) continue;
+            await send(u, after(200 * DAY + i), batch);
+            batch = [];
+          }
+          // The sort is stable, so equal times keep their delivery order.
+          const inOrder = [...delivered].sort((a, b) => a.at.getTime() - b.at.getTime());
+          expect(await traceOf(u, id!)).toMatchObject(asRow(last(play(inOrder))));
+        }),
+        { numRuns: 15 },
+      );
+    }, 60_000);
   });
 
   describe('traceRepo.getByIds', () => {
