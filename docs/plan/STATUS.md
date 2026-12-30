@@ -1,10 +1,10 @@
 # STATUS
 
-Phase 1 · Week W07 (Memory module) planned, waiting for the owner's approval · Updated: W06 retro and W07 plan (2026-12-30)
+Phase 1 · Week W07 (Memory module) approved, not started · Updated: W07 plan approved (2026-12-30)
 Light: unknown (last reading 2026-12-09, weekly 11%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- Owner: approve docs/plan/weeks/W07.md and its 15 OPEN-Qs. Then start W07-1 (`/wp W07-1`). Order: W07-1 → W07-2 → W07-3 → W07-4 → W07-5, at most one Tier A WP a day.
+- Start W07-1 (`/wp W07-1`); plan in docs/plan/weeks/W07.md. Order: W07-1 → W07-2 → W07-3 → W07-4 → W07-5, at most one Tier A WP a day.
 - W06 done: all 8 WPs merged (PRs #55, #57–#63). Calibration 0.67 on five measured WPs, ≈1.8% per M-eq; Tier A ≈3.3% per M-eq → W07 capacity 18 M-eq, planned 4.5.
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
@@ -20,7 +20,7 @@ Light: unknown (last reading 2026-12-09, weekly 11%). Run /budget with /usage fi
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`. `GET /v1/me` and `PATCH /v1/me/settings` are live.
 
 ## Owner tasks
-- Approve the W07 plan. Try sign-in on your own computer (docs/runbooks/local.md): the W06 hand test.
+- Try sign-in on your own computer (docs/runbooks/local.md): the W06 hand test.
 - O-6: re-verify licences at source (KANJIDIC2, KRADFILE, KanjiVG, JMdict, JmdictFurigana, Tatoeba, Unihan); before the dataset is used publicly.
 - O-7: triage content/review/queue.yaml (4,552 items). W02-3 D7: confirm ち/つ → じ/ず is rendaku.
 - O-9: review keyword drafts from content/authoring/keyword-review.csv (about 120 a week).
@@ -32,13 +32,14 @@ Light: unknown (last reading 2026-12-09, weekly 11%). Run /budget with /usage fi
 - (none)
 
 ## OPEN-Q
-- 15 for W07, listed at the end of docs/plan/weeks/W07.md.
+- (none)
 
 ## Changes for W07 (from the W06 retro)
 - Write the weekly % at the start and end of every WP into its Actuals before the PR; ask the owner once if a figure is missing.
 - At most three WPs a day and never two Tier A WPs. Still in force: check `verify` is green on `main` before merging; start `dockerd` before briefing implementers.
 
 ## Last decisions
+- W07 approval (owner, 2026-12-30): plan approved; all 15 OPEN-Q recommendations taken (details in the W07 WP files).
 - Staging deferred to W15 (owner, 2026-12-30): the owner tests on their own computer until then; `deploy-staging.yml` runs only by hand. W15 gains W15-5 (staging go-live). Accepted risk: hosting problems show up later.
 - W06-1 (2026-12-04): Better Auth 1.7.29 pinned; `TRUST_PROXY` trusts one hop; `user_settings` keyed to `identity.user` with ON DELETE CASCADE. Handoff in docs/plan/wp/W06-1.md.
 - W06-2 OPEN-Qs (owner, 2026-12-04): Q5 retention [0.80, 0.95] to match memory; Q6 very large east moves skip dates (zero-length day, `skipped: true`); Q7 first schedule entry covers earlier instants; Q8 a second change in one learning day replaces the pending entry (W06-5 must allow updating a pending row).
