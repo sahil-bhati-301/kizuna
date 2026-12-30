@@ -3,10 +3,10 @@ import { getOrCreateEngineVersionSet, type UserTx } from '@kizuna/kernel/db';
 import { clampOccurredAt } from '../domain/clamp.js';
 import { gradeAnswer, type AnswerFacts, type Grade } from '../domain/grade.js';
 import { applyAnswer, type Answer, type Trace } from '../domain/learning.js';
-import { FAMILY_PARAMS, SCHEDULER_VERSION } from '../domain/params.js';
+import { SCHEDULER_VERSION } from '../domain/params.js';
 import { rowToTrace, traceToRow } from '../domain/row-mapping.js';
-import { retrievability } from '../domain/schedule.js';
 import { traceStage, type Stage } from '../domain/stage.js';
+import { addEvidence, recallAt } from '../domain/uncertainty.js';
 import { reviewEventRepo } from '../infra/review-event-repo.js';
 import { reviewIdempotencyRepo } from '../infra/review-idempotency-repo.js';
 import { traceRepo, type TraceRecord } from '../infra/trace-repo.js';
@@ -106,8 +106,6 @@ export interface TraceStageChangedPayload {
   readonly to: Stage;
   readonly occurredAt: string;
 }
-
-const DAY_MS = 86_400_000;
 
 /** Postgres returns UUIDs in lower case, whatever the caller sent. */
 const uuidKey = (id: string) => id.toLowerCase();
@@ -273,12 +271,8 @@ const latest = (a: Date | null, b: Date) => (a !== null && a > b ? a : b);
 
 /** Recall just before `at`; null without S, or for an answer from before the last review. */
 function recallBefore(trace: Trace, facet: Facet, at: Date): number | null {
-  if (trace.memory === null) return null;
-  const elapsed = at.getTime() - trace.memory.lastReviewAt.getTime();
-  if (elapsed < 0) return null;
-  // The 21st FSRS-6 weight is the decay.
-  const decay = FAMILY_PARAMS[facet].w[20]!;
-  return retrievability(elapsed / DAY_MS, trace.memory.stability, decay);
+  if (trace.memory === null || at < trace.memory.lastReviewAt) return null;
+  return recallAt(trace.memory, facet, at);
 }
 
 /**
@@ -354,6 +348,7 @@ async function applyToTrace(
   const nextRow: TraceRecord = {
     ...row,
     ...traceToRow(next),
+    ...addEvidence(row, { mode: answer.mode, at: occurredAt }),
     // Names what computed S, D and the due date, which multiple choice leaves alone.
     schedulerVersion: countsForScheduling ? SCHEDULER_VERSION : row.schedulerVersion,
     replayedAt: isLate ? latest(row.replayedAt, receivedAt) : row.replayedAt,

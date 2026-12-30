@@ -19,6 +19,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@kizuna/content": "workspace:*",
     "@kizuna/kernel": "workspace:*",
     "ts-fsrs": "5.4.2"
   },

@@ -28,6 +28,25 @@ export type { Stage } from './domain/stage.js';
 export { clampOccurredAt } from './domain/clamp.js';
 export { replayTrace } from './domain/replay.js';
 export type { SchedulingEvent, ReplayBase, ReplayStep, ReplayResult } from './domain/replay.js';
+export {
+  BASE_EVIDENCE,
+  DEFAULT_PRIOR,
+  EVIDENCE_FADE_DAYS,
+  addEvidence,
+  fadeEvidence,
+  recallBelief,
+} from './domain/uncertainty.js';
+export type { BeliefTrace, Evidence, RecallBelief } from './domain/uncertainty.js';
+export { kanjiMastery, LAUNCH_FACETS } from './domain/mastery.js';
+export type {
+  KanjiMastery,
+  MasteryOptions,
+  MasteryTrace,
+  ReadingSegment,
+} from './domain/mastery.js';
+// W07-4: the planner's view of a learner. Server only.
+export { getSnapshot } from './app/get-snapshot.js';
+export type { MemorySnapshot, SnapshotTrace } from './app/get-snapshot.js';
 // W07-2: commands. Server only; they run on the caller's `UserTx`.
 export { startTraces } from './app/start-traces.js';
 export type { Learner, LessonItem, StartedTrace, StartTracesResult } from './app/start-traces.js';

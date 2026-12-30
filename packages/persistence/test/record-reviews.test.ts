@@ -1059,7 +1059,12 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
           const { outcomes, events } = await send(u, day(4), [late]);
           expect(statuses(outcomes)).toEqual(['recorded']);
           expect(events.map((e) => e.type)).toEqual(['ReviewRecorded']);
-          expect(await traceOf(u, id)).toEqual({ ...before, updatedAt: day(4) });
+          // Only its evidence counts (W07-4): 0.5, faded from day 1 to the last answer on day 3.
+          expect(await traceOf(u, id)).toEqual({
+            ...before,
+            nEff: expect.closeTo(before.nEff + 0.5 * Math.exp(-2 / 60), 9) as number,
+            updatedAt: day(4),
+          });
           expect(before.replayedAt).toBeNull();
           expect(await eventAt(u, day(1))).toMatchObject({
             countsForScheduling: false,
@@ -1232,8 +1237,8 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
         expect(await snapshot(u)).toEqual(before);
       });
 
-      // W07-4 will decide how a rebuild treats n_eff.
-      it('does not touch n_eff, n_eff_at and prior_p, nor the creation state', async () => {
+      // W07-4: a late answer adds its weight, faded to n_eff_at; the rebuild recomputes nothing.
+      it('does not recompute n_eff or touch prior_p and the creation state', async () => {
         const { u, id } = await graduated();
         const kept = { nEff: 1.5, nEffAt: day(3), priorP: 0.25 };
         await as(u, async (tx) => {
@@ -1244,6 +1249,7 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
         await send(u, day(4), [typed(id, day(2), 'again')]);
         expect(await traceOf(u, id)).toMatchObject({
           ...kept,
+          nEff: expect.closeTo(1.5 + Math.exp(-1 / 60), 9) as number,
           initialState,
           createdAt,
           source,
