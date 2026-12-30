@@ -88,3 +88,4 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W07-4 review) content: `@kizuna/memory` now loads `drizzle-orm/pg-core` at run time through the index of `@kizuna/content` (about 0.25 s at import, also in `sim`). Give `content` a light entry point for the release index and its queries.
 - (W07-4 review) memory: one `new` or `suspended` trace makes `getSnapshot` throw for that user. Unreachable today; decide with the W07-2 line on suspended traces.
 - (W07-4 review) memory: `kanjiMastery` scans all of the learner's traces on every call. Index them once for group mastery (W13).
+- (W07-5 review) scripts: the 60-line cap in `verify-summary.mjs` can cut the repeat command of a second failing property. Print the first line of every failure before the details.
