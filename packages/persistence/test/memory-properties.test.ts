@@ -183,10 +183,20 @@ const atOnce = fc
       }),
       { minLength: 2, maxLength: 4 },
     ),
+    /** The second batch sends the first one's keys for another trace, so they meet on keys only. */
+    sameKeys: fc.boolean(),
   })
-  .map(({ learning: who, table, batches }) => ({
+  .map(({ learning: who, table, batches: [first, second, ...rest], sameKeys }) => ({
     learning: who,
-    deliveries: batches.map(({ only, picks, receivedAt: received }): Delivery => ({
+    deliveries: [
+      ...(sameKeys
+        ? [
+            { ...first!, only: 0 },
+            { ...second!, only: 1, picks: first!.picks },
+          ]
+        : [first!, second!]),
+      ...rest,
+    ].map(({ only, picks, receivedAt: received }): Delivery => ({
       receivedAt: received,
       answers: picks.map((pick): Sent => {
         const trace = (only ?? pick.trace) % who.facets.length;
@@ -362,7 +372,10 @@ describe.skipIf(reason !== undefined)('memory properties (W07-5)', () => {
     const saved = stored.map((e) => {
       const from = sent.find((a) => a.key === e.key && user.traces[a.trace] === e.trace_id)!;
       expect(from, `an answer sent as ${e.key} for trace ${e.trace_id}`).toBeDefined();
-      expect(deliveries.map((d) => d.receivedAt.getTime())).toContain(e.received_at.getTime());
+      const times = deliveries
+        .filter((d) => d.answers.some((a) => a.key === e.key))
+        .map((d) => d.receivedAt.getTime());
+      expect(times).toContain(e.received_at.getTime());
       const at = clamped(from.at, e.received_at);
       expect(e).toMatchObject({
         occurred_at: at,
@@ -484,14 +497,15 @@ describe.skipIf(reason !== undefined)('memory properties (W07-5)', () => {
    * Runs all batches at once, each on its own connection. Gates hold every trace of the user until
    * each batch waits for a lock. They open from the last trace to the first, so a batch that did not
    * take its traces in ascending order would hold a later one while it waits for an earlier one. A
-   * pause after each claimed key lets the batches meet on keys too.
+   * pause after each claimed key, longer than the gates take to open, lets the batches meet on keys
+   * too.
    */
   const deliverAtOnce = async (user: User, deliveries: readonly Delivery[]) => {
     const pausing = (tx: UserTx) =>
       ({
         query: async (text: string, values?: readonly unknown[]) => {
           const result = await tx.query(text, values);
-          if (/insert\s+into\s+memory\.review_idempotency\b/i.test(text)) await pause(2);
+          if (/insert\s+into\s+memory\.review_idempotency\b/i.test(text)) await pause(8);
           return result;
         },
       }) as unknown as UserTx;
@@ -506,7 +520,11 @@ describe.skipIf(reason !== undefined)('memory properties (W07-5)', () => {
       running.catch(() => undefined);
       const waiting = async () =>
         (await q('SELECT DISTINCT pid FROM pg_locks WHERE NOT granted')).length;
-      await expect.poll(waiting, { interval: 2, timeout: 5000 }).toBe(deliveries.length);
+      // A batch that fails before it waits ends the race with its own error.
+      await Promise.race([
+        expect.poll(waiting, { interval: 2, timeout: 5000 }).toBe(deliveries.length),
+        running.then(() => Promise.reject(new Error('no batch waited for the gates'))),
+      ]);
     } finally {
       for (const gate of gates.reverse()) {
         await gate.rollback();
