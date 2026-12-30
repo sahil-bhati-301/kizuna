@@ -14,6 +14,6 @@ Next.js App Router client for Kizuna (arch §7.1). May import only contracts, dr
 
 ## Deploy (W06-7, staging on Vercel)
 - `vercel.json`: project Root Directory `apps/web`, install and build run from the repo root (turbo builds `@kizuna/contracts` and `@kizuna/ui` first), output `.next`. Set the project's Node.js version to 22.x in Vercel settings (`vercel.json` cannot; the root `engines` says `>=22`).
-- `git.deploymentEnabled: false`: Vercel's Git integration does not deploy. `.github/workflows/deploy-staging.yml` runs `vercel pull`, `vercel build --prod` and `vercel deploy --prebuilt --prod` after the API deploy job succeeds (Q1 b), then the smoke suite.
+- `git.deploymentEnabled: false`: Vercel's Git integration does not deploy. `.github/workflows/deploy-staging.yml` (by hand only until W15) runs `vercel pull`, `vercel build --prod` and `vercel deploy --prebuilt --prod` after the API deploy job succeeds (Q1 b), then the smoke suite.
 - `API_ORIGIN` (the Fly app origin, e.g. `https://<app>.fly.dev`) is read by `next.config.ts` at build time and baked into the `/api/*` rewrite. In CI it is the GitHub environment variable `STAGING_API_ORIGIN`; changing it needs a redeploy.
 - The release CDN base (`cdn.<domain>` or an `r2.dev` URL, Q2) is configuration, never hardcoded. The web client does not use it yet (W08).

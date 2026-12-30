@@ -1,5 +1,7 @@
 # Staging runbook (W06-7)
 
+Deferred to W15 (owner, 2026-12-30). Until then, test on your own computer: docs/runbooks/local.md.
+
 Owner steps, in order. `<domain>` is the domain from O-13.
 
 1. **Vercel project.** It must be a staging-only project (the workflow deploys with `--prod`; never link the production project). Create a project for this repo, set Root Directory to `apps/web` and Node.js version to 22.x. Add the domain `staging.<domain>` to it. Run `vercel link` in the repo root and read `orgId` and `projectId` from `.vercel/project.json`.
@@ -11,5 +13,6 @@ Owner steps, in order. `<domain>` is the domain from O-13.
 7. **Upload the release.** After `release:build` and `release:publish`:
    `S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com S3_BUCKET=<bucket> S3_ACCESS_KEY_ID=… S3_SECRET_ACCESS_KEY=… pnpm --filter @kizuna/pipeline release:upload`
    The manifest is uploaded last, so a failed upload leaves no new manifest; rerun to resume (files already there are skipped). Check: `curl -I https://cdn.<domain>/releases/0.1.1/manifest.json` shows `cache-control: public, max-age=60`; a chunk shows `immutable`.
-8. **Smoke test.** It runs after each deploy. By hand: `SMOKE_BASE_URL=https://staging.<domain> pnpm smoke:staging`. It refuses any host that is not localhost or does not start with `staging.`.
-9. **Owner check (AC5).** Sign in by email link and by Google on the staging URL, finish onboarding, see Home; record it in the PR.
+8. **Deploy and smoke test.** Until step 10, start the deploy by hand: GitHub, Actions, Deploy staging, Run workflow, on `main`. The smoke test runs after each deploy. By hand: `SMOKE_BASE_URL=https://staging.<domain> pnpm smoke:staging`. It refuses any host that is not localhost or does not start with `staging.`.
+9. **Owner check (AC5).** Sign in by email link and by Google on the staging URL, finish onboarding, see Home; record it in the W15 staging PR.
+10. **Switch automatic deploys back on (Claude).** Restore the `workflow_run` trigger, the `if` on `deploy` and the `head_sha` checkouts in `.github/workflows/deploy-staging.yml` from git history.

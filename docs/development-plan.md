@@ -77,7 +77,7 @@ Delivery plan for building Kizuna with Claude Code · v1.1 · 2026-11-26 · Stat
 |---|---|---|
 | Monday | Read and approve the weekly plan, answer `OPEN-Q`s | 30 min |
 | Tue–Fri mornings | Review yesterday's PRs: summary, evidence, spec trace. Merge, or comment. | 20–30 min/day |
-| Friday | Hands-on test on staging, read the retro, decide on carry-overs | 60 min |
+| Friday | Hands-on test (on your own computer until W15, then on staging), read the retro, decide on carry-overs | 60 min |
 | Any time, especially red-budget days | Owner-track tasks (§8) | 2–4 h |
 
 **How to review a PR when you don't read code.** Every PR description follows the template in Appendix A.4. Check four things:
@@ -495,9 +495,9 @@ Notation: `Wnn-k` is a WP ID, followed by **tier/size**. Sizes are **S** (½ M) 
 | Week | Goal | Work packages | You | Demo / exit |
 |---|---|---|---|---|
 | **W05** Server foundation | The composition root and its rails | W05-1 `contracts`: Zod → OpenAPI → typed client; domain event definitions (B/M) · W05-2 `apps/server`: Fastify, `problem+json`, request ctx, config, pino (B/M) · W05-3 Persistence: per-module schemas and migrations, a transaction helper with `SET LOCAL app.user_id`, the RLS policy pattern, isolation-test harness (A/M) · W05-4 Outbox + pg-boss worker + `processed_event` dedup + post-commit dispatch with the same event ID (A/M) · W05-5 `content` runtime: in-memory release index + query API (B/M) | — | Health endpoint; outbox delivers an event exactly once in tests |
-| **W06** Accounts, web shell, staging | Sign in on a real URL | W06-1 Better Auth: magic link + Google, cookie settings, Origin check (A/M) · W06-2 `identity`: user, settings, timezone, learning-day boundary (pure, tested) (A/S) · W06-3 `apps/web` shell: Next.js, Tailwind, shadcn, `packages/ui` tokens, `/api` proxy, generated client, auth pages, goal onboarding (C/M) · W06-4 Staging: api and worker containers, web hosting, managed Postgres, R2 + CDN, migrations in CI (B/M) | O-12, O-13 | **You sign in on staging** |
+| **W06** Accounts, web shell, staging | Sign in on a real URL | W06-1 Better Auth: magic link + Google, cookie settings, Origin check (A/M) · W06-2 `identity`: user, settings, timezone, learning-day boundary (pure, tested) (A/S) · W06-3 `apps/web` shell: Next.js, Tailwind, shadcn, `packages/ui` tokens, `/api` proxy, generated client, auth pages, goal onboarding (C/M) · W06-4 Staging: api and worker containers, web hosting, managed Postgres, R2 + CDN, migrations in CI (B/M) | — | **You sign in on your own computer** (staging go-live moved to W15) |
 | **W07** Memory module | The event log and traces, correct under concurrency | W07-1 Schema: `memory_trace`, partitioned `review_event`, `review_idempotency`, `exposure_event`, `scheduler_params`, `engine_version_set` (B/M) · W07-2 `recordReviews` in one transaction: idempotency → event → trace → outbox; MC not scheduling; timestamp clamping (A/M) · W07-3 Out-of-order replay under row lock (with a checkpoint seam) (A/M) · W07-4 Uncertainty (`n_eff`, Beta), mastery vector, snapshot query (A/M) · W07-5 Property tests across memory (A/S) | — | Property suite green (S ≥ 0, monotone intervals, replay = direct apply) |
-| **W08** Walking skeleton | First end-to-end study session | W08-1 `drills/grading`: kana, WanaKana, okurigana, fuzzy meaning, accept-lists, alternative-valid detection (A/M) · W08-2 E1/E4/E5 specs, generators, `exercise_spec` hash store (B/M) · W08-3 Planner v0 (due + new) + session endpoints, with the 28-day and 7-day windows (A/M) · W08-4 Minimal session UI (C/M) · W08-5 Playwright E2E: sign in → lesson → MC → typed graduation → trace due (B/S) | O-14 | **You complete a real session on staging** |
+| **W08** Walking skeleton | First end-to-end study session | W08-1 `drills/grading`: kana, WanaKana, okurigana, fuzzy meaning, accept-lists, alternative-valid detection (A/M) · W08-2 E1/E4/E5 specs, generators, `exercise_spec` hash store (B/M) · W08-3 Planner v0 (due + new) + session endpoints, with the 28-day and 7-day windows (A/M) · W08-4 Minimal session UI (C/M) · W08-5 Playwright E2E: sign in → lesson → MC → typed graduation → trace due (B/S) | O-14 | **You complete a real session on your own computer** |
 
 **Milestone 1b: complete learning core (W09–W12)**
 
@@ -514,7 +514,7 @@ Notation: `Wnn-k` is a WP ID, followed by **tier/size**. Sizes are **S** (½ M) 
 |---|---|---|---|---|
 | **W13** Learner screens | Progress you can see | W13-1 Home endpoint + screen (C/M) · W13-2 Kanji map endpoint + grid of 2,136 cells with filters (C/M) · W13-3 Kanji detail + personal overlay + item actions (B/M) · W13-4 Forecast + calendar heatmap (C/S) | O-17 | Screenshot pack at phone and desktop width |
 | **W14** Engagement basics | Goal, XP, streak, all honest | W14-1 XP ledger from events (scheduled items only), `daily_activity`, goal rule (A/M) · W14-2 Streak without freezes + `closeDay` job with 6-hour grace + timezone rule (A/M) · W14-3 Session summary, XP and goal UI, reduced-motion celebrations (C/M) · W14-4 Learning-day credit for offline answers (A/S) | O-18 | Double-delivery test: XP counted once |
-| **W15** Public surface | Indexable pages, a waitlist | W15-1 SSG kanji pages ×2,136, attribution, SEO, sitemap (C/M) · W15-2 `/credits` generated from provenance; licence files; dataset link (B/S) · W15-3 Landing page + beta waitlist (C/M) · W15-4 Mobile layout pass (C/M) | O-19 | Waitlist live; you start recruiting |
+| **W15** Public surface | Indexable pages, a waitlist | W15-1 SSG kanji pages ×2,136, attribution, SEO, sitemap (C/M) · W15-2 `/credits` generated from provenance; licence files; dataset link (B/S) · W15-3 Landing page + beta waitlist (C/M) · W15-4 Mobile layout pass (C/M) · W15-5 Staging go-live, first: owner accounts, first deploy, smoke, automatic deploys back on (B/S) | O-12, O-13, O-19 | **You sign in on staging**; waitlist live; you start recruiting |
 
 **Milestone 1d: production readiness and beta (W16–W18)**
 
@@ -599,9 +599,9 @@ These run in parallel with the build. Do them first on red-budget days and on th
 | O-9 | W03 → W30 | **Keyword review.** About 120 a week, the first 300 (the free-tier scope) by W12. All 2,136 by W30. | ≈ 30–40 min/week |
 | O-10 | W04 | **Spot-check 100 random kanji by hand** (architecture Phase 0 exit) | 2 h |
 | O-11 | W04 | Approve the facet-set ADR; Gate 0 decision | 30 min |
-| O-12 | W06 | Vendor accounts and secrets: hosting, Neon, Cloudflare, Google OAuth client, Resend, Sentry, PostHog | 2 h |
-| O-13 | W06 | Domain + DNS | 30 min |
-| O-14 | W08 | Do a real session on staging, write 5 notes | 30 min |
+| O-12 | W15 | Vendor accounts and secrets: hosting, Neon, Cloudflare, Google OAuth client, Resend, Sentry, PostHog | 2 h |
+| O-13 | W15 | Domain + DNS | 30 min |
+| O-14 | W08 | Do a real session on your own computer, write 5 notes | 30 min |
 | O-15 | W10 | Decide on mnemonics at launch (arch §14.5). Recommended: user-written mnemonics plus component explanations, no authored set. | 15 min |
 | O-16 | W11 | Run the manual device and keyboard checklist (your phone, iOS and Android IMEs) | 45 min |
 | O-17 | W13 | Default desired retention (arch §14.4). Recommended: 0.90, revisit with beta workload data. | 10 min |
