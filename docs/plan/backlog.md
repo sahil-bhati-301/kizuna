@@ -23,11 +23,10 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W01-4 review) kana: half-width katakana (U+FF66–FF9F) and Small Kana Extension (U+1B130–1B16F) pass through unconverted and are not in KANA_EXCEPTIONS; list them or normalise half-width at the parser edge. Also not normalised: the Kangxi Radicals block (⽔ etc.).
 - (W01-4) radicals: 月 as 肉→130 is keyed as ⺼ (U+2EBC) because plain 月 is radical 74. KRADFILE uses plain 月, so W01-3 and W01-5 must decide how to map it.
 - (W00-4) spec cross-check: optional allowlist so intended duplicate numbers stop showing, then fail on new duplicates.
-- (W00-4) budget guard: the tool-call fallback fired WRAP-UP while the owner reported low usage; consider a higher fallback or prompting for /budget figures first.
 - (W01-7) CI: pnpm/action-setup@v6 self-installs pnpm v11, then switches to v10.28.0 from `packageManager` and warns about the PNPM_HOME layout. Harmless; it goes away when the repo moves to pnpm 11 (or pin the action's `version`).
-- (W01 retro) budget guard: every budget-log row still has `?` for weekly start/end, so calibration used hand-typed /budget readings. Find why the guard gets no usage data in cloud sessions.
 - (W00-6) cloud environment: start dockerd in the environment setup script so the Testcontainers harness runs in cloud sessions without a manual step.
 - (W05 retro) CI: two suites have timed out under load this week (sim workload properties, depcruise app-to-app); cap turbo test concurrency in CI if a third appears, rather than raising timeouts again.
+- (usage-tracking removal) session helper: the unsaved-work reminder (`scripts/claude/session.mjs stop-reminder`) works only on `wp/` branches, so it never fires in cloud sessions, which use other branch names. `/checkpoint` also refuses any branch not named `wp/…`, so a cloud session cannot use it as written. Widen both, for example by finding the WP from the thread or STATUS.md.
 
 ## Deferred
 - (W02 planning) KanjiVG stroke SVGs for the web (validation needs a stroke SVG per teachable kanji): W02-1 parses only the tree and stroke counts; W03-5 static chunks must export them.

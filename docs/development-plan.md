@@ -1,20 +1,19 @@
 # Kizuna (絆): Development Plan
 
-Delivery plan for building Kizuna with Claude Code · v1.1 · 2026-11-26 · Status: **Proposed** · v1.1 adds the budget guard and checkpoints (§3.6–3.7)
+Delivery plan for building Kizuna with Claude Code · v1.1 · 2026-11-26 · Status: **Proposed** · v1.1 adds checkpoints (§3.7) · usage tracking removed 2026-12-30
 
-> **Scope.** This document covers *how* the system in [`architecture-design.md`](architecture-design.md) gets built: the team, the development loops, the usage budget, and a week-by-week schedule from an empty repository to public launch. It does not change the architecture. Where the schedule departs from the architecture roadmap (§12 there), §9 lists each change and the reason for it.
+> **Scope.** This document covers *how* the system in [`architecture-design.md`](architecture-design.md) gets built: the team, the development loops, and a week-by-week schedule from an empty repository to public launch. It does not change the architecture. Where the schedule departs from the architecture roadmap (§12 there), §9 lists each change and the reason for it.
 >
 > **Assumptions.**
 > - There is one human, the **owner**. The owner does not write code. They decide, review behaviour and evidence, test the product by hand, and do the work only a person can do: accounts, money, legal, content judgement, beta users.
 > - Claude Code writes all the code: a main session plus subagents.
-> - All Claude work comes out of one subscription with a rolling **5-hour** limit and a **weekly** limit, shared with claude.ai chat and Desktop.
 > - The owner has about **6–8 hours a week**.
 
 ## Contents
 
 0. [Summary](#0-summary)
 1. [Operating model: who does what](#1-operating-model-who-does-what)
-2. [Usage budget: never trip the weekly limit](#2-usage-budget-never-trip-the-weekly-limit)
+2. [Models and session habits](#2-models-and-session-habits)
 3. [Repository set-up for agents (context engineering)](#3-repository-set-up-for-agents-context-engineering)
 4. [The team: agent roster](#4-the-team-agent-roster)
 5. [Development loops](#5-development-loops)
@@ -34,15 +33,11 @@ Delivery plan for building Kizuna with Claude Code · v1.1 · 2026-11-26 · Stat
 
 1. **Small work packages (WPs) are the unit of work.** Each WP is at most one feature in one or two layers, with testable acceptance criteria. One WP runs in one fresh session. Nothing larger than size **M** is allowed: an L is split before it is scheduled.
 2. **A thin conductor session runs specialised subagents.** You start a WP with `/wp <id>`. A cheap conductor session reads only the WP file and then delegates: a **spec-tester** writes tests first (Tier A only), an **implementer** makes them pass, and a **reviewer** with a fresh context checks the diff. The conductor then opens a PR. Each subagent gets the model its risk tier needs (§4, §6).
-3. **The budget is enforced daily, not hoped for weekly.** Plan to use at most **80%** of the weekly allowance:
-   - each of the five build days is capped at **15%**, and the two light days at **2.5%** each;
-   - a **budget guard** applies a green, amber or red check that can downgrade models or stop the work (§2.3). It reads your 5-hour and weekly usage from the status line, with no model calls and no `/usage` typing, checks it after every tool call, and tells Claude when to wrap up and when to stop (§3.6).
-
-   Because the caps are daily, any seven consecutive days stay under 80%, whether your weekly window is rolling or fixed.
+3. **The owner decides when a session stops or hands over.** There is no usage tracking and no automatic stop (removed 2026-12-30).
 
    **Unfinished work is handed over through checkpoints.** A session that has to stop mid-WP commits its work in progress and writes a self-contained checkpoint: what is done, what is half done, the exact next action, and what not to retry. The next session is shown it automatically and resumes from it (§3.7).
-4. **Context is the main cost, so the repository is built to keep it small.** The 137 KB architecture doc is never loaded whole. It is split once into per-module **spec digests**, a 60-line `STATUS.md` replaces "re-read everything", verification output is cut to the failures only, and each package has its own `CLAUDE.md` (§3).
-5. **Model routing.** Opus is used for planning and Tier A domain logic. Sonnet does routine implementation and review, and Haiku does search and mechanical work. Bulk content drafting (2,136 keywords, semantic relations) runs through the **Claude API Batch endpoint**, outside the subscription. That costs a few dollars and saves a lot of plan budget (§2.5).
+4. **Long context slows sessions and hides mistakes, so the repository is built to keep it small.** The 137 KB architecture doc is never loaded whole. It is split once into per-module **spec digests**, a 60-line `STATUS.md` replaces "re-read everything", verification output is cut to the failures only, and each package has its own `CLAUDE.md` (§3).
+5. **Model routing.** Opus is used for planning and Tier A domain logic. Sonnet does routine implementation and review, and Haiku does search and mechanical work. Bulk content drafting (2,136 keywords, semantic relations) runs through the **Claude API Batch endpoint**, which costs a few dollars (§2.5).
 6. **Each loop has a fixed rhythm:**
    - **WP:** spec → tests → implement → verify → review → PR (§5.1);
    - **day:** at most 2–3 WPs, and the owner reviews PRs each morning (§5.2);
@@ -55,9 +50,9 @@ Delivery plan for building Kizuna with Claude Code · v1.1 · 2026-11-26 · Stat
    - Phase 2 (W19–W26);
    - Phase 3 (W27–W32).
 
-   The order is fixed. The pace is set by the capacity measured in W00 and W01. If capacity is lower than assumed, weeks stretch and gates are never skipped. If you fall behind, cut scope from a pre-agreed list (§7.6).
+   The order is fixed. The pace is set by how many WPs really get finished. If that is lower than planned, weeks stretch and gates are never skipped. If you fall behind, cut scope from a pre-agreed list (§7.6).
 9. **The beta starts as early as possible**, at the end of Phase 1. Population calibration, knot ratings and experiment outcomes depend on calendar time and real data, not on code, so they need to start accumulating while Phase 2 is built (§9).
-10. **You always have a queue of your own work.** When the budget is red, the project still moves: content review, vendor set-up, beta users, legal, decisions (§8).
+10. **You always have a queue of your own work.** It keeps the project moving between sessions: content review, vendor set-up, beta users, legal, decisions (§8).
 
 ---
 
@@ -67,9 +62,9 @@ Delivery plan for building Kizuna with Claude Code · v1.1 · 2026-11-26 · Stat
 |---|---|---|---|
 | **Owner** (you) | Human | Approves the weekly plan. Answers open questions. Reviews PRs for *behaviour and evidence*, not line by line. Merges. Tests the product by hand on staging. Makes the open decisions (architecture §14). Handles accounts, secrets, money, legal, content judgement and beta users. | Writes code; approves a Tier A PR without the reviewer's sign-off and a green CI |
 | **Planner** | Main session, Opus | Writes the weekly plan and WP files, phase gate reviews, ADRs, retros. Turns architecture sections into acceptance criteria. | Implements |
-| **Conductor** | Main session, Sonnet, low effort | Runs one WP end to end: checks the budget light, runs subagents, passes review findings back, opens the PR, writes the handoff | Reads the architecture doc; writes production code itself |
+| **Conductor** | Main session, Sonnet, low effort | Runs one WP end to end: runs subagents, passes review findings back, opens the PR, writes the handoff | Reads the architecture doc; writes production code itself |
 | **Subagents** | spec-tester, implementer(s), reviewer, scout, ui-verifier, content-qa (§4) | Specialised, fresh-context work that returns short summaries | Talk to each other directly; expand scope |
-| **CI** | GitHub Actions (no Claude usage) | Lint, typecheck, tests, dependency boundaries, cycle check, content determinism, simulation gates | — |
+| **CI** | GitHub Actions | Lint, typecheck, tests, dependency boundaries, cycle check, content determinism, simulation gates | — |
 
 **Your time each week (target 6–8 h):**
 
@@ -78,7 +73,7 @@ Delivery plan for building Kizuna with Claude Code · v1.1 · 2026-11-26 · Stat
 | Monday | Read and approve the weekly plan, answer `OPEN-Q`s | 30 min |
 | Tue–Fri mornings | Review yesterday's PRs: summary, evidence, spec trace. Merge, or comment. | 20–30 min/day |
 | Friday | Hands-on test (on your own computer until W15, then on staging), read the retro, decide on carry-overs | 60 min |
-| Any time, especially red-budget days | Owner-track tasks (§8) | 2–4 h |
+| Any time | Owner-track tasks (§8) | 2–4 h |
 
 **How to review a PR when you don't read code.** Every PR description follows the template in Appendix A.4. Check four things:
 
@@ -91,60 +86,9 @@ If something looks wrong, comment in plain language ("the summary says X, but th
 
 ---
 
-## 2. Usage budget: never trip the weekly limit
+## 2. Models and session habits
 
-### 2.1 How the limits work (check before you rely on this)
-
-- Paid plans have a rolling **5-hour session limit** and a **weekly limit** on top of it. Both are shared between Claude Code, claude.ai chat and Desktop.
-- `/usage` in Claude Code shows where you stand on each.
-- Anthropic does not publish exact token allowances, and the limits have changed over time (temporary promotions among them). This plan therefore budgets in **percent of your weekly allowance**, as `/usage` reports it, never in absolute tokens.
-- Larger models use the allowance faster. As a guide, API list prices put Opus at about 2× Sonnet per token, and Haiku at about 1/20 of Sonnet. Assume your plan's accounting is roughly proportional, but don't depend on exact ratios.
-- Every turn re-sends the conversation context. **A session's cost grows with its context size multiplied by its number of turns.** That is why §3 matters as much as model choice.
-
-Sources: [Anthropic support: weekly limits](https://support.claude.com/en/articles/15910845-claude-code-may-july-2026-weekly-limits-promotion), [DataCamp: Claude Code usage limits](https://www.datacamp.com/tutorial/claude-code-usage-limits), [Portkey: Claude Code limits](https://portkey.ai/blog/claude-code-limits), [TechCrunch: weekly rate limits (2025)](https://techcrunch.com/2025/07/28/anthropic-unveils-new-rate-limits-to-curb-claude-code-power-users/). Re-check the current rules in W00.
-
-### 2.2 The weekly envelope
-
-| Bucket | Share of weekly allowance | Notes |
-|---|---|---|
-| Planning (Monday `/plan-week`) | 5% | Opus, one session |
-| Work packages (build) | 60% | Everything in §5.1, reviews included |
-| Integration, demo, retro (Friday) | 7% | Sonnet |
-| Your own claude.ai chat and ad-hoc questions | 8% | It is shared, so budget for it |
-| **Planned total** | **80%** | |
-| Reserve | 20% | Hotfixes, a hard WP that overran, production incidents. Not for new scope. |
-
-**Daily caps** (measured as the change in the weekly % on `/usage`):
-
-| Day | Cap | Cumulative "line" |
-|---|---|---|
-| Day 1 (plan + build) | 15% | 15% |
-| Day 2 | 15% | 30% |
-| Day 3 | 15% | 45% |
-| Day 4 | 15% | 60% |
-| Day 5 (integrate, demo, retro) | 15% | 75% |
-| Day 6 (light) | 2.5% | 77.5% |
-| Day 7 (light) | 2.5% | 80% |
-
-- **If `/usage` shows a fixed weekly reset time,** make Day 1 the first day after the reset.
-- **If your window is rolling,** the daily caps alone keep any seven consecutive days at or below 80%.
-
-### 2.3 The traffic light (worked out automatically)
-
-The budget guard (§3.6) compares your weekly usage with today's cumulative line at session start and after every tool call. You type a figure only when the guard has no usage data (`/budget`, §3.6).
-
-| Light | Condition | What changes |
-|---|---|---|
-| 🟢 **Green** | weekly used ≤ line | The normal routing in §2.4. Up to 2 WP sessions in parallel. |
-| 🟡 **Amber** | line < used ≤ line + 10 | Tier B/C implementers move to `effort: low`, and Tier A stays on Opus. No parallel sessions. Tier C WPs skip the reviewer. No new L-splits or refactors. Prefer finishing open WPs over starting new ones. |
-| 🔴 **Red** | used > line + 10, **or** used > 80% | No new WPs. Only: (a) finishing a WP already past review, at the conductor's minimum, (b) answering your questions, (c) production incidents from the reserve. Switch to owner-track work (§8). |
-| ⛔ **Hard stop** | used > 90% | Production incidents only |
-
-**5-hour window rule.** Run at most **2 WP sessions per 5-hour window**. The guard enforces the rest:
-- at **75%** of the 5-hour window it sends WRAP-UP: finish the current step, start nothing new;
-- at **88%** it sends CHECKPOINT-NOW: write the checkpoint and stop.
-
-The last 12% is kept for the checkpoint itself (§3.6).
+The usage budget (§2.1–2.3) and capacity measuring (§2.7) were removed on 2026-12-30 by owner decision. The remaining sections keep their numbers so older links still work.
 
 ### 2.4 Model and effort routing
 
@@ -163,49 +107,32 @@ The last 12% is kept for the checkpoint itself (§3.6).
 
 ### 2.5 Bulk content goes through the API, not the subscription
 
-The content work in architecture §3.1 and §8.7 is drafted by an LLM and reviewed by a person: our own keywords for 2,136 kanji, semantic relations, optional mnemonics. Done interactively in Claude Code, that would cost a large share of a week. Done as an **offline script against the Message Batches API** (50% of the standard price, results within 24 hours), it is cheap:
+The content work in architecture §3.1 and §8.7 is drafted by an LLM and reviewed by a person: our own keywords for 2,136 kanji, semantic relations, optional mnemonics. Done interactively in Claude Code, that would be slow. Done as an **offline script against the Message Batches API** (50% of the standard price, results within 24 hours), it is cheap:
 
 - Keywords: 2,136 kanji × about 1,000 input tokens (KANJIDIC meanings, components, example words) and about 200 output tokens is about 2.1 M in and 0.4 M out. At Sonnet batch rates that is roughly **$4–5 per full run**. Allow about $20 for the iterations.
 - Semantic relations and other passes cost about the same.
 - The script lives in `apps/pipeline/authoring/`, stays behind the `AuthoringAssistant` adapter (architecture §8.7), records provenance, and writes a review sheet. **Claude Code writes the script (one S-sized WP). The API runs it.**
 - It needs a separate API key and billing account (owner task, W03).
 
-### 2.6 Rules that keep sessions cheap
+### 2.6 Rules that keep sessions short and clear
 
 1. **One WP per session.** Start fresh (`/clear` or a new session) for every WP. Never chain WPs in one long conversation.
 2. **Never load the architecture doc whole.** Agents read the spec digest sections that the WP file cites (§3.2).
 3. **Subagents return summaries of at most 150 words** plus a list of files changed. Raw logs and file dumps stay in the subagent.
-4. **Give subagents exact paths and section anchors.** Open-ended prompts such as "explore the codebase to understand…" are banned, because they are the most expensive kind.
+4. **Give subagents exact paths and section anchors.** Open-ended prompts such as "explore the codebase to understand…" are banned, because they are slow and unfocused.
 5. **Run checks quietly and only on what changed.** Use `pnpm verify:affected` (Turborepo, only changed packages) with dot reporters, and print only failures, capped at about 60 lines (§3.4). Run the full suite once, before the PR.
 6. **CI does the heavy verification.** The conductor reads only the failing job's summary, never the whole log.
 7. **The 3-strike rule.** If the same failure survives 3 fix attempts, stop. Write a stuck note in the WP file and escalate: first an Opus diagnosis in plan mode, then you. Thrashing is the biggest single waste.
-8. **Watch context.** Check `/context` when a session feels long. Above about 50%, `/compact` with a focus instruction, or write the handoff and end the session.
+8. **Watch context.** When a session feels long, `/compact` with a focus instruction. The owner decides when to hand over to a new session.
 9. **Hooks do formatting.** A PostToolUse hook runs Prettier and `eslint --fix` on edited files, so no tokens are spent on style (§3.5).
 10. **Keep `CLAUDE.md` short and stable** (under 150 lines). It is sent with every session, and a stable prefix caches better.
-11. **No unattended recurring Claude jobs.** Scheduled tasks, `/loop` and auto-review bots spend budget quietly. Automation goes in GitHub Actions.
-12. **Cloud and local sessions share one budget.** Running sessions in parallel on claude.ai/code is convenient for oversight from a phone, but it is not free extra capacity.
-
-### 2.7 Calibration: measuring real capacity (W00–W01)
-
-The schedule in §7 assumes a capacity of about **8 M-sized WPs a week** inside the 60% build bucket. S counts as half an M. That is an assumption to test, not a promise.
-
-1. In W00 and W01, the guard records the weekly % at the start and end of every session in `docs/plan/budget-log.md` (template A.5). You don't have to do anything.
-2. At the W01 retro, compute `capacity = 60 ÷ (average % per M-equivalent WP)`.
-3. Then apply one of these:
-
-| Measured capacity | Action |
-|---|---|
-| ≥ 8 M/week | Keep the schedule. Leave the surplus as reserve; don't pull work forward in the first month. |
-| 5–8 M/week | Each schedule week takes about 1.3 calendar weeks. Keep the order and the gates. |
-| < 5 M/week | Either upgrade the plan tier, or run each schedule week over 2 calendar weeks, which puts launch at about 15 months |
-
-Re-calibrate at every phase gate, because Tier A-heavy phases (Phase 2) cost more per WP than UI-heavy ones.
+11. **No unattended recurring Claude jobs.** Scheduled tasks, `/loop` and auto-review bots work without anyone watching. Automation goes in GitHub Actions.
 
 ---
 
 ## 3. Repository set-up for agents (context engineering)
 
-All of this is created in W00. It is what makes the budget work.
+All of this is created in W00. It is what keeps sessions focused.
 
 ### 3.1 Layout
 
@@ -215,19 +142,17 @@ packages/<module>/CLAUDE.md       module rules: purpose, public API, invariants,
 apps/<app>/CLAUDE.md              same, per app
 .claude/
   agents/                         spec-tester, implementer, implementer-core, reviewer, scout, ui-verifier, content-qa
-  commands/                       plan-week, wp, checkpoint, budget, retro, gate, hotfix
-  settings.json                   permissions allowlist, status line, guard and formatting hooks
-  budget.json                     guard thresholds and daily caps (§2.2, §3.6)
-scripts/claude/budget.mjs         budget guard: status-line recorder, hook checker, logger (§3.6)
+  commands/                       plan-week, wp, checkpoint, retro, gate, hotfix
+  settings.json                   permissions allowlist, session and formatting hooks
+scripts/claude/session.mjs        session helper: resume card, unsaved-work reminder (§3.6)
 docs/
   architecture-design.md          source of truth (unchanged)
   development-plan.md             this file
   specs/                          spec digests, one per module (§3.2)
   plan/
-    STATUS.md                     ≤60 lines: current week, active WPs, blockers, budget light
+    STATUS.md                     ≤60 lines: current week, active WPs, blockers
     roadmap.md                    phase and week checklist with ✅/🔄/⏸
     backlog.md                    out-of-scope finds, ideas, deferred items
-    budget-log.md                 one row per session
     weeks/W07.md                  weekly plan + retro
     wp/W07-2.md                   one file per work package (template A.1)
     adr/ADR-0001-*.md             decisions
@@ -248,7 +173,6 @@ scripts/verify-summary.mjs        terse verification output (§3.4)
 Every session starts by reading `STATUS.md`, about 60 lines, instead of exploring:
 
 - the current phase and week;
-- the light;
 - active WPs and their states;
 - merged-this-week;
 - blockers and `OPEN-Q`s;
@@ -262,58 +186,25 @@ The conductor updates it at the end of each WP, and the retro rewrites it on Fri
 - `pnpm verify:affected` runs lint, typecheck, tests and boundaries for changed packages and their dependents. `pnpm verify` runs everything.
 - Both pipe through `scripts/verify-summary.mjs`. It prints `✅ all green (n tests)`, or for each failure the test name, the assertion and the first five lines of the stack. Output is capped at 60 lines.
 - Vitest runs with the dot reporter, `--silent`, and `--bail` locally.
-- **Agents may run tests only through these scripts.** A raw `pnpm test` with full output is a waste of budget.
+- **Agents may run tests only through these scripts.** A raw `pnpm test` with full output buries the failures.
 
 ### 3.5 Hooks and permissions
 
 - **PostToolUse hook** on `Edit|Write`: run `prettier --write` and `eslint --fix` on the changed file, silently.
 - **Permissions allowlist:** the `pnpm` scripts, `git` (no force push), `docker compose`, and read-only commands. This saves you from approving prompts, and saves the turns that approvals cost. In W00, the `fewer-permission-prompts` skill can generate it from real transcripts.
-- **Hooks are command hooks only: local scripts, never prompt hooks that call a model.** Command hooks cost no usage. A hook that calls a model would cost usage on every turn.
+- **Hooks are command hooks only: local scripts, never prompt hooks that call a model.** A hook that calls a model would slow down every turn.
 
-### 3.6 Budget guard: sessions that know their own usage
+### 3.6 Session helper
 
-**Where usage data comes from.** Claude can't run `/usage`: built-in commands run only when you type them. No hook receives usage data either. The one documented source is the **status line**:
-- Claude Code passes the status-line script a JSON object on every update.
-- For Pro and Max subscribers, the object includes `rate_limits.five_hour` and `rate_limits.seven_day`, each with `used_percentage` (0–100) and `resets_at` (Unix seconds). It also includes `context_window.used_percentage`.
-- `rate_limits` appears after the session's first response.
-- Sources: [status line docs](https://code.claude.com/docs/en/statusline), [hooks docs](https://code.claude.com/docs/en/hooks).
+One small script, `scripts/claude/session.mjs`, runs from the hooks in `.claude/settings.json`. It never calls a model and never tells a session to stop work.
 
-The guard is one script, `scripts/claude/budget.mjs`, with three jobs. It never calls a model, so it costs no usage.
-
-1. **Recorder (status line).** `statusLine` in `.claude/settings.json` runs `budget.mjs statusline`.
-   - On each update it writes `~/.claude/kizuna/usage.json`: 5-hour %, weekly %, both reset times, context %, model, `written_at`.
-   - The file is shared by every session and worktree on the machine. Rate limits are per account, so the latest write is correct for all of them.
-   - It also prints one line for you, for example `🟢 week 41% / line 45% · 5h 23% · ctx 31% · W07-2 implement`.
-2. **Checker (hooks).** `budget.mjs check` reads the cache and `.claude/budget.json`, which holds the thresholds and the daily caps from §2.2. It works out today's line from `seven_day.resets_at` (Day 1 is the first 24 hours after the last reset), then the light. It runs on:
-   - **SessionStart:** injects a short budget card: the light, both figures, today's line, minutes until the 5-hour reset. It also injects the resume card from §3.7.
-   - **PostToolUse:** runs after every tool call, in subagents too. It is silent unless a level has changed since the last notice; the last notice is kept in `~/.claude/kizuna/guard-state.json`. Checking is continuous, but Claude sees a message (about 40 tokens) only when something changes.
-   - **UserPromptSubmit:** the same check, so a session left open across a reset notices it.
-3. **Logger.** SessionStart records the weekly % at the start. SessionEnd works out the session's row but only queues it in the guard state file, because writing to the repository after a session has ended would leave uncommitted changes. The next session-start appends any queued rows to `docs/plan/budget-log.md`, and that session commits them along with its own work. That feeds calibration (§2.7) without any typing. In a cloud session, the queued row is lost if the container is reclaimed before the next session starts in it.
-
-**Notice levels** (defaults live in `.claude/budget.json`):
-
-| Level | Trigger | What Claude does |
-|---|---|---|
-| Light change | green → amber → red (§2.3) | Applies that light's routing for the rest of the session |
-| **WRAP-UP** | 5h ≥ 75%, or weekly ≥ today's line, or context ≥ 50% | Finishes the current step (the test, the function), starts no new subagent or loop step, then runs `/checkpoint` (or completes the WP if it is one step from done) and ends |
-| **CHECKPOINT-NOW** | 5h ≥ 88%, or weekly ≥ line + 10, or weekly ≥ 80%, or context ≥ 70% | Stops at the nearest safe point, runs `/checkpoint`, ends the session. A subagent returns a partial report straight away. |
-
-The space between 88% and 100% of the 5-hour window is kept for the checkpoint itself: one file write, one commit, one push.
-
-**When usage data is missing.** The light becomes ⚪ *unknown* when the cache is absent or more than 15 minutes old. That happens with no status line, or with API-key billing, where `rate_limits` isn't sent. Then:
-- the SessionStart card asks Claude to ask you once for your `/usage` figures;
-- `/budget <weekly%> <5h%>` writes your figures into the cache;
-- WRAP-UP falls back to a tool-call count (default 150 per session), which also limits context growth.
-
-**Verify in W00.** Hooks fire in cloud sessions (claude.ai/code) as well as locally, but they read the project's `.claude/settings.json`, not your personal settings, so the guard must be committed in the repository. The docs don't say whether the status line runs in cloud sessions. W00-7 tests each environment you'll actually use, and records which ones need the `/budget` fallback.
+- **SessionStart:** shows paused WPs with their next action, and warns about uncommitted work (§3.7).
+- **Stop:** reminds once if a `wp/` branch has uncommitted work.
+- **PreCompact:** says which notes the summary must keep.
 
 ### 3.7 Checkpoints: where the next session starts
 
-**Why a WP stops early.** For one of four reasons:
-- a CHECKPOINT-NOW notice;
-- a WRAP-UP at the end of a step;
-- the 3-strike rule;
-- you stop it.
+**Why a WP stops early.** The owner stops it, or the 3-strike rule applies.
 
 In each case the session writes a **checkpoint** before it ends. The next session starts from it without exploring.
 
@@ -327,21 +218,19 @@ In each case the session writes a **checkpoint** before it ends. The next sessio
    - the verify state, meaning which tests fail and whether that is expected;
    - decisions taken;
    - **approaches tried and rejected**, so they are not tried again;
-   - open questions;
-   - usage at the stop.
+   - open questions.
 
    It is written for a reader with no context, because it replaces the conversation the next session won't have.
 3. **The WP's row in `STATUS.md`**, set to `⏸ paused (<reason>) · resume: /wp W07-2`.
 
 **How the next session picks it up**
-- The SessionStart hook finds paused WPs in `STATUS.md` and injects a resume card: the WP, the reason, the next action, the branch, the checkpoint commit, and whether the light allows resuming now.
+- The SessionStart hook finds paused WPs in `STATUS.md` and injects a resume card: the WP, the reason, the next action, the branch, and the checkpoint commit.
 - `/wp W07-2` sees the checkpoint, checks out the branch and confirms that HEAD matches the checkpoint commit. It then continues at the recorded loop step. Spec tests already written: it goes straight to the implementer, with the checkpoint as its brief. Review findings open: they go to the implementer.
-- If the light is red when you resume, the card says so and suggests owner-track work instead.
 
 **Safety nets**
 - **Stop hook.** If the WP is in progress, files have changed since the last checkpoint and none was written, it blocks the session from ending once and tells Claude to run `/checkpoint`. It respects `stop_hook_active`, so it can't loop.
 - **PreCompact hook.** It tells the compaction summary to keep the WP ID, loop step, next action and the do-not-retry list.
-- **Sessions that die without a checkpoint** (the 5-hour limit hit outright, a crash). The next SessionStart sees uncommitted changes or commits newer than the checkpoint, and says so. That session starts with `git status` and `git log` on the branch.
+- **Sessions that die without a checkpoint** (a crash, or the subscription limit reached mid-WP). The next SessionStart sees uncommitted changes or commits newer than the checkpoint, and says so. That session starts with `git status` and `git log` on the branch.
 - **Frequent commits.** Implementers commit at every green point, so a hard stop loses at most one step.
 
 **Parallel sessions.** Checkpoints live in the WP file. Two sessions on two WPs never write to the same checkpoint, and `STATUS.md` holds only one row per WP.
@@ -366,7 +255,7 @@ Seven custom agents, kept small on purpose. Each one has a fixed **output contra
 
 - Tests written by the spec-tester are **frozen for the implementer**. If the implementer believes a test is wrong, it reports this as a deviation. The reviewer then decides, and you are told in the PR.
 - Implementers never touch files outside the WP's declared packages without listing them as a deviation.
-- At most **2 subagents run at once** in a session, and only while the light is green.
+- At most **2 subagents run at once** in a session.
 - For follow-ups, the conductor uses `SendMessage` to resume the same implementer, which keeps its context, rather than spawning a new one that has to re-read everything.
 - **Built-in skills used in the loop:**
   - `/code-review` at `medium` for Tier B, and at `high` in consolidation weeks and for Tier A gate sweeps. Never `max`.
@@ -381,8 +270,8 @@ Seven custom agents, kept small on purpose. Each one has a fixed **output contra
 
 ```mermaid
 flowchart LR
-  A["/wp ID<br/>conductor (Sonnet, low)<br/>resumes from checkpoint if any"] --> B{"Budget light<br/>and deps merged?"}
-  B -- "red / blocked" --> X["Stop: note in STATUS,<br/>owner-track work"]
+  A["/wp ID<br/>conductor (Sonnet, low)<br/>resumes from checkpoint if any"] --> B{"Deps merged?"}
+  B -- "no" --> X["Stop: note in STATUS,<br/>owner-track work"]
   B -- "ok" --> C{"Tier A?"}
   C -- "yes" --> D["spec-tester (Opus)<br/>failing tests first"]
   C -- "no" --> E
@@ -395,11 +284,11 @@ flowchart LR
   I --> J["must-fix → implementer<br/>(SendMessage, same context)"]
   J --> K["full verify"]
   H --> K
-  K --> L["PR with template<br/>handoff · STATUS · budget log"]
+  K --> L["PR with template<br/>handoff · STATUS"]
   L --> M["Owner: review evidence → merge"]
 ```
 
-**Interruptions.** A WRAP-UP or CHECKPOINT-NOW notice from the guard (§3.6) can arrive at any step. The session then runs `/checkpoint` and ends (§3.7). The next `/wp` for that WP re-enters the loop at the step the checkpoint recorded, not at the beginning.
+**Interruptions.** The owner can stop a WP at any step. The session then runs `/checkpoint` and ends (§3.7). The next `/wp` for that WP re-enters the loop at the step the checkpoint recorded, not at the beginning.
 
 **WP definition of done:**
 
@@ -408,7 +297,7 @@ flowchart LR
 3. The reviewer has no open must-fix items. Should-fix items are fixed or recorded in `backlog.md`.
 4. Module boundaries are respected; CI enforces this.
 5. The WP file's Handoff and Actuals sections are filled in (template A.1).
-6. `STATUS.md` and `budget-log.md` are updated.
+6. `STATUS.md` is updated.
 7. The PR uses the template, with evidence.
 
 **Branches.** One branch per WP (`wp/W07-2-record-reviews`). Squash-merge into `main`. `main` is always deployable to staging.
@@ -418,33 +307,32 @@ flowchart LR
 | Time | Owner | Claude |
 |---|---|---|
 | Morning (20–30 min) | Read `STATUS.md`, including any ⏸ paused WPs. Review and merge yesterday's PRs. Answer `OPEN-Q`s in the WP files. | — |
-| Build block 1 (one 5-hour window) | Start 1–2 `/wp` sessions. Paused WPs first. You may walk away: the guard stops sessions at the limits. | WP loops |
-| Build block 2 (optional, a later window) | Start 1 more `/wp`. If the light no longer allows it, the session refuses at start. | WP loop |
+| Build block 1 | Start 1–2 `/wp` sessions. Paused WPs first. You may walk away while they run. | WP loops |
+| Build block 2 (optional) | Start 1 more `/wp`. | WP loop |
 | End of day (5 min) | Glance at the PRs that opened and at any checkpoints | Conductor has updated STATUS |
 
-The plan is **2–3 WPs a day, 8–10 a week**. Use the PR queue as a brake: if more than 3 PRs await your review, the next session addresses review comments instead of starting new work. Unreviewed work piling up is how quality drifts.
+The usual pace is 2–3 WPs a day. It is a guide, not a limit. Use the PR queue as a brake: if more than 3 PRs await your review, the next session addresses review comments instead of starting new work. Unreviewed work piling up is how quality drifts.
 
 ### 5.3 Weekly loop
 
-| Day | Activity | Who | Budget |
-|---|---|---|---|
-| **Day 1** | `/plan-week` (Opus): reads the roadmap, last retro and calibration; writes `weeks/Wnn.md` and the WP files. You approve (30 min). Then the first WP starts. | Planner, then owner | ≤15% (planning ≈5%) |
-| **Days 2–4** | WP loops; morning PR reviews | Conductor, owner | ≤15%/day |
-| **Day 5** | Merge the remainder, deploy to staging, `ui-verifier` demo pack, then **you test by hand**. `/retro` (Sonnet): planned vs. actual %, calibration factor, carry-overs, STATUS rewrite. | Conductor, owner | ≤15% |
-| **Days 6–7** | **Light.** No WPs. Owner-track tasks. Claude only for a production hotfix, from the reserve. | Owner | ≤2.5%/day |
+| Day | Activity | Who |
+|---|---|---|
+| **Day 1** | `/plan-week` (Opus): reads the roadmap and last retro; writes `weeks/Wnn.md` and the WP files. You approve (30 min). Then the first WP starts. | Planner, then owner |
+| **Days 2–4** | WP loops; morning PR reviews | Conductor, owner |
+| **Day 5** | Merge the remainder, deploy to staging, `ui-verifier` demo pack, then **you test by hand**. `/retro` (Sonnet): planned vs. finished WPs, carry-overs, STATUS rewrite. | Conductor, owner |
+| **Days 6–7** | **Light.** No WPs. Owner-track tasks. Claude only for a production hotfix. | Owner |
 
-**Planning rule.** A week holds at most `capacity × 0.9` M-equivalents. The 10% slack absorbs review fixes. The planner flags any week whose WP list is more than 50% Tier A, because those cost more.
+**Planning rule.** The week's jobs come from the schedule in §7. Every WP is S or M; anything larger is split.
 
 ### 5.4 Phase loop
 
-1. **Consolidation week** (W12, W17, W22/W26 partly, W31), budgeted at about 60% of a normal week:
+1. **Consolidation week** (W12, W17, W22/W26 partly, W31), planned at about 60% of a normal week:
    - a `/code-review high` sweep over the phase's Tier A modules;
    - refresh the spec digests as-built;
    - pay down the `backlog.md` should-fix items;
    - update the runbooks.
 2. **Gate review:** `/gate <phase>` (Opus) reads the architecture exit criteria (§12 there) and the evidence (CI gates, dashboards, test reports). It writes `weeks/GATE-n.md` with each criterion marked pass, fail or measured-later.
 3. **You decide go or no-go.** A fail on any criterion that isn't data-gated blocks the next phase. Data-gated criteria are checked at a named later checkpoint (§9).
-4. **Re-calibrate capacity** (§2.7).
 
 ### 5.5 Escalation and stop rules
 
@@ -453,11 +341,8 @@ The plan is **2–3 WPs a day, 8–10 a week**. Use the PR queue as a brake: if 
 | Same failure after 3 fix attempts | Stop. Stuck note in the WP file. Next: an Opus plan-mode diagnosis of at most 30 minutes. If still stuck, it becomes an `OPEN-Q` for you. |
 | Spec ambiguity in Tier A | Never guess. Write an `OPEN-Q` with the options and a recommendation, and continue with the rest of the WP or the next one. You answer next morning, and the answer becomes an ADR if it changes the design. |
 | Scope found that isn't in the acceptance criteria | Recorded in `backlog.md`, not implemented |
-| WP overruns its estimate by more than 2× | Conductor stops at a clean point, splits the remainder into a new WP and records actuals |
-| CI red on `main` | Top priority: the next session is `/hotfix`, from the reserve |
-| Red light | Only the actions listed in §2.3 |
-| Guard WRAP-UP notice | Finish the current step, then run `/checkpoint` (or complete the WP if it's one step from done), and end |
-| Guard CHECKPOINT-NOW notice | Stop at the nearest safe point, run `/checkpoint` immediately, end. Subagents return partial reports. |
+| WP turns out much larger than its size | Conductor stops at a clean point, splits the remainder into a new WP and records actuals |
+| CI red on `main` | Top priority: the next session is `/hotfix` |
 | Session died without a checkpoint | The next session starts with `git status` and `git log` on the branch, rebuilds the checkpoint, then resumes |
 
 ---
@@ -476,7 +361,7 @@ The planner assigns a tier to each WP. You can raise a tier, never lower one.
 
 ## 7. Week-by-week schedule
 
-Notation: `Wnn-k` is a WP ID, followed by **tier/size**. Sizes are **S** (½ M) and **M**. The "You" column points at owner-track items in §8. A week typically holds 6–9 M-equivalents, leaving room under the assumed capacity of 8.
+Notation: `Wnn-k` is a WP ID, followed by **tier/size**. Sizes are **S** (about half an M) and **M**. The "You" column points at owner-track items in §8.
 
 ### 7.1 Phase 0: Foundations, content, scheduler core (W00–W04)
 
@@ -578,17 +463,17 @@ A sustainable cadence replaces the build sprint:
    5. placement test ("I already know this" stays);
    6. achievement breadth (keep 5);
    7. audio in E12.
-3. **More than 2 weeks behind at a gate:** the planner re-baselines the remaining schedule using measured capacity, and you approve.
+3. **More than 2 weeks behind at a gate:** the planner re-baselines the remaining schedule using the number of WPs finished per week, and you approve.
 
 ---
 
 ## 8. Owner track: work only you can do
 
-These run in parallel with the build. Do them first on red-budget days and on the light days.
+These run in parallel with the build. Do them first on the light days.
 
 | ID | When | Task | Time |
 |---|---|---|---|
-| O-1 | W00 | Pick the plan tier. Read §2. Learn `/usage`, `/context`, `/model`, `/clear`. | 1 h |
+| O-1 | W00 | Pick the plan tier. Read §2. Learn `/context`, `/model`, `/clear`. | 1 h |
 | O-2 | W00 | Repository settings: branch protection on `main` (CI required, squash merge) | 15 min |
 | O-3 | W00 | ADR-0001, hosting: Vercel (web), Fly.io or Render (api + worker), Neon (Postgres with PITR), Cloudflare R2. Confirm Better Auth (arch §14.1). | 30 min |
 | O-4 | W00 | Approve root `CLAUDE.md`, agent definitions and spec digests (skim) | 1 h |
@@ -628,15 +513,15 @@ These run in parallel with the build. Do them first on red-budget days and on th
 
 | # | Change | Reason |
 |---|---|---|
-| 1 | Added **W00** (setup and calibration) before Phase 0 | Agent-driven development needs the context scaffolding (§3) and a measured capacity before the schedule can be trusted |
+| 1 | Added **W00** (setup and calibration) before Phase 0 | Agent-driven development needs the context scaffolding (§3) before the schedule can be trusted |
 | 2 | FSRS adapter and Learning flow moved from Phase 1 to the end of Phase 0 (W04) | The Phase 0 workload simulation needs a scheduler. The sim uses a stub planner until W09, when the real one replaces it and the gate is re-run. |
 | 3 | Phase 1 split into milestones 1a–1d, with a **walking skeleton at W08** | You can see and test real progress early. Integration risk surfaces in week 8, not week 18. |
 | 4 | Phase 1 and Phase 2 exits split into **technical** (gate week) and **data-gated** (checkpoints O-24 at W22, O-31 at W30) | Usage and rating criteria need weeks of beta data. Waiting idle would waste calendar time, and Phase 2 needs that beta data anyway. Technical criteria still block. |
 | 5 | Phase 2 detection built against simulated populations first | Gating thresholds (500 reviews from 20 users per tag) will not be met early in the beta. Simulation includes population-wide difficulty (arch §8.6). |
-| 6 | Bulk content drafting moved to the Batch API, outside Claude Code | Protects the subscription budget (§2.5). Matches arch §8.7 (offline, human-reviewed). |
+| 6 | Bulk content drafting moved to the Batch API, outside Claude Code | Faster for bulk work (§2.5). Matches arch §8.7 (offline, human-reviewed). |
 | 7 | Billing provider decision brought forward to W24 (O-26) | So W27 starts with no open decision |
-| 8 | Consolidation weeks made explicit (W12, W17, W22/W26 partly, W31) | Agent-written code needs periodic high-effort review sweeps and as-built digest refreshes. They also lower the usage burn. |
-| 9 | Total: 33 weeks to launch, against 26–31 in the architecture (one full-time human developer) | Adds the set-up week, consolidation weeks and a 10% planning slack. The real pace comes from calibration (§2.7). |
+| 8 | Consolidation weeks made explicit (W12, W17, W22/W26 partly, W31) | Agent-written code needs periodic high-effort review sweeps and as-built digest refreshes. |
+| 9 | Total: 33 weeks to launch, against 26–31 in the architecture (one full-time human developer) | Adds the set-up week, consolidation weeks and a 10% planning slack. The real pace comes from how many WPs get finished. |
 
 ---
 
@@ -644,24 +529,25 @@ These run in parallel with the build. Do them first on red-budget days and on th
 
 | Risk | Mitigation |
 |---|---|
-| **Usage spikes** (a hard Tier A WP, thrashing) | Daily caps, the automatic guard notices, the 3-strike rule, the 2× overrun split rule, a 20% reserve |
-| **Guard has no data** (status line not running in some environment, or the `rate_limits` field changes) | The ⚪ unknown light with the `/budget` fallback and a tool-call cap (§3.6). Recorded status-line JSON fixtures in tests catch a changed field early. |
+| **A hard Tier A WP, thrashing** | The 3-strike rule, splitting a WP that turns out too large (§5.5) |
 | **Work lost when a session stops abruptly** | WIP commits at every green point, pushed checkpoints, the Stop-hook safety net, dead-session detection at the next SessionStart (§3.7) |
 | **Spec drift**: agents implement "close enough" | Spec digests with exact formulas; spec-tester tests first for Tier A; the reviewer checks against the WP file and digest; the PR spec-trace table |
 | **Plausible but wrong statistics** | Golden tests with hand-computed values; property tests; simulation gates with known ground truth; Opus review |
 | **Integration breakage between modules** | Walking skeleton at W08; boundaries and cycle checks in CI; contract tests from Zod; `main` always deployable |
 | **Your review becomes rubber-stamping** | PR queue cap (3); evidence-first template; a hands-on test every Friday; Tier A requires the reviewer's sign-off before you look |
-| **Context rot in long sessions** | One WP per session; STATUS and handoff files; `/compact` above 50% |
+| **Context rot in long sessions** | One WP per session; STATUS and handoff files; `/compact` when a session gets long |
 | **Subagents re-reading the same files** | `SendMessage` to resume implementers; `scout` for lookups; module `CLAUDE.md` files |
-| **Limits or pricing change mid-project** | Everything is budgeted in percent; re-check at each gate; the stretch rule (§2.7) |
+| **Limits or pricing change mid-project** | Re-check at each gate; stretch the calendar, never skip a gate (§7.6) |
 | **Beta too small for Phase 2 data** | Early recruitment (O-19 from W15); sim-first development; platform-level reporting per the architecture |
-| **Owner burnout** | 6–8 h a week by design; light weekends; red days become owner-track days |
+| **Owner burnout** | 6–8 h a week by design; light weekends |
 
 ---
 
 ## 11. Getting started: the first three sessions
 
 **Session 1: scaffolding (Opus, plan mode, ≈ 1 WP).** Paste:
+
+*This section is a record of how the project started in W00. The budget guard it mentions was removed on 2026-12-30.*
 
 Before Session 1, look at `/usage` once and give Claude the figures. This is the last time you have to, provided the status line works where you run Claude.
 
@@ -685,7 +571,7 @@ This is a good first real test of checkpoints: if the guard calls WRAP-UP partwa
 
 ```markdown
 # Wnn-k: <title>
-Tier: A|B|C · Size: S|M · Implementer: implementer-core|implementer · Estimate: <n>% weekly
+Tier: A|B|C · Size: S|M · Implementer: implementer-core|implementer
 Depends on: <WP ids, merged?> · Branch: wp/Wnn-k-<slug>
 Spec refs: docs/specs/<module>.md#<anchor> (→ arch §x.y)
 
@@ -709,8 +595,8 @@ Spec refs: docs/specs/<module>.md#<anchor> (→ arch §x.y)
 - (none) | Q1: <question> · Options: a / b · Recommendation: a, because …
 
 ## Checkpoint (overwritten by /checkpoint; empty when the WP is not paused)
-Written: <timestamp> · Reason: wrap-up | checkpoint-now | 3-strike | owner-stop
-Branch: wp/Wnn-k-<slug> · Checkpoint commit: <sha> (pushed) · Usage at stop: week <%>, 5h <%>
+Written: <timestamp> · Reason: owner-stop | 3-strike
+Branch: wp/Wnn-k-<slug> · Checkpoint commit: <sha> (pushed)
 Loop step: spec-tests | implement | review | fix | full-verify | pr
 Criteria done: 1, 2 · Remaining: 3, 4
 Half done: <file › function: what exists, what is missing>
@@ -724,18 +610,17 @@ Open questions: …
 State: done | partial (what's left) · Gotchas: … · Follow-ups → backlog.md
 
 ## Actuals
-Weekly % before/after: … · Sessions: … · Strikes: … · Reviewer must-fix count: …
+Sessions: … · Strikes: … · Reviewer must-fix count: …
 ```
 
 ### A.2 Weekly plan (`docs/plan/weeks/Wnn.md`)
 
 ```markdown
 # Week nn: <goal>   Phase n · Milestone x
-Capacity: <M-equivalents> (calibration factor <f>) · Planned: <M-eq> · Tier A share: <%>
-Start usage: <%> · Light days: Day 6–7
+Tier A share: <%> · Light days: Day 6–7
 
-| WP | Title | Tier/Size | Est. % | Day | Depends |
-|---|---|---|---|---|---|
+| WP | Title | Tier/Size | Day | Depends |
+|---|---|---|---|---|
 
 Owner tasks this week: O-…
 Demo on Friday: …
@@ -746,9 +631,7 @@ Risks / notes: …
 
 ```markdown
 ## Retro
-| WP | Est. % | Actual % | Strikes | Must-fix | Merged? |
-Total used: <%> (line 80%) · Peak day: <%> · Light that triggered: …
-Calibration factor (actual ÷ estimate): <f> → next week's capacity: <M-eq>
+| WP | Sessions | Strikes | Must-fix | Merged? |
 Carry-overs: … · What slowed us: … · Change for next week (max 2): …
 ```
 
@@ -777,15 +660,6 @@ Reviewer: <agent, model> · must-fix: 0 open · should-fix: fixed <n>, deferred 
 ## Risk
 Tier: A|B|C · Migration: yes/no (expand-contract?) · Feature flag: …
 ```
-
-### A.5 Budget log (`docs/plan/budget-log.md`, written by the guard)
-
-```markdown
-| Date | Day | Session | WP | Models | Weekly % start | Weekly % end | Δ | 5h % end | Light | Ended by |
-|---|---|---|---|---|---|---|---|---|---|---|
-```
-
-"Ended by" is one of `done`, `wrap-up`, `checkpoint-now`, `3-strike`, `owner`, `no-checkpoint`.
 
 ---
 
@@ -827,7 +701,7 @@ Tests written by spec-tester are frozen. If one looks wrong, stop and report it 
 `domain/` stays pure: no I/O, no Date.now, no Math.random. Cross-module imports go through index.ts only.
 Verify only with `pnpm verify:affected`. 3-strike rule: after the same failure survives 3 attempts, stop and report a stuck note.
 Commit at every green point (`wip(<WP>): …`).
-Budget notices: on WRAP-UP, finish the current step, commit, and return. On CHECKPOINT-NOW, commit what is safe and return at once. Either way, return a partial report: done, half done, next action, tried and rejected.
+If told to stop early, commit what is safe and return a partial report: done, half done, next action, tried and rejected.
 Return at most 150 words: summary, files changed, verify result, deviations, out-of-scope finds.
 ```
 
@@ -866,13 +740,13 @@ Answer only what was asked, as path:line plus a one-line answer. At most 10 item
 description: Run or resume one work package end to end. Usage: /wp <WP-id>
 model: sonnet
 ---
-1. Read docs/plan/STATUS.md and docs/plan/wp/$WP.md only. Use the light from the budget card. If the light is unknown, ask the user once for /usage figures and run /budget. On red, stop and say so. On amber, apply the amber rules.
+1. Read docs/plan/STATUS.md and docs/plan/wp/$WP.md only.
 2. If the WP file has a Checkpoint: check out its branch, confirm HEAD matches the checkpoint commit (if not, run git status and git log and reconcile first), and continue at the recorded loop step, giving the checkpoint to the agent as its brief. Otherwise: check the dependencies are merged and create the branch.
 3. Tier A: run spec-tester, then implementer-core. Tier B/C: run implementer. Pass file paths and anchors; never paste file contents.
 4. When green: Tier A/B → reviewer (Opus for A, Sonnet for B); send must-fix items to the same implementer via SendMessage. Tier C → ui-verifier.
 5. Run the full `pnpm verify`. Open the PR with .github/pull_request_template.md.
-6. Fill in the WP Handoff and Actuals, clear the Checkpoint section, update STATUS.md. Stop. The guard logs usage.
-On a WRAP-UP or CHECKPOINT-NOW notice at any step: tell running subagents to return, then run /checkpoint and stop.
+6. Fill in the WP Handoff and Actuals, clear the Checkpoint section, update STATUS.md. Stop.
+If the owner asks to stop at any step: tell running subagents to return, then run /checkpoint and stop.
 ```
 
 **`.claude/commands/checkpoint.md`**
@@ -882,66 +756,24 @@ On a WRAP-UP or CHECKPOINT-NOW notice at any step: tell running subagents to ret
 description: Save where this WP stands so the next session can resume. Usage: /checkpoint [reason]
 model: sonnet
 ---
-Be brief: this often runs with little budget left.
+Be brief.
 1. git add the WP's changes; commit "wip(<WP>): checkpoint, <reason>"; push the WP branch.
 2. Overwrite the "## Checkpoint" section of docs/plan/wp/<WP>.md using template A.1. Write it for a reader with no context, and make NEXT ACTION a single imperative sentence.
 3. Set the WP's row in docs/plan/STATUS.md to "⏸ paused (<reason>) · resume: /wp <WP>".
 4. Commit and push those two files. Reply with one line: the WP, the next action, the commit SHA.
 ```
 
-**`.claude/commands/budget.md`** (`model: haiku`): `/budget <weekly%> <5h%>` runs `node scripts/claude/budget.mjs set <weekly> <5h>`, which writes the figures to the usage cache with `source: manual`, then prints the light. Use it only when the guard shows ⚪ unknown.
+**`.claude/commands/plan-week.md`** (`model: opus`): reads `roadmap.md`, the last retro, `STATUS.md`, `backlog.md` and the schedule row in §7. Writes `weeks/Wnn.md` and the WP files. Lists owner tasks and `OPEN-Q`s. Stops for approval.
 
-**`.claude/commands/plan-week.md`** (`model: opus`): reads `roadmap.md`, the last retro, `STATUS.md`, `backlog.md` and the schedule row in §7. Writes `weeks/Wnn.md` and the WP files within `capacity × 0.9`. Lists owner tasks and `OPEN-Q`s. Stops for approval.
-
-**`.claude/commands/retro.md`** (`model: sonnet`): fills in the retro (A.3) from the WP actuals and the budget log, rewrites `STATUS.md`, and updates `roadmap.md`.
+**`.claude/commands/retro.md`** (`model: sonnet`): fills in the retro (A.3) from the WP actuals, rewrites `STATUS.md`, and updates `roadmap.md`.
 
 **`.claude/commands/gate.md`** (`model: opus`): reads the phase's exit criteria (arch §12) and the evidence, and writes `weeks/GATE-n.md`.
 
-**`.claude/commands/hotfix.md`** (`model: sonnet`): fixes CI on `main` or a production bug, using the reserve, with the minimal diff and a regression test.
+**`.claude/commands/hotfix.md`** (`model: sonnet`): fixes CI on `main` or a production bug, with the minimal diff and a regression test.
 
-### B.2 Budget guard wiring
+### B.2 Hooks
 
-**`.claude/settings.json`** (sketch; check the key names against the current docs in W00):
-
-```json
-{
-  "statusLine": { "type": "command", "command": "node scripts/claude/budget.mjs statusline" },
-  "hooks": {
-    "SessionStart":     [{ "hooks": [{ "type": "command", "command": "node scripts/claude/budget.mjs session-start" }] }],
-    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "node scripts/claude/budget.mjs check" }] }],
-    "PostToolUse": [
-      { "hooks": [{ "type": "command", "command": "node scripts/claude/budget.mjs check" }] },
-      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "node scripts/claude/format-file.mjs" }] }
-    ],
-    "Stop":       [{ "hooks": [{ "type": "command", "command": "node scripts/claude/budget.mjs stop-guard" }] }],
-    "PreCompact": [{ "hooks": [{ "type": "command", "command": "node scripts/claude/budget.mjs pre-compact" }] }],
-    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "node scripts/claude/budget.mjs session-end" }] }]
-  },
-  "permissions": { "allow": ["Bash(pnpm verify*)", "Bash(pnpm test*)", "Bash(pnpm build)", "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)", "Bash(git add*)", "Bash(git commit*)", "Bash(git push origin wp/*)", "Bash(git checkout*)", "Bash(git switch*)", "Bash(docker compose*)", "Bash(node scripts/*)"] }
-}
-```
-
-**`.claude/budget.json`** (defaults):
-
-```json
-{
-  "dailyCaps": [15, 15, 15, 15, 15, 2.5, 2.5],
-  "weeklyCeiling": 80, "hardStop": 90, "amberBand": 10,
-  "fiveHour": { "wrapUp": 75, "checkpointNow": 88 },
-  "context":  { "wrapUp": 50, "checkpointNow": 70 },
-  "staleAfterMinutes": 15,
-  "fallbackToolCallCap": 150
-}
-```
-
-**`budget.mjs` subcommands.** Plain Node, no dependencies, about 250 lines, with unit tests run on recorded status-line JSON.
-- `statusline`: reads stdin, writes `~/.claude/kizuna/usage.json`, prints the one-line status.
-- `check`: computes the light and level. It emits `hookSpecificOutput.additionalContext` only when the level has changed since the last notice, and is otherwise silent.
-- `session-start`: prints the budget card and resume cards (from `STATUS.md` and the WP checkpoints), and warns about uncommitted or unrecorded work. It also logs the start figure.
-- `stop-guard`: returns `decision: "block"` once, with a reason pointing to `/checkpoint`, if the WP is in progress with changes since the last checkpoint. If `stop_hook_active` is true, it never blocks.
-- `pre-compact`: prints instructions to keep the WP ID, loop step, next action and the do-not-retry list.
-- `session-end`: logs the end figure and how the session ended.
-- `set <weekly> <5h>`: the manual fallback.
+The hooks and permissions are in `.claude/settings.json`; the session helper is described in §3.6.
 
 ---
 
@@ -976,7 +808,7 @@ Adaptive kanji-learning SaaS. TypeScript modular monolith: pnpm + Turborepo, Fas
 - Tier A ambiguity: write an OPEN-Q in the WP file and never guess.
 - 3-strike rule: after the same failure survives 3 attempts, stop and write a stuck note.
 - Subagent results: at most 150 words plus files changed. No raw logs.
-- Budget notices come from the guard hook. On WRAP-UP, finish the current step, then /checkpoint. On CHECKPOINT-NOW, /checkpoint immediately. Never ignore one.
+- The owner decides when a session stops or hands over. When asked to stop, finish or back out of the current step, then /checkpoint. Never ask for usage figures.
 - If the session-start card shows a paused WP, resume it with /wp <id>. Never start it over.
 - Commit at every green point. Never end a session with uncommitted work.
 - Commit messages: imperative, scoped (e.g. "memory: replay out-of-order answers").

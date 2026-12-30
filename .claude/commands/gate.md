@@ -9,5 +9,5 @@ Review gate `$ARGUMENTS`.
 3. Mark each criterion pass, fail or measured-later. Name the later checkpoint for any data-gated criterion (development-plan §9).
 4. Write docs/plan/weeks/GATE-$ARGUMENTS.md with the table, the evidence links and a recommendation.
 5. A fail on any criterion that is not data-gated blocks the next phase. Say so plainly.
-6. List ADRs needed and the capacity re-calibration for the next phase (§2.7).
+6. List ADRs needed and any schedule changes for the next phase.
 7. Stop. The owner decides go or no-go.

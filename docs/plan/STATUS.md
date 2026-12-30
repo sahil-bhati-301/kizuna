@@ -1,11 +1,10 @@
 # STATUS
 
 Phase 1 · Week W07 (Memory module) approved, not started · Updated: W07 plan approved (2026-12-30)
-Light: unknown (last reading 2026-12-09, weekly 11%). Run /budget with /usage figures at the start and end of every session.
 
 ## Next step
-- Start W07-1 (`/wp W07-1`); plan in docs/plan/weeks/W07.md. Order: W07-1 → W07-2 → W07-3 → W07-4 → W07-5, at most one Tier A WP a day.
-- W06 done: all 8 WPs merged (PRs #55, #57–#63). Calibration 0.67 on five measured WPs, ≈1.8% per M-eq; Tier A ≈3.3% per M-eq → W07 capacity 18 M-eq, planned 4.5.
+- Start W07-1 (`/wp W07-1`); plan in docs/plan/weeks/W07.md. Order: W07-1 → W07-2 → W07-3 → W07-4 → W07-5.
+- W06 done: all 8 WPs merged (PRs #55, #57–#63).
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
@@ -35,10 +34,10 @@ Light: unknown (last reading 2026-12-09, weekly 11%). Run /budget with /usage fi
 - (none)
 
 ## Changes for W07 (from the W06 retro)
-- Write the weekly % at the start and end of every WP into its Actuals before the PR; ask the owner once if a figure is missing.
-- At most three WPs a day and never two Tier A WPs. Still in force: check `verify` is green on `main` before merging; start `dockerd` before briefing implementers.
+- Check `verify` is green on `main` before merging; start `dockerd` before briefing implementers.
 
 ## Last decisions
+- Usage tracking removed (owner, 2026-12-30): no usage figures, light, stop notices or daily limits. The owner decides when a session stops or hands over. Checkpoints, handoffs, sizes, tests and reviews stay. Usage figures in W00–W06 files are history only.
 - W07 approval (owner, 2026-12-30): plan approved; all 15 OPEN-Q recommendations taken (details in the W07 WP files).
 - Staging deferred to W15 (owner, 2026-12-30): the owner tests on their own computer until then; `deploy-staging.yml` runs only by hand. W15 gains W15-5 (staging go-live). Accepted risk: hosting problems show up later.
 - W06-1 (2026-12-04): Better Auth 1.7.29 pinned; `TRUST_PROXY` trusts one hop; `user_settings` keyed to `identity.user` with ON DELETE CASCADE. Handoff in docs/plan/wp/W06-1.md.
