@@ -26,10 +26,12 @@ const reasonOf = (value: unknown) => {
 };
 
 describe('parseEvent', () => {
-  it('registers UserDeleted, UserRegistered (W06-1), SettingsChanged (W06-5) and TestPing', () => {
+  it('registers the events of every producer, and TestPing', () => {
     expect(Object.keys(eventRegistry).sort()).toEqual([
+      'ReviewRecorded',
       'SettingsChanged',
       'TestPing',
+      'TraceStageChanged',
       'UserDeleted',
       'UserRegistered',
     ]);

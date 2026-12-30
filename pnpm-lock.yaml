@@ -297,6 +297,9 @@ importers:
       '@kizuna/account':
         specifier: workspace:*
         version: link:../account
+      '@kizuna/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@kizuna/kernel':
         specifier: workspace:*
         version: link:../kernel

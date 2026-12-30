@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@kizuna/account": "workspace:*",
+    "@kizuna/contracts": "workspace:*",
     "@kizuna/kernel": "workspace:*",
     "@kizuna/memory": "workspace:*",
     "@testcontainers/postgresql": "^12.2.2",
