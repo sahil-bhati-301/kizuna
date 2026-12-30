@@ -55,3 +55,5 @@ Every method takes a `UserTx`, scopes by `app.user_id` and is in `isolationRegis
 
 ## How to test
 - `pnpm verify:affected` from the repo root. Tests are `src/**/*.test.ts` (Vitest, fast-check for properties). The commands and repositories are tested against Postgres in packages/persistence/test/ (`record-reviews.test.ts`, `isolation.ts`).
+- Random histories (W07-5): `src/domain/memory.property.test.ts` (pure) and `packages/persistence/test/memory-properties.test.ts` (Postgres: any delivery, and batches at once). The Postgres one runs against the built `dist` of this package, so build first.
+- A failure starts with the command that repeats it: `MEMORY_PROPERTY_SEED=… MEMORY_PROPERTY_PATH=… pnpm --filter @kizuna/<memory|persistence> exec vitest run <file> -t '<test>'`. Use it directly: turbo (`pnpm verify*`) strips these variables. A race between batches may need several tries.
