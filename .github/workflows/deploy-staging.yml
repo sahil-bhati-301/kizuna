@@ -1,8 +1,12 @@
 name: Deploy staging
 
-# W06-4. Staging runs `main`: after CI (which runs `pnpm verify`) succeeds on a push to main, this
-# workflow migrates the Neon database, sets the role passwords, then deploys api and worker to Fly.
-# Any failing step stops the run before `fly deploy`.
+# PAUSED until W15 (owner, 2026-12-30): staging has no accounts yet, so this runs only by hand (Run
+# workflow, on main). To switch automatic deploys back on, restore the `workflow_run` trigger, the
+# `if` on `deploy` and the `head_sha` checkouts from the commit before this change (runbook step 10).
+#
+# W06-4. Staging runs `main`: this workflow migrates the Neon database, sets the role passwords, then
+# deploys api and worker to Fly. Any failing step stops the run before `fly deploy`. Check that CI is
+# green on main before running it by hand.
 #
 # After the API deploy succeeds, `web` builds and deploys apps/web to Vercel (`vercel build` +
 # `vercel deploy --prebuilt`), then `smoke` runs e2e/smoke against the staging URL (W06-7).
@@ -26,10 +30,7 @@ name: Deploy staging
 # Fly (`fly secrets set`), not in GitHub.
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: deploy-staging
@@ -41,15 +42,15 @@ permissions:
 jobs:
   deploy:
     name: migrate and deploy
-    # Only after a green CI run of a push to main (not pull requests).
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    # Staging only ever runs main.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: staging
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.sha }}
 
       - uses: pnpm/action-setup@v6
 
@@ -95,7 +96,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.sha }}
 
       - uses: pnpm/action-setup@v6
 
@@ -136,7 +137,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.sha }}
 
       - uses: pnpm/action-setup@v6
 
