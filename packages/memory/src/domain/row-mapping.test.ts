@@ -3,7 +3,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Trace } from './learning.js';
-import { rowToTrace, traceToRow } from './row-mapping.js';
+import { initialStateToTrace, rowToTrace, traceToRow } from './row-mapping.js';
 
 const reviewed = new Date('2026-12-10T08:00:00.000Z');
 const fsrsDue = new Date('2026-12-13T08:00:00.000Z');
@@ -101,5 +101,48 @@ describe('rowToTrace', () => {
         expect(normal(rowToTrace(traceToRow(trace)))).toEqual(normal(expected));
       }),
     );
+  });
+});
+
+// W07-3: the creation state (`memory_trace.initial_state`) comes back from jsonb, dates as strings.
+describe('initialStateToTrace', () => {
+  const throughJson = (trace: Trace) =>
+    JSON.parse(JSON.stringify(trace)) as Record<string, unknown>;
+  const lesson: Trace = { state: 'learning', step: 'mc', memory: null, dueAt: traceDue };
+  const placed: Trace = {
+    state: 'graduated',
+    step: 'typed',
+    memory,
+    dueAt: fsrsDue,
+    cameBack: false,
+  };
+
+  it.each([
+    ['a lesson trace', lesson],
+    ['a trace that starts with S and D', placed],
+    ['a rated Learning trace', { ...placed, state: 'learning', cameBack: true } as Trace],
+  ])('reads back %s', (_name, trace) => {
+    const back = initialStateToTrace(throughJson(trace));
+    expect(normal(back)).toEqual(normal(trace));
+    expect(back.dueAt).toBeInstanceOf(Date);
+  });
+
+  const good = throughJson(placed);
+  const fsrs = good.memory as Record<string, unknown>;
+  it.each<[string, Record<string, unknown>]>([
+    ['an empty object', {}],
+    ['only a state', { state: 'learning' }],
+    ['an unknown state', { ...good, state: 'review' }],
+    ['an unknown step', { ...good, step: 'e1' }],
+    ['no due date', { ...good, dueAt: undefined }],
+    ['a due date that is no date', { ...good, dueAt: 'tomorrow' }],
+    ['graduated without S and D', { ...good, memory: null }],
+    ['memory that is no object', { ...good, memory: 'S=2.5' }],
+    ['no stability', { ...good, memory: { ...fsrs, stability: undefined } }],
+    ['difficulty as text', { ...good, memory: { ...fsrs, difficulty: '6.25' } }],
+    ['a last review that is no date', { ...good, memory: { ...fsrs, lastReviewAt: 'x' } }],
+  ])('throws for %s', (_name, state) => {
+    expect(initialStateToTrace).toBeTypeOf('function');
+    expect(() => initialStateToTrace(state)).toThrow();
   });
 });

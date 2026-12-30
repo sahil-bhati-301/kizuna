@@ -26,10 +26,12 @@ export type {
 export { traceStage } from './domain/stage.js';
 export type { Stage } from './domain/stage.js';
 export { clampOccurredAt } from './domain/clamp.js';
+export { replayTrace } from './domain/replay.js';
+export type { SchedulingEvent, ReplayBase, ReplayStep, ReplayResult } from './domain/replay.js';
 // W07-2: commands. Server only; they run on the caller's `UserTx`.
 export { startTraces } from './app/start-traces.js';
 export type { Learner, LessonItem, StartedTrace, StartTracesResult } from './app/start-traces.js';
-export { recordReviews, OutOfOrderAnswerError } from './app/record-reviews.js';
+export { recordReviews } from './app/record-reviews.js';
 export type {
   MemoryDeps,
   ReviewAnswer,
@@ -39,6 +41,7 @@ export type {
   ReviewRecordedPayload,
   TraceStageChangedPayload,
 } from './app/record-reviews.js';
+export type { LoadCheckpoint, TraceCheckpoint } from './app/rebuild-trace.js';
 // W07-1: repositories over the memory schema. Server only; every method takes a `UserTx`.
 export { traceRepo } from './infra/trace-repo.js';
 export type { TraceRecord, TraceProgress, TraceSource } from './infra/trace-repo.js';

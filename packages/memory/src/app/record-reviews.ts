@@ -1,4 +1,4 @@
-import { ConflictError, createEvent, type DomainEvent, type EventDeps } from '@kizuna/kernel';
+import { createEvent, type DomainEvent, type EventDeps } from '@kizuna/kernel';
 import { getOrCreateEngineVersionSet, type UserTx } from '@kizuna/kernel/db';
 import { clampOccurredAt } from '../domain/clamp.js';
 import { gradeAnswer, type AnswerFacts, type Grade } from '../domain/grade.js';
@@ -11,11 +11,14 @@ import { reviewEventRepo } from '../infra/review-event-repo.js';
 import { reviewIdempotencyRepo } from '../infra/review-idempotency-repo.js';
 import { traceRepo, type TraceRecord } from '../infra/trace-repo.js';
 import type { Facet, ItemType } from '../infra/types.js';
+import { rebuildTrace, type LoadCheckpoint } from './rebuild-trace.js';
 import type { Learner } from './start-traces.js';
 
 export interface MemoryDeps extends EventDeps {
   /** Versions of the other components (grader, …). Memory adds `scheduler` itself. */
   readonly engineVersions: Readonly<Record<string, string>>;
+  /** Where a rebuild may start from. Absent: always the trace's creation state. */
+  readonly loadCheckpoint?: LoadCheckpoint;
 }
 
 /** One answer, as the caller's grader judged it. */
@@ -104,18 +107,6 @@ export interface TraceStageChangedPayload {
   readonly occurredAt: string;
 }
 
-/**
- * A typed answer not newer than the trace's last typed one. W07-3 replaces it with a rebuild of the
- * trace from its history.
- */
-export class OutOfOrderAnswerError extends ConflictError {
-  constructor(traceId: string) {
-    super('This answer is not newer than the last one applied to its trace.', {
-      details: { traceId },
-    });
-  }
-}
-
 const DAY_MS = 86_400_000;
 
 /** Postgres returns UUIDs in lower case, whatever the caller sent. */
@@ -132,7 +123,8 @@ interface Entry {
 /**
  * Saves a batch of answers exactly once, on the caller's transaction (W07-2). Each answer that
  * names a trace of this user claims its key, adds a review event, moves the trace and yields its
- * domain events; a key seen before changes nothing and returns the saved answer. The caller writes
+ * domain events; a key seen before changes nothing and returns the saved answer. A typed answer not
+ * newer than the trace's last one rebuilds the trace from its history (W07-3). The caller writes
  * `result.events` to the outbox in the same transaction. READ COMMITTED only.
  *
  * Every transaction takes its locks in one order, so overlapping batches wait but never deadlock:
@@ -192,12 +184,19 @@ export async function recordReviews(
     const reviewEventId = toRecord.get(entry);
     if (reviewEventId === undefined) continue;
     const { answer, occurredAt } = entry;
-    const applied = await applyToTrace(tx, learner, traces.get(uuidKey(answer.traceId))!, entry, {
-      reviewEventId,
-      receivedAt,
-      engineVersionSetId,
-      sessionId: batch.sessionId,
-    });
+    const applied = await applyToTrace(
+      tx,
+      deps,
+      learner,
+      traces.get(uuidKey(answer.traceId))!,
+      entry,
+      {
+        reviewEventId,
+        receivedAt,
+        engineVersionSetId,
+        sessionId: batch.sessionId,
+      },
+    );
     const { row, correct, grade } = applied;
     traces.set(row.id, row);
     savedByKey.set(answer.idempotencyKey, { reviewEventId, traceId: row.id, correct, grade });
@@ -266,6 +265,12 @@ export async function recordReviews(
   return { outcomes, events };
 }
 
+/**
+ * The later of two times. A batch reads its receive time before it waits for the trace's lock, so
+ * one received earlier may be saved last; the trace's own times must not go back.
+ */
+const latest = (a: Date | null, b: Date) => (a !== null && a > b ? a : b);
+
 /** Recall just before `at`; null without S, or for an answer from before the last review. */
 function recallBefore(trace: Trace, facet: Facet, at: Date): number | null {
   if (trace.memory === null) return null;
@@ -276,37 +281,53 @@ function recallBefore(trace: Trace, facet: Facet, at: Date): number | null {
   return retrievability(elapsed / DAY_MS, trace.memory.stability, decay);
 }
 
-/** Grades one answer, stores its review event, then moves its trace. */
+/**
+ * Grades one answer, stores its review event, then moves its trace: directly, or by a rebuild when
+ * a typed answer is not newer than the last one applied. The event is written once, after the
+ * rebuild, with the state just before and after the answer at its place in the history (Q3a).
+ */
 async function applyToTrace(
   tx: UserTx,
+  deps: MemoryDeps,
   learner: Learner,
   row: TraceRecord,
   { answer, occurredAt }: Entry,
   meta: { reviewEventId: string; receivedAt: Date; engineVersionSetId: string; sessionId: string },
 ) {
-  const before = rowToTrace(row);
-  if (
-    answer.mode === 'typed' &&
-    before.memory !== null &&
-    occurredAt.getTime() <= before.memory.lastReviewAt.getTime()
-  )
-    throw new OutOfOrderAnswerError(row.id);
-
+  const current = rowToTrace(row);
+  const { reviewEventId, receivedAt } = meta;
   const correct = answer.result === 'correct';
   const grade = gradeAnswer({
     result: answer.result,
     hinted: answer.hints > 0,
     attempt: answer.attempt,
   });
-  const { trace: after, countsForScheduling } = applyAnswer(
-    before,
-    { mode: answer.mode, grade, at: occurredAt },
-    { family: row.facet, retention: learner.retention, learningDay: learner.learningDay },
-  );
+
+  const countsForScheduling = answer.mode === 'typed';
+  const isLate =
+    countsForScheduling &&
+    current.memory !== null &&
+    occurredAt.getTime() <= current.memory.lastReviewAt.getTime();
+  let next: Trace;
+  /** The state around this answer; null only for one from before the trace's checkpoint. */
+  let around: { readonly before: Trace; readonly after: Trace } | null;
+  if (isLate) {
+    const late = { id: reviewEventId, occurredAt, receivedAt, grade };
+    const rebuilt = await rebuildTrace(tx, learner, row, late, deps.loadCheckpoint);
+    next = rebuilt.trace;
+    around = rebuilt.late;
+  } else {
+    next = applyAnswer(
+      current,
+      { mode: answer.mode, grade, at: occurredAt },
+      { family: row.facet, retention: learner.retention, learningDay: learner.learningDay },
+    ).trace;
+    around = { before: current, after: next };
+  }
 
   await reviewEventRepo.insert(tx, {
-    id: meta.reviewEventId,
-    receivedAt: meta.receivedAt,
+    id: reviewEventId,
+    receivedAt,
     traceId: row.id,
     sessionId: meta.sessionId,
     occurredAt,
@@ -321,31 +342,32 @@ async function applyToTrace(
     errorClasses: answer.errorClasses,
     confusedWith: answer.confusedWith,
     countsForScheduling,
-    preS: before.memory?.stability ?? null,
-    preD: before.memory?.difficulty ?? null,
-    preR: recallBefore(before, row.facet, occurredAt),
-    postS: after.memory?.stability ?? null,
-    postD: after.memory?.difficulty ?? null,
+    preS: around?.before.memory?.stability ?? null,
+    preD: around?.before.memory?.difficulty ?? null,
+    preR: around && recallBefore(around.before, row.facet, occurredAt),
+    postS: around?.after.memory?.stability ?? null,
+    postD: around?.after.memory?.difficulty ?? null,
     engineVersionSetId: meta.engineVersionSetId,
     experimentArm: answer.experimentArm,
     idempotencyKey: answer.idempotencyKey,
   });
-  const next: TraceRecord = {
+  const nextRow: TraceRecord = {
     ...row,
-    ...traceToRow(after),
+    ...traceToRow(next),
     // Names what computed S, D and the due date, which multiple choice leaves alone.
     schedulerVersion: countsForScheduling ? SCHEDULER_VERSION : row.schedulerVersion,
-    updatedAt: meta.receivedAt,
+    replayedAt: isLate ? latest(row.replayedAt, receivedAt) : row.replayedAt,
+    updatedAt: latest(row.updatedAt, receivedAt),
   };
-  if (!(await traceRepo.update(tx, row.id, next)))
+  if (!(await traceRepo.update(tx, row.id, nextRow)))
     throw new Error('memory_trace: a locked trace could not be updated');
 
   return {
-    row: next,
+    row: nextRow,
     correct,
     grade,
     countsForScheduling,
-    from: traceStage(before),
-    to: traceStage(after),
+    from: traceStage(current),
+    to: traceStage(next),
   };
 }

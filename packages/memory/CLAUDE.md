@@ -8,6 +8,7 @@ Memory traces, FSRS scheduling and trace stages (arch §2.2, §4.1–§4.3, §4.
 - Scheduling: `FsrsMemory`, `scheduleTyped(prev, grade, at, { family, retention? })` (`prev = null` is the first rating), `retrievability(t, S, d)`, `nextInterval(S, r, d)`.
 - Learning flow: `Trace`, `LearningDay`, `startTrace(lessonAt, { learningDay })`, `applyAnswer(trace, { mode, grade, at }, { family, retention?, learningDay })` returning `{ trace, countsForScheduling }`.
 - Stages: `Stage`, `traceStage(trace | null)`.
+- `replayTrace({ trace, asOf? }, events, ctx)` returns `{ trace, steps }`: pure, events in any order, sorted by `occurred_at`, `received_at`, ID; events before `asOf` are left out.
 - `clampOccurredAt(occurredAt, { receivedAt, sessionStartedAt })`: at most `receivedAt`, at least the session start minus 24 h.
 - `SCHEDULER_VERSION`: ts-fsrs and FSRS version plus the parameter set name. Change the set name when `FAMILY_PARAMS` or the scheduler options change.
 
@@ -16,7 +17,8 @@ Memory traces, FSRS scheduling and trace stages (arch §2.2, §4.1–§4.3, §4.
 - `recordReviews(tx, deps, learner, batch)` returns `{ outcomes, events }`: outcomes in batch order (`recorded`, `duplicate`, `unknown_trace`), events (`ReviewRecorded`, `TraceStageChanged`) in apply order. The caller emits the events in the same transaction. `deps.engineVersions` names the other components; memory adds `scheduler`.
 - Lock order, never to be changed in one place only: engine version set, traces by ID, keys ascending, then apply (clamped time, then batch order). Read further traces with `getByIds`, which takes no lock.
 - An unknown trace claims no key. `stage` and `dueAt` in an outcome are the trace after the whole batch.
-- `OutOfOrderAnswerError` (a kernel `ConflictError`): a typed answer not newer than `last_review_at`. W07-3 replaces it with the rebuild.
+- Late typed answers (`occurred_at <= last_review_at`): `rebuildTrace` replays the stored scheduling events plus the late one from `initial_state`, under the same row lock, and sets `replayed_at` (never moved back). The late event is inserted after the replay, once, with `pre_*`/`post_*` from its place in the history. Late multiple choice never rebuilds.
+- `deps.loadCheckpoint(tx, traceId)` is the seam for `trace_checkpoint` (W16); absent means none. An answer from before `asOf` is stored with null `pre_*`/`post_*`, and replay ignores it.
 - Payload types `ReviewRecordedPayload` and `TraceStageChangedPayload` mirror the schemas in `contracts`, which memory may not import.
 
 ## Repositories (W07-1, server only)
@@ -28,9 +30,9 @@ Every method takes a `UserTx`, scopes by `app.user_id` and is in `isolationRegis
 - `scheduler_params` has no repository: `FAMILY_PARAMS` in code is the only parameter set in use.
 
 ## Layout
-- `src/domain/`: pure code (`grade.ts`, `params.ts`, `schedule.ts`, `learning.ts`, `stage.ts`, `clamp.ts`, `row-mapping.ts`). The repo ESLint and dependency-cruiser `domain/` rules apply.
-- `src/domain/row-mapping.ts` (not exported): `traceToRow`, `rowToTrace`. `graduated` is stored as `review`; `memory.dueAt` is not stored. A row in state `new` or `suspended` throws.
-- `src/app/`: the commands (`start-traces.ts`, `record-reviews.ts`). No SQL here.
+- `src/domain/`: pure code (`grade.ts`, `params.ts`, `schedule.ts`, `learning.ts`, `stage.ts`, `clamp.ts`, `replay.ts`, `row-mapping.ts`). The repo ESLint and dependency-cruiser `domain/` rules apply.
+- `src/domain/row-mapping.ts` (not exported): `traceToRow`, `rowToTrace`, `initialStateToTrace` (dates come back from ISO strings). `graduated` is stored as `review`; `memory.dueAt` is not stored. A row in state `new` or `suspended` throws.
+- `src/app/`: the commands (`start-traces.ts`, `record-reviews.ts`) and the rebuild (`rebuild-trace.ts`). No SQL here.
 - `src/infra/`: the repositories (pg types only, from `@kizuna/kernel/db`).
 - `src/schema/tables.ts`: Drizzle source of the `memory` schema, read only by drizzle-kit.
 - `src/domain/__golden__/`: byte-exact `toMatchFileSnapshot` goldens, excluded from Prettier. Regenerate only on an intentional ts-fsrs or parameter change.
@@ -45,7 +47,7 @@ Every method takes a `UserTx`, scopes by `app.user_id` and is in `isolationRegis
 ## Rules
 - No I/O outside `src/infra/`, no `Date.now()`, no `Math.random()`, no `new Date()` without arguments. Time comes in as an argument.
 - Never mutate an input trace or memory; return new objects.
-- Out of scope until later WPs: replay (W07-3), uncertainty and priors (§4.4, §4.5), parameter fitting, load balancing (W09), kanji and group mastery.
+- Out of scope until later WPs: writing checkpoints (W16), uncertainty and priors (§4.4, §4.5), parameter fitting, load balancing (W09), kanji and group mastery.
 
 ## How to test
 - `pnpm verify:affected` from the repo root. Tests are `src/**/*.test.ts` (Vitest, fast-check for properties). The commands and repositories are tested against Postgres in packages/persistence/test/ (`record-reviews.test.ts`, `isolation.ts`).
