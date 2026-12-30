@@ -9,6 +9,15 @@ import {
   userSettingsRepo,
   type StoredSettings,
 } from '@kizuna/account';
+import {
+  exposureRepo,
+  reviewEventRepo,
+  reviewIdempotencyRepo,
+  traceRepo,
+  type ExposureRecord,
+  type ReviewEventRecord,
+  type TraceRecord,
+} from '@kizuna/memory';
 import { withUserTx, type UserTx } from '@kizuna/kernel/db';
 import type pg from 'pg';
 import { APP_ROLE } from '../src/index.js';
@@ -91,6 +100,150 @@ const seedHistory: Setup<undefined> = async (tx) => {
   await scheduleHistoryRepo.upsert(tx, seededEntry, new Date('2026-12-04T08:00:00Z'));
   return undefined;
 };
+
+// W07-1: memory. A is seeded with distinctive text; B writes different values, so anything of A's
+// in B's result is a leak. IDs are fresh per seed because the setup runs twice for A.
+const at = new Date('2026-12-10T08:00:00Z');
+const memoryTrace = (mark: string): TraceRecord => ({
+  id: randomUUID(),
+  itemType: 'kanji',
+  itemId: `${mark}-item`,
+  facet: 'recognition',
+  state: 'relearning',
+  stability: 3.25,
+  difficulty: 6.5,
+  lastReviewAt: at,
+  dueAt: at,
+  reps: 4,
+  lapses: 2,
+  nEff: 1.5,
+  nEffAt: at,
+  priorP: 0.5,
+  learningStep: 'typed',
+  cameBack: true,
+  source: 'import',
+  initialState: { note: `${mark}-initial` },
+  schedulerVersion: `${mark}-scheduler`,
+  createdAt: at,
+  replayedAt: at,
+  updatedAt: at,
+});
+const reviewEvent = (mark: string, traceId: string): ReviewEventRecord => ({
+  id: randomUUID(),
+  receivedAt: at,
+  traceId,
+  sessionId: randomUUID(),
+  occurredAt: at,
+  exerciseType: `${mark}-exercise`,
+  exerciseSpecHash: new Uint8Array([1, 2, 3]),
+  responseRaw: `${mark}-raw`,
+  responseNorm: `${mark}-norm`,
+  correct: false,
+  grade: 'again',
+  latencyMs: 900,
+  hints: 1,
+  errorClasses: [`${mark}-error`],
+  confusedWith: { item: `${mark}-confused` },
+  countsForScheduling: true,
+  preS: 1,
+  preD: 5,
+  preR: 0.5,
+  postS: 2,
+  postD: 6,
+  engineVersionSetId: randomUUID(),
+  experimentArm: `${mark}-arm`,
+  idempotencyKey: `${mark}-key`,
+});
+const exposure = (mark: string): ExposureRecord => ({
+  id: randomUUID(),
+  itemType: 'word',
+  itemId: `${mark}-seen`,
+  kind: 'sentence',
+  sessionId: randomUUID(),
+  occurredAt: at,
+});
+
+const seedTrace: Setup<TraceRecord> = async (tx) => {
+  const t = memoryTrace(`a-${randomUUID()}`);
+  await traceRepo.insertNew(tx, t);
+  return t;
+};
+const seedReview: Setup<ReviewEventRecord> = async (tx) => {
+  const trace = await seedTrace(tx);
+  const e = reviewEvent('a-private', trace.id);
+  await reviewEventRepo.insert(tx, e);
+  return e;
+};
+const seedClaim: Setup<ReviewEventRecord> = async (tx) => {
+  const e = reviewEvent(`a-${randomUUID()}`, randomUUID());
+  await reviewIdempotencyRepo.claim(tx, {
+    idempotencyKey: e.idempotencyKey,
+    reviewEventId: e.id,
+    receivedAt: at,
+  });
+  return e;
+};
+const seedExposure: Setup<undefined> = async (tx) => {
+  await exposureRepo.insert(tx, exposure('a-private'));
+  return undefined;
+};
+
+const memoryEntries: readonly IsolationEntry[] = [
+  entry({
+    name: 'memory.memory_trace.insertNew',
+    setup: seedTrace,
+    // Same item and facet as A: B's insert must succeed, not be swallowed by A's row.
+    method: (tx, s) =>
+      traceRepo.insertNew(tx, { ...memoryTrace('b-own'), itemId: s.itemId, facet: s.facet }),
+  }),
+  entry({
+    name: 'memory.memory_trace.lockByIds',
+    setup: seedTrace,
+    method: (tx, s) => traceRepo.lockByIds(tx, [s.id]),
+  }),
+  entry({
+    name: 'memory.memory_trace.listForUser',
+    setup: seedTrace,
+    method: (tx) => traceRepo.listForUser(tx),
+  }),
+  entry({
+    name: 'memory.memory_trace.update',
+    setup: seedTrace,
+    method: (tx, s) => traceRepo.update(tx, s.id, memoryTrace('b-own')),
+  }),
+  entry({
+    name: 'memory.review_event.insert',
+    setup: seedReview,
+    method: (tx, s) => reviewEventRepo.insert(tx, reviewEvent('b-own', s.traceId)),
+  }),
+  entry({
+    name: 'memory.review_event.getByRef',
+    setup: seedReview,
+    method: (tx, s) =>
+      reviewEventRepo.getByRef(tx, { reviewEventId: s.id, receivedAt: s.receivedAt }),
+  }),
+  entry({
+    name: 'memory.review_event.listSchedulingEvents',
+    setup: seedReview,
+    method: (tx, s) => reviewEventRepo.listSchedulingEvents(tx, s.traceId, at),
+  }),
+  entry({
+    name: 'memory.review_idempotency.claim',
+    setup: seedClaim,
+    // A's key: B must get its own claim, never A's reference.
+    method: (tx, s) =>
+      reviewIdempotencyRepo.claim(tx, {
+        idempotencyKey: s.idempotencyKey,
+        reviewEventId: randomUUID(),
+        receivedAt: at,
+      }),
+  }),
+  entry({
+    name: 'memory.exposure_event.insert',
+    setup: seedExposure,
+    method: (tx) => exposureRepo.insert(tx, exposure('b-own')),
+  }),
+];
 
 /** Every repository method over user-owned data. Add new methods here (W06 identity, W07 memory). */
 export const isolationRegistry: readonly IsolationEntry[] = [
@@ -179,6 +332,7 @@ export const isolationRegistry: readonly IsolationEntry[] = [
         new Date('2026-12-04T10:00:00Z'),
       ),
   }),
+  ...memoryEntries,
 ];
 
 /** One RLS-enabled table with a user_id column, as `schema.table` identifiers. */

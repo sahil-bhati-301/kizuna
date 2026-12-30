@@ -12,7 +12,7 @@ Legend: 🔄 in progress · ⏸ paused · [x] done · [ ] not started. One line 
 ## Phase 1 (W05–W18)
 - [x] W05 Server foundation: The composition root and its rails (all 6 WPs merged, PRs #47–#52; calibration 0.52, ≈1.5% per M-eq, pooled ≈2.3%, capacity ≈26 M-eq, schedule kept; carry-overs: O-12 and O-13 for W06, `requireUser` seam, `kizuna_app` password for staging, `./openapi` export before W06-3, CI concurrency cap)
 - [x] W06 Accounts, web shell, staging: Sign in on a real URL (all 8 WPs merged, PRs #55, #57–#63; calibration 0.67 on the five measured WPs, ≈1.8% per M-eq, schedule kept; sign-in works locally, the real URL did not happen: carried to W15 with O-12 and O-13 by the owner, 2026-12-30)
-- 🔄 W07 Memory module: The event log and traces, correct under concurrency (approved 2026-12-30; 5 WPs, none started)
+- 🔄 W07 Memory module: The event log and traces, correct under concurrency (approved 2026-12-30; 5 WPs, W07-1 in review)
 - [ ] W08 Walking skeleton: First end-to-end study session
 - [ ] W09 Planner v1: Explainable sessions within the time budget
 - [ ] W10 Curriculum and lessons: Learners can progress

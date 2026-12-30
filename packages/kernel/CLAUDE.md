@@ -13,6 +13,7 @@ The small, pure foundation every module depends on (arch §2.2, §2.3). It depen
 ## Server-only API (`@kizuna/kernel/db`; `src/infra/index.ts`, W05-3 Q4a)
 - `withUserTx(pool, ctx, fn)`: one transaction, `set_config('app.user_id', ctx.userId, true)`, passes `fn` a branded `UserTx`; commit on resolve, rollback and rethrow on throw. Repository functions for user-owned tables take `UserTx` only, so a pool or client is a compile error.
 - `withMaintenanceTx(pool, actor, reason, fn)`: `SET LOCAL ROLE kizuna_maint` (bypasses RLS), then a `kernel.audit_log` row (action `maintenance`, `meta.reason`) in the same transaction. Works only from the owner connection. `MaintenanceTx` is not a `UserTx`.
+- `getOrCreateEngineVersionSet(tx, versions)` (W07-1): the `kernel.engine_version_set` ID for these versions (key order ignored), safe when two transactions call it at once. `src/infra/exports.test.ts` pins the `./db` export list.
 - Types: `UserTx`, `UserScope`, `MaintenanceTx`, `TxQuery`; `MAINTENANCE_ROLE`.
 - Uses `pg` types only (`@types/pg` is a dev dependency); nothing in the main entry imports `infra/`. dependency-cruiser rule `kernel-db-server-only` bans it from `contracts` and `apps/web`.
 

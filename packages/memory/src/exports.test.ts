@@ -11,11 +11,15 @@ const EXPECTED = [
   'MIN_RETENTION',
   'applyAnswer',
   'checkRetention',
+  'exposureRepo',
   'gradeAnswer',
   'nextInterval',
   'retrievability',
+  'reviewEventRepo',
+  'reviewIdempotencyRepo',
   'scheduleTyped',
   'startTrace',
+  'traceRepo',
   'traceStage',
 ];
 

@@ -78,6 +78,13 @@
       "when": 1796967834416,
       "tag": "0010_identity_onboarded_at",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798647525288,
+      "tag": "0011_memory_schema",
+      "breakpoints": true
     }
   ]
 }
