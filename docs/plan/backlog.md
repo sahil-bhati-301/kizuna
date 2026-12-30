@@ -26,7 +26,6 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W01-7) CI: pnpm/action-setup@v6 self-installs pnpm v11, then switches to v10.28.0 from `packageManager` and warns about the PNPM_HOME layout. Harmless; it goes away when the repo moves to pnpm 11 (or pin the action's `version`).
 - (W00-6) cloud environment: start dockerd in the environment setup script so the Testcontainers harness runs in cloud sessions without a manual step.
 - (W05 retro) CI: two suites have timed out under load this week (sim workload properties, depcruise app-to-app); cap turbo test concurrency in CI if a third appears, rather than raising timeouts again.
-- (usage-tracking removal) session helper: the unsaved-work reminder (`scripts/claude/session.mjs stop-reminder`) works only on `wp/` branches, so it never fires in cloud sessions, which use other branch names. `/checkpoint` also refuses any branch not named `wp/…`, so a cloud session cannot use it as written. Widen both, for example by finding the WP from the thread or STATUS.md.
 
 ## Deferred
 - (W02 planning) KanjiVG stroke SVGs for the web (validation needs a stroke SVG per teachable kanji): W02-1 parses only the tree and stroke counts; W03-5 static chunks must export them.
