@@ -37,7 +37,11 @@ describe.skipIf(reason !== undefined)('migration 0010 onboarded_at (W06-8 AC1)',
       journalPath,
       JSON.stringify({
         ...journal,
-        entries: journal.entries.filter((e) => e.tag !== '0010_identity_onboarded_at'),
+        // Everything before 0010: a later migration applied first would make Drizzle skip it.
+        entries: journal.entries.slice(
+          0,
+          journal.entries.findIndex((e) => e.tag === '0010_identity_onboarded_at'),
+        ),
       }),
     );
     await migrate(drizzle(pool), { migrationsFolder: tmp });

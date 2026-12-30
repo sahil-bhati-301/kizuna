@@ -14,3 +14,5 @@ export { defineHandler, queueName, deadLetterQueueName, RETRY_POLICY } from './h
 export type { EventHandler, HandlerFn, HandlerTx, HandleResult, RetryPolicy } from './handlers.js';
 export { createDispatcher, runCommand } from './dispatch.js';
 export type { CommandDeps, Dispatcher, DispatcherOptions, Emit } from './dispatch.js';
+// W07-1: the engine-version set that review events point to.
+export { getOrCreateEngineVersionSet } from './engine-version.js';

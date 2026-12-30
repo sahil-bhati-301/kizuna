@@ -9,8 +9,18 @@ Memory traces, FSRS scheduling and trace stages (arch §2.2, §4.1–§4.3, §4.
 - Learning flow: `Trace`, `LearningDay`, `startTrace(lessonAt, { learningDay })`, `applyAnswer(trace, { mode, grade, at }, { family, retention?, learningDay })` returning `{ trace, countsForScheduling }`.
 - Stages: `Stage`, `traceStage(trace | null)`.
 
+## Repositories (W07-1, server only)
+Every method takes a `UserTx`, scopes by `app.user_id` and is in `isolationRegistry` (packages/persistence/test/isolation.ts). IDs and times are passed in.
+- `traceRepo`: `insertNew(tx, record)` (false if the item and facet already have a trace), `lockByIds(tx, ids)` (`FOR UPDATE`, ascending ID order), `listForUser(tx)`, `update(tx, id, progress)` (false if none). Types `TraceRecord`, `TraceProgress`, `TraceRecordState`, `TraceSource`, `ItemType`, `Facet`.
+- `reviewEventRepo` (append-only): `insert`, `getByRef(tx, { reviewEventId, receivedAt })`, `listSchedulingEvents(tx, traceId, receivedSince)` (scheduling events only, bound inclusive, by `occurred_at`, `received_at`, id). `pre*`/`post*` are `real`, so they come back rounded.
+- `reviewIdempotencyRepo.claim(tx, { idempotencyKey, reviewEventId, receivedAt })`: `{ claimed: true }`, or the earlier `reviewEventId` and `receivedAt`. Keys are per user. READ COMMITTED only.
+- `exposureRepo.insert`.
+- `scheduler_params` has no repository: `FAMILY_PARAMS` in code is the only parameter set in use.
+
 ## Layout
 - `src/domain/`: pure code (`grade.ts`, `params.ts`, `schedule.ts`, `learning.ts`, `stage.ts`). The repo ESLint and dependency-cruiser `domain/` rules apply.
+- `src/infra/`: the repositories (pg types only, from `@kizuna/kernel/db`).
+- `src/schema/tables.ts`: Drizzle source of the `memory` schema, read only by drizzle-kit.
 - `src/domain/__golden__/`: byte-exact `toMatchFileSnapshot` goldens, excluded from Prettier. Regenerate only on an intentional ts-fsrs or parameter change.
 - `src/index.ts` is the only entry; `src/exports.test.ts` pins its runtime export list.
 
@@ -23,7 +33,7 @@ Memory traces, FSRS scheduling and trace stages (arch §2.2, §4.1–§4.3, §4.
 ## Rules
 - No I/O, no `Date.now()`, no `Math.random()`, no `new Date()` without arguments. Time comes in as an argument.
 - Never mutate an input trace or memory; return new objects.
-- Out of scope until later WPs: persistence and `recordReviews` (W07), uncertainty and priors (§4.4, §4.5), parameter fitting, load balancing (W09), kanji and group mastery.
+- Out of scope until later WPs: `startTraces`, `recordReviews` and replay (W07-2, W07-3), uncertainty and priors (§4.4, §4.5), parameter fitting, load balancing (W09), kanji and group mastery.
 
 ## How to test
 - `pnpm verify:affected` from the repo root. Tests are `src/**/*.test.ts` (Vitest, fast-check for properties).

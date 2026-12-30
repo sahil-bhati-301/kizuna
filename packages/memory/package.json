@@ -23,6 +23,8 @@
     "ts-fsrs": "5.4.2"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "drizzle-orm": "^0.45.4",
     "fast-check": "^4.11.0"
   }
 }

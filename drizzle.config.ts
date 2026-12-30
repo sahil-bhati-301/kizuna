@@ -1,6 +1,7 @@
 import { defineConfig } from 'drizzle-kit';
 
-// Module schemas, one journal (W05-3 Q1a): content (W01-2), kernel (W05-3), identity (W06-1).
+// Module schemas, one journal (W05-3 Q1a): content (W01-2), kernel (W05-3), identity (W06-1),
+// memory (W07-1).
 export default defineConfig({
   dialect: 'postgresql',
   schema: [
@@ -8,6 +9,7 @@ export default defineConfig({
     './packages/content/src/schema/common.ts',
     './packages/kernel/src/schema/tables.ts',
     './packages/account/src/identity/schema/tables.ts',
+    './packages/memory/src/schema/tables.ts',
   ],
   out: './packages/persistence/drizzle',
   dbCredentials: {
