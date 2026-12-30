@@ -1,21 +1,21 @@
 # STATUS
 
-Phase 1 · Week W07 (Memory module) in progress · Updated: W07-3 (2026-12-30)
+Phase 1 · Week W07 (Memory module) in progress · Updated: W07-4 (2026-12-30)
 
 ## Next step
-- Merge the W07-3 PR if it is still open, then start W07-4 (`/wp W07-4`); plan in docs/plan/weeks/W07.md. Order: W07-4 → W07-5.
+- Merge the W07-4 PR if it is still open, then start W07-5 (`/wp W07-5`), the last WP of the week; plan in docs/plan/weeks/W07.md.
 - W06 done: all 8 WPs merged (PRs #55, #57–#63).
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
-- W07-1 and W07-2 merged (PRs #68, #69). W07-3 built and reviewed, PR open (handoff in docs/plan/wp/W07-3.md). W07-4 and W07-5 are planned, not started.
+- W07-1 to W07-3 merged (PRs #68, #69, #70). W07-4 built and reviewed, PR open (handoff in docs/plan/wp/W07-4.md). W07-5 is planned, not started.
 
 ## Handoff notes for W07
 - Commands: `runCommand(deps, ctx, (tx, emit) => …)`; module functions take `UserTx` and return events for the caller to `emit` (pattern: `updateSettings` in packages/account). Events go in the `contracts` registry. Handlers: `defineHandler`, registered in `apps/server/src/compose.ts`.
 - User-owned tables: create in a migration, call `kernel.enable_user_rls('<schema>.<table>')`, grant `kizuna_app` explicitly, take `UserTx`, add every method to `isolationRegistry`.
 - Memory domain (W04-1): `startTrace`, `applyAnswer`, `scheduleTyped`, `traceStage` are pure and tested; time and learning days are injected. `kernel.engine_version_set` exists (uuid ID).
-- `recordReviews` and `startTraces` (W07-2) save answers and start traces. A late typed answer rebuilds its trace (W07-3).
+- `recordReviews` and `startTraces` (W07-2) save answers and start traces. A late typed answer rebuilds its trace (W07-3). `getSnapshot` and `kanjiMastery` (W07-4) read the learner's state.
 - `memory` may import only `kernel` and `content`; W08-3 passes retention and learning days in from `account`.
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`. `GET /v1/me` and `PATCH /v1/me/settings` are live.
 

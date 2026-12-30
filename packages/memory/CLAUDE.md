@@ -9,12 +9,16 @@ Memory traces, FSRS scheduling and trace stages (arch §2.2, §4.1–§4.3, §4.
 - Learning flow: `Trace`, `LearningDay`, `startTrace(lessonAt, { learningDay })`, `applyAnswer(trace, { mode, grade, at }, { family, retention?, learningDay })` returning `{ trace, countsForScheduling }`.
 - Stages: `Stage`, `traceStage(trace | null)`.
 - `replayTrace({ trace, asOf? }, events, ctx)` returns `{ trace, steps }`: pure, events in any order, sorted by `occurred_at`, `received_at`, ID; events before `asOf` are left out.
+- Uncertainty (§4.4): `addEvidence(e, { mode, at })` (typed 1, multiple choice 0.5, fades over 60 days, same sum in any order), `fadeEvidence(e, now)`, `recallBelief(trace, now)` returning recall (R, or `prior_p` without S), alpha, beta, the 80% interval `low`/`high` (for display) and `sd` (rank "how unsure" by this). `DEFAULT_PRIOR` 0.5 until W19.
+- Mastery (§4.6): `kanjiMastery(literal, traces, releaseIndex, { isCurriculumWord?, enabledFacets? })`: stage of meaning, one segment per core primary reading, enabled flagged facets, `mastered`, `mature`. The default curriculum word is `isCommon`; W10 passes its own rule.
 - `clampOccurredAt(occurredAt, { receivedAt, sessionStartedAt })`: at most `receivedAt`, at least the session start minus 24 h.
 - `SCHEDULER_VERSION`: ts-fsrs and FSRS version plus the parameter set name. Change the set name when `FAMILY_PARAMS` or the scheduler options change.
 
 ## Commands (W07-2, server only; on the caller's `UserTx`)
 - `startTraces(tx, deps, learner, items, { sessionId? })` returns `{ created }` in `items` order: one Learning trace per item and facet, one `lesson` exposure per `(itemType, itemId)` with a new trace. Existing traces are untouched. Inserts run in sorted order (no deadlock).
 - `recordReviews(tx, deps, learner, batch)` returns `{ outcomes, events }`: outcomes in batch order (`recorded`, `duplicate`, `unknown_trace`), events (`ReviewRecorded`, `TraceStageChanged`) in apply order. The caller emits the events in the same transaction. `deps.engineVersions` names the other components; memory adds `scheduler`.
+- `getSnapshot(tx, now)` returns `{ traces }`: every trace with stage, due date and belief, in one query. W09 adds learner statistics.
+- `recordReviews` adds evidence (`n_eff`, `n_eff_at`) for each new answer, late ones included; a rebuild never recomputes it. `startTraces` sets `prior_p`.
 - Lock order, never to be changed in one place only: engine version set, traces by ID, keys ascending, then apply (clamped time, then batch order). Read further traces with `getByIds`, which takes no lock.
 - An unknown trace claims no key. `stage` and `dueAt` in an outcome are the trace after the whole batch.
 - Late typed answers (`occurred_at <= last_review_at`): `rebuildTrace` replays the stored scheduling events plus the late one from `initial_state`, under the same row lock, and sets `replayed_at` (never moved back). The late event is inserted after the replay, once, with `pre_*`/`post_*` from its place in the history. Late multiple choice never rebuilds.
@@ -30,9 +34,9 @@ Every method takes a `UserTx`, scopes by `app.user_id` and is in `isolationRegis
 - `scheduler_params` has no repository: `FAMILY_PARAMS` in code is the only parameter set in use.
 
 ## Layout
-- `src/domain/`: pure code (`grade.ts`, `params.ts`, `schedule.ts`, `learning.ts`, `stage.ts`, `clamp.ts`, `replay.ts`, `row-mapping.ts`). The repo ESLint and dependency-cruiser `domain/` rules apply.
+- `src/domain/`: pure code (`grade.ts`, `params.ts`, `schedule.ts`, `learning.ts`, `stage.ts`, `clamp.ts`, `replay.ts`, `uncertainty.ts`, `beta.ts`, `mastery.ts`, `row-mapping.ts`). The repo ESLint and dependency-cruiser `domain/` rules apply.
 - `src/domain/row-mapping.ts` (not exported): `traceToRow`, `rowToTrace`, `initialStateToTrace` (dates come back from ISO strings). `graduated` is stored as `review`; `memory.dueAt` is not stored. A row in state `new` or `suspended` throws.
-- `src/app/`: the commands (`start-traces.ts`, `record-reviews.ts`) and the rebuild (`rebuild-trace.ts`). No SQL here.
+- `src/app/`: the commands (`start-traces.ts`, `record-reviews.ts`), the rebuild (`rebuild-trace.ts`) and the snapshot (`get-snapshot.ts`). No SQL here.
 - `src/infra/`: the repositories (pg types only, from `@kizuna/kernel/db`).
 - `src/schema/tables.ts`: Drizzle source of the `memory` schema, read only by drizzle-kit.
 - `src/domain/__golden__/`: byte-exact `toMatchFileSnapshot` goldens, excluded from Prettier. Regenerate only on an intentional ts-fsrs or parameter change.
@@ -47,7 +51,7 @@ Every method takes a `UserTx`, scopes by `app.user_id` and is in `isolationRegis
 ## Rules
 - No I/O outside `src/infra/`, no `Date.now()`, no `Math.random()`, no `new Date()` without arguments. Time comes in as an argument.
 - Never mutate an input trace or memory; return new objects.
-- Out of scope until later WPs: writing checkpoints (W16), uncertainty and priors (§4.4, §4.5), parameter fitting, load balancing (W09), kanji and group mastery.
+- Out of scope until later WPs: writing checkpoints (W16), fitted priors and parameters (§4.5, W19), load balancing (W09), group mastery (W13).
 
 ## How to test
 - `pnpm verify:affected` from the repo root. Tests are `src/**/*.test.ts` (Vitest, fast-check for properties). The commands and repositories are tested against Postgres in packages/persistence/test/ (`record-reviews.test.ts`, `isolation.ts`).

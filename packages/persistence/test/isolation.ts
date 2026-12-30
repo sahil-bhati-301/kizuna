@@ -11,6 +11,7 @@ import {
 } from '@kizuna/account';
 import {
   exposureRepo,
+  getSnapshot,
   recordReviews,
   reviewEventRepo,
   reviewIdempotencyRepo,
@@ -331,6 +332,16 @@ const memoryEntries: readonly IsolationEntry[] = [
     name: 'memory.recordReviews (whole reply for a trace of another user)',
     setup: seedRecorded,
     method: (tx, s) => record(tx, [typedAnswer(s.traceId, 'b-key', 'b-own')]),
+  }),
+  entry({
+    name: 'memory.getSnapshot',
+    setup: async (tx) => {
+      const seeded = await seedStarted(tx);
+      const { traces } = await getSnapshot(tx, at);
+      if (!traces.some((t) => t.id === seeded.traceId)) throw new Error('not readable by A');
+      return seeded;
+    },
+    method: (tx) => getSnapshot(tx, at),
   }),
 ];
 

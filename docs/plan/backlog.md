@@ -85,3 +85,6 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W07-2 review) memory: event payloads take `userId` from the `learner` argument while rows take it from `app.user_id`. Check that they match, or read both from one place.
 - (W07 planning) memory: the 28-day acceptance window and 7-day session expiry belong to `drills` (W08-3); `recordReviews` trusts its caller for them.
 - (W07-3) memory: a self-report, placement or import trace starts with a `lastReviewAt`; an answer clamped to before it would make ts-fsrs throw on negative days. Decide (leave out or clamp) in the first WP that creates such a trace (W10).
+- (W07-4 review) content: `@kizuna/memory` now loads `drizzle-orm/pg-core` at run time through the index of `@kizuna/content` (about 0.25 s at import, also in `sim`). Give `content` a light entry point for the release index and its queries.
+- (W07-4 review) memory: one `new` or `suspended` trace makes `getSnapshot` throw for that user. Unreachable today; decide with the W07-2 line on suspended traces.
+- (W07-4 review) memory: `kanjiMastery` scans all of the learner's traces on every call. Index them once for group mastery (W13).

@@ -3,6 +3,7 @@ import type { UserTx } from '@kizuna/kernel/db';
 import { startTrace, type LearningDay } from '../domain/learning.js';
 import { SCHEDULER_VERSION } from '../domain/params.js';
 import { traceToRow } from '../domain/row-mapping.js';
+import { DEFAULT_PRIOR } from '../domain/uncertainty.js';
 import { exposureRepo } from '../infra/exposure-repo.js';
 import { traceRepo } from '../infra/trace-repo.js';
 import type { Facet, ItemType } from '../infra/types.js';
@@ -64,7 +65,7 @@ export async function startTraces(
       facet,
       nEff: 0,
       nEffAt: null,
-      priorP: null,
+      priorP: DEFAULT_PRIOR,
       source: 'lesson',
       initialState: { ...trace, dueAt: trace.dueAt.toISOString() },
       schedulerVersion: SCHEDULER_VERSION,
