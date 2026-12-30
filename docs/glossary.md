@@ -13,15 +13,13 @@ Every term and shorthand this project uses, in plain words.
   - **B:** normal work with a normal review.
   - **C:** screens and wording, checked with screenshots and by the owner.
 - **Size S / M / L:** how big a piece of work is. S is half of an M; L is large and usually split into smaller pieces.
-- **M-eq (M-equivalent):** a unit for measuring work. One M-size piece is 1 M-eq; an S-size piece is 0.5. Used to plan how much fits in a week.
-- **Capacity:** how many M-eq of work fit into one week of the usage allowance.
-- **Calibration:** comparing guessed effort with real effort, so the next week's plan is more realistic.
 - **OPEN-Q (open question):** a decision the plan does not answer, written down for the owner to decide.
 - **Owner tasks (O-6, O-12, …):** jobs only the owner can do, like creating accounts, buying a domain or checking licences. The number is just a label.
 - **Backlog:** a list of ideas and small problems to deal with later (`docs/plan/backlog.md`).
 - **Retro (retrospective):** a weekly look back at what went well and what to change.
 - **Handoff:** notes at the end of a WP telling the next piece of work what it needs to know.
-- **Actuals:** what the work really cost compared with the guess.
+- **Actuals:** how the work really went: sessions, failed attempts and review results.
+- **/wp, /checkpoint:** chat commands to start a piece of work and to save progress.
 - **Checkpoint:** a save point if work has to stop halfway, so the next session can pick it up.
 - **STATUS.md:** the one-page summary of where the project is right now. Every session reads it first.
 - **Deviation:** anything done outside what the WP said, written down so the owner knows.
@@ -37,13 +35,6 @@ Every term and shorthand this project uses, in plain words.
 - **Reviewer:** a fresh bot that reads the finished work to spot mistakes.
 - **Must-fix / should-fix / nit:** how serious a review comment is: it must be fixed, it is better fixed, or it is very minor.
 - **Opus / Sonnet / Haiku:** Claude models. Opus is the strongest and most expensive, Sonnet is in the middle, Haiku is fast and cheap.
-
-## The usage allowance
-
-- **Budget / light:** a traffic light for how much of the Claude allowance is used. Green: normal. Amber: slow down and use cheaper models. Red: stop.
-- **Weekly % / 5h %:** how much of the weekly and the 5-hour allowance is used.
-- **Line:** where weekly usage "should" be on a given day. Being under the line is good.
-- **/usage, /budget, /wp, /checkpoint:** chat commands to check usage, record usage, start a piece of work and save progress.
 
 ## Code and checking
 

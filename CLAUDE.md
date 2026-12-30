@@ -27,7 +27,7 @@ Adaptive kanji-learning SaaS. TypeScript modular monolith: pnpm + Turborepo, Fas
 - Tier A ambiguity: write an OPEN-Q in the WP file and never guess.
 - 3-strike rule: after the same failure survives 3 attempts, stop and write a stuck note.
 - Subagent results: at most 150 words plus files changed. No raw logs.
-- Budget notices come from the guard hook. On WRAP-UP, finish the current step, then /checkpoint. On CHECKPOINT-NOW, /checkpoint immediately. Never ignore one.
+- The owner decides when a session stops or hands over. When asked to stop, finish or back out of the current step, then /checkpoint. Never ask for usage figures.
 - If the session-start card shows a paused WP, resume it with /wp <id>. Never start it over.
 - Commit at every green point. Never end a session with uncommitted work.
 - Commit messages: imperative, scoped (e.g. "memory: replay out-of-order answers").
@@ -36,5 +36,5 @@ Adaptive kanji-learning SaaS. TypeScript modular monolith: pnpm + Turborepo, Fas
 ## Talking to the owner
 - Use simple, everyday language and full sentences. The owner is not a developer.
 - Explain any technical term the first time you use it, or link docs/glossary.md.
-- Keep project shorthand (WP, Tier A, OPEN-Q, M-eq) for plan files and subagent briefs, not for messages to the owner.
+- Keep project shorthand (WP, Tier A, OPEN-Q) for plan files and subagent briefs, not for messages to the owner.
 - Say what happened and what the owner needs to do, if anything. Ask one plain question at a time.

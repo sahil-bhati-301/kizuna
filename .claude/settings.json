@@ -1,38 +1,16 @@
 {
-  "statusLine": {
-    "type": "command",
-    "command": "node scripts/claude/budget.mjs statusline"
-  },
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/claude/budget.mjs session-start"
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/claude/budget.mjs check"
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/claude/session.mjs session-start"
           }
         ]
       }
     ],
     "PostToolUse": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/claude/budget.mjs check"
-          }
-        ]
-      },
       {
         "matcher": "Edit|Write",
         "hooks": [
@@ -48,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/claude/budget.mjs stop-guard"
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/claude/session.mjs stop-reminder"
           }
         ]
       }
@@ -58,17 +36,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/claude/budget.mjs pre-compact"
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/claude/budget.mjs session-end"
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/claude/session.mjs pre-compact"
           }
         ]
       }
