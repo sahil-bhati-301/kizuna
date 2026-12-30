@@ -14,6 +14,8 @@ export {
   userDeletedPayloadSchema,
   userRegisteredPayloadSchema,
   settingsChangedPayloadSchema,
+  reviewRecordedPayloadSchema,
+  traceStageChangedPayloadSchema,
   testPingPayloadSchema,
   eventRegistry,
   EventParseError,
@@ -28,6 +30,8 @@ export type {
   UserDeletedPayload,
   UserRegisteredPayload,
   SettingsChangedPayload,
+  ReviewRecordedPayload,
+  TraceStageChangedPayload,
   TestPingPayload,
 } from './events/events.js';
 export {

@@ -6,6 +6,7 @@ export {
   MAX_RETENTION,
   FACET_FAMILIES,
   FAMILY_PARAMS,
+  SCHEDULER_VERSION,
   InvalidRetentionError,
   checkRetention,
 } from './domain/params.js';
@@ -24,14 +25,24 @@ export type {
 } from './domain/learning.js';
 export { traceStage } from './domain/stage.js';
 export type { Stage } from './domain/stage.js';
+export { clampOccurredAt } from './domain/clamp.js';
+// W07-2: commands. Server only; they run on the caller's `UserTx`.
+export { startTraces } from './app/start-traces.js';
+export type { Learner, LessonItem, StartedTrace, StartTracesResult } from './app/start-traces.js';
+export { recordReviews, OutOfOrderAnswerError } from './app/record-reviews.js';
+export type {
+  MemoryDeps,
+  ReviewAnswer,
+  ReviewBatch,
+  ReviewOutcome,
+  RecordReviewsResult,
+  ReviewRecordedPayload,
+  TraceStageChangedPayload,
+} from './app/record-reviews.js';
 // W07-1: repositories over the memory schema. Server only; every method takes a `UserTx`.
 export { traceRepo } from './infra/trace-repo.js';
-export type {
-  TraceRecord,
-  TraceProgress,
-  TraceRecordState,
-  TraceSource,
-} from './infra/trace-repo.js';
+export type { TraceRecord, TraceProgress, TraceSource } from './infra/trace-repo.js';
+export type { TraceRecordState } from './domain/row-mapping.js';
 export { reviewEventRepo } from './infra/review-event-repo.js';
 export type { ReviewEventRecord } from './infra/review-event-repo.js';
 export { reviewIdempotencyRepo } from './infra/review-idempotency-repo.js';

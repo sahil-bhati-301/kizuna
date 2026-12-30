@@ -1,23 +1,14 @@
 import type { UserTx } from '@kizuna/kernel/db';
+import type { TraceRow } from '../domain/row-mapping.js';
 import { CURRENT_USER, json, type Facet, type ItemType } from './types.js';
 
-export type TraceRecordState = 'new' | 'learning' | 'review' | 'relearning' | 'suspended';
 export type TraceSource = 'lesson' | 'self_report' | 'placement' | 'import';
 
 /** The fields a later answer may change. */
-export interface TraceProgress {
-  readonly state: TraceRecordState;
-  readonly stability: number | null;
-  readonly difficulty: number | null;
-  readonly lastReviewAt: Date | null;
-  readonly dueAt: Date | null;
-  readonly reps: number;
-  readonly lapses: number;
+export interface TraceProgress extends TraceRow {
   readonly nEff: number;
   readonly nEffAt: Date | null;
   readonly priorP: number | null;
-  readonly learningStep: 'mc' | 'typed';
-  readonly cameBack: boolean;
   readonly schedulerVersion: string;
   readonly replayedAt: Date | null;
   readonly updatedAt: Date;
@@ -95,6 +86,17 @@ export const traceRepo = {
         WHERE id = ANY($1::uuid[]) AND user_id = ${CURRENT_USER}
         ORDER BY id
           FOR UPDATE`,
+      [ids],
+    );
+    return rows;
+  },
+
+  /** The named traces in ascending ID order, read without a lock. Unknown IDs are left out. */
+  async getByIds(tx: UserTx, ids: readonly string[]): Promise<TraceRecord[]> {
+    const { rows } = await tx.query<TraceRecord>(
+      `SELECT ${COLUMNS} FROM memory.memory_trace
+        WHERE id = ANY($1::uuid[]) AND user_id = ${CURRENT_USER}
+        ORDER BY id`,
       [ids],
     );
     return rows;

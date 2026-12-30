@@ -1,0 +1,349 @@
+import { ConflictError, createEvent, type DomainEvent, type EventDeps } from '@kizuna/kernel';
+import { getOrCreateEngineVersionSet, type UserTx } from '@kizuna/kernel/db';
+import { clampOccurredAt } from '../domain/clamp.js';
+import { gradeAnswer, type AnswerFacts, type Grade } from '../domain/grade.js';
+import { applyAnswer, type Answer, type Trace } from '../domain/learning.js';
+import { FAMILY_PARAMS, SCHEDULER_VERSION } from '../domain/params.js';
+import { rowToTrace, traceToRow } from '../domain/row-mapping.js';
+import { retrievability } from '../domain/schedule.js';
+import { traceStage, type Stage } from '../domain/stage.js';
+import { reviewEventRepo } from '../infra/review-event-repo.js';
+import { reviewIdempotencyRepo } from '../infra/review-idempotency-repo.js';
+import { traceRepo, type TraceRecord } from '../infra/trace-repo.js';
+import type { Facet, ItemType } from '../infra/types.js';
+import type { Learner } from './start-traces.js';
+
+export interface MemoryDeps extends EventDeps {
+  /** Versions of the other components (grader, …). Memory adds `scheduler` itself. */
+  readonly engineVersions: Readonly<Record<string, string>>;
+}
+
+/** One answer, as the caller's grader judged it. */
+export interface ReviewAnswer {
+  readonly idempotencyKey: string;
+  readonly traceId: string;
+  /** Only `typed` answers schedule. */
+  readonly mode: Answer['mode'];
+  /** The client's time; stored clamped. */
+  readonly occurredAt: Date;
+  readonly exerciseType: string;
+  readonly exerciseSpecHash: Uint8Array;
+  readonly result: AnswerFacts['result'];
+  /** 1 = first try. */
+  readonly attempt: number;
+  readonly hints: number;
+  readonly responseRaw: string | null;
+  readonly responseNorm: string | null;
+  readonly latencyMs: number | null;
+  readonly errorClasses: readonly string[];
+  readonly confusedWith: unknown;
+  readonly experimentArm: string | null;
+}
+
+export interface ReviewBatch {
+  readonly sessionId: string;
+  /** Server time. */
+  readonly sessionStartedAt: Date;
+  readonly answers: readonly ReviewAnswer[];
+}
+
+/** What a stored review event says about its answer. */
+interface SavedAnswer {
+  readonly reviewEventId: string;
+  readonly traceId: string;
+  readonly correct: boolean;
+  readonly grade: Grade;
+}
+
+export type ReviewOutcome =
+  | (SavedAnswer & {
+      /** `duplicate`: the key was saved before; the other fields describe that saved answer. */
+      readonly status: 'recorded' | 'duplicate';
+      readonly idempotencyKey: string;
+      /** `stage` and `dueAt`: the trace as it is after the whole batch. */
+      readonly stage: Stage;
+      readonly dueAt: Date;
+    })
+  /** The user has no such trace; nothing was written for this answer. */
+  | { readonly status: 'unknown_trace'; readonly idempotencyKey: string };
+
+export interface RecordReviewsResult {
+  /** One per answer, in batch order. */
+  readonly outcomes: ReviewOutcome[];
+  /** In the order the answers applied. Write them to the outbox in the same transaction. */
+  readonly events: DomainEvent[];
+}
+
+/** Payload of `ReviewRecorded` (schema in @kizuna/contracts, schemaVersion 1). Times are ISO. */
+export interface ReviewRecordedPayload {
+  readonly userId: string;
+  readonly reviewEventId: string;
+  readonly traceId: string;
+  readonly sessionId: string;
+  readonly itemType: ItemType;
+  readonly itemId: string;
+  readonly facet: Facet;
+  readonly exerciseType: string;
+  readonly correct: boolean;
+  readonly grade: Grade;
+  readonly countsForScheduling: boolean;
+  readonly occurredAt: string;
+  readonly receivedAt: string;
+}
+
+/** Payload of `TraceStageChanged` (schema in @kizuna/contracts, schemaVersion 1). */
+export interface TraceStageChangedPayload {
+  readonly userId: string;
+  readonly reviewEventId: string;
+  readonly traceId: string;
+  readonly itemType: ItemType;
+  readonly itemId: string;
+  readonly facet: Facet;
+  readonly from: Stage;
+  readonly to: Stage;
+  readonly occurredAt: string;
+}
+
+/**
+ * A typed answer not newer than the trace's last typed one. W07-3 replaces it with a rebuild of the
+ * trace from its history.
+ */
+export class OutOfOrderAnswerError extends ConflictError {
+  constructor(traceId: string) {
+    super('This answer is not newer than the last one applied to its trace.', {
+      details: { traceId },
+    });
+  }
+}
+
+const DAY_MS = 86_400_000;
+
+/** Postgres returns UUIDs in lower case, whatever the caller sent. */
+const uuidKey = (id: string) => id.toLowerCase();
+const byKey = ([a]: readonly [string, unknown], [b]: readonly [string, unknown]) =>
+  a < b ? -1 : 1;
+
+/** One answer of this batch, with its clamped time. */
+interface Entry {
+  readonly answer: ReviewAnswer;
+  readonly occurredAt: Date;
+}
+
+/**
+ * Saves a batch of answers exactly once, on the caller's transaction (W07-2). Each answer that
+ * names a trace of this user claims its key, adds a review event, moves the trace and yields its
+ * domain events; a key seen before changes nothing and returns the saved answer. The caller writes
+ * `result.events` to the outbox in the same transaction. READ COMMITTED only.
+ *
+ * Every transaction takes its locks in one order, so overlapping batches wait but never deadlock:
+ * engine version set, traces by ID, keys in ascending order. Only then do answers apply.
+ */
+export async function recordReviews(
+  tx: UserTx,
+  deps: MemoryDeps,
+  learner: Learner,
+  batch: ReviewBatch,
+): Promise<RecordReviewsResult> {
+  if (batch.answers.length === 0) return { outcomes: [], events: [] };
+  const receivedAt = deps.clock.now();
+  const bounds = { receivedAt, sessionStartedAt: batch.sessionStartedAt };
+  const entries = batch.answers.map((answer): Entry => ({
+    answer,
+    occurredAt: clampOccurredAt(answer.occurredAt, bounds),
+  }));
+
+  const engineVersionSetId = await getOrCreateEngineVersionSet(tx, {
+    ...deps.engineVersions,
+    scheduler: SCHEDULER_VERSION,
+  });
+  const traceIds = [...new Set(batch.answers.map((a) => uuidKey(a.traceId)))];
+  /** The traces as they are now; updated as answers apply. */
+  const traces = new Map((await traceRepo.lockByIds(tx, traceIds)).map((t) => [t.id, t]));
+
+  // Apply order: clamped time, then batch order (the sort is stable). The first answer to apply
+  // with a key is the one that claims it.
+  const known = entries
+    .filter((e) => traces.has(uuidKey(e.answer.traceId)))
+    .sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime());
+  const claimants = new Map<string, Entry>();
+  for (const e of known) {
+    if (!claimants.has(e.answer.idempotencyKey)) claimants.set(e.answer.idempotencyKey, e);
+  }
+
+  /** The answers to record, with their new event IDs. */
+  const toRecord = new Map<Entry, string>();
+  const earlier: { key: string; reviewEventId: string; receivedAt: Date }[] = [];
+  for (const [key, entry] of [...claimants].sort(byKey)) {
+    const reviewEventId = deps.newId();
+    const claim = await reviewIdempotencyRepo.claim(tx, {
+      idempotencyKey: key,
+      reviewEventId,
+      receivedAt,
+    });
+    if (claim.claimed) toRecord.set(entry, reviewEventId);
+    else earlier.push({ key, reviewEventId: claim.reviewEventId, receivedAt: claim.receivedAt });
+  }
+
+  const savedByKey = new Map<string, SavedAnswer>();
+  const events: DomainEvent[] = [];
+  for (const entry of known) {
+    const reviewEventId = toRecord.get(entry);
+    if (reviewEventId === undefined) continue;
+    const { answer, occurredAt } = entry;
+    const applied = await applyToTrace(tx, learner, traces.get(uuidKey(answer.traceId))!, entry, {
+      reviewEventId,
+      receivedAt,
+      engineVersionSetId,
+      sessionId: batch.sessionId,
+    });
+    const { row, correct, grade } = applied;
+    traces.set(row.id, row);
+    savedByKey.set(answer.idempotencyKey, { reviewEventId, traceId: row.id, correct, grade });
+
+    const subject = {
+      userId: learner.userId,
+      reviewEventId,
+      traceId: row.id,
+      itemType: row.itemType,
+      itemId: row.itemId,
+      facet: row.facet,
+      occurredAt: occurredAt.toISOString(),
+    };
+    events.push(
+      createEvent(deps, 'ReviewRecorded', {
+        ...subject,
+        sessionId: batch.sessionId,
+        exerciseType: answer.exerciseType,
+        correct,
+        grade,
+        countsForScheduling: applied.countsForScheduling,
+        receivedAt: receivedAt.toISOString(),
+      } satisfies ReviewRecordedPayload),
+    );
+    if (applied.from !== applied.to) {
+      events.push(
+        createEvent(deps, 'TraceStageChanged', {
+          ...subject,
+          from: applied.from,
+          to: applied.to,
+        } satisfies TraceStageChangedPayload),
+      );
+    }
+  }
+
+  // Duplicates are confirmed only now, so that they show their trace after the whole batch.
+  for (const ref of earlier) {
+    const stored = await reviewEventRepo.getByRef(tx, ref);
+    if (!stored) throw new Error('review_idempotency: the key points to a missing review event');
+    const { id: reviewEventId, traceId, correct, grade } = stored;
+    savedByKey.set(ref.key, { reviewEventId, traceId, correct, grade });
+  }
+  // A reused key may belong to a trace outside this batch. It is read without a lock: locking a
+  // trace after the keys would break the lock order.
+  const others = [...savedByKey.values()].map((s) => s.traceId).filter((id) => !traces.has(id));
+  if (others.length > 0) {
+    for (const t of await traceRepo.getByIds(tx, others)) traces.set(t.id, t);
+  }
+
+  const isKnown = new Set(known);
+  const outcomes = entries.map((entry): ReviewOutcome => {
+    const { idempotencyKey } = entry.answer;
+    if (!isKnown.has(entry)) return { status: 'unknown_trace', idempotencyKey };
+    const saved = savedByKey.get(idempotencyKey)!;
+    const row = traces.get(saved.traceId);
+    if (!row) throw new Error('review_event: its trace is missing');
+    const trace = rowToTrace(row);
+    return {
+      status: toRecord.has(entry) ? 'recorded' : 'duplicate',
+      idempotencyKey,
+      ...saved,
+      stage: traceStage(trace),
+      dueAt: trace.dueAt,
+    };
+  });
+  return { outcomes, events };
+}
+
+/** Recall just before `at`; null without S, or for an answer from before the last review. */
+function recallBefore(trace: Trace, facet: Facet, at: Date): number | null {
+  if (trace.memory === null) return null;
+  const elapsed = at.getTime() - trace.memory.lastReviewAt.getTime();
+  if (elapsed < 0) return null;
+  // The 21st FSRS-6 weight is the decay.
+  const decay = FAMILY_PARAMS[facet].w[20]!;
+  return retrievability(elapsed / DAY_MS, trace.memory.stability, decay);
+}
+
+/** Grades one answer, stores its review event, then moves its trace. */
+async function applyToTrace(
+  tx: UserTx,
+  learner: Learner,
+  row: TraceRecord,
+  { answer, occurredAt }: Entry,
+  meta: { reviewEventId: string; receivedAt: Date; engineVersionSetId: string; sessionId: string },
+) {
+  const before = rowToTrace(row);
+  if (
+    answer.mode === 'typed' &&
+    before.memory !== null &&
+    occurredAt.getTime() <= before.memory.lastReviewAt.getTime()
+  )
+    throw new OutOfOrderAnswerError(row.id);
+
+  const correct = answer.result === 'correct';
+  const grade = gradeAnswer({
+    result: answer.result,
+    hinted: answer.hints > 0,
+    attempt: answer.attempt,
+  });
+  const { trace: after, countsForScheduling } = applyAnswer(
+    before,
+    { mode: answer.mode, grade, at: occurredAt },
+    { family: row.facet, retention: learner.retention, learningDay: learner.learningDay },
+  );
+
+  await reviewEventRepo.insert(tx, {
+    id: meta.reviewEventId,
+    receivedAt: meta.receivedAt,
+    traceId: row.id,
+    sessionId: meta.sessionId,
+    occurredAt,
+    exerciseType: answer.exerciseType,
+    exerciseSpecHash: answer.exerciseSpecHash,
+    responseRaw: answer.responseRaw,
+    responseNorm: answer.responseNorm,
+    correct,
+    grade,
+    latencyMs: answer.latencyMs,
+    hints: answer.hints,
+    errorClasses: answer.errorClasses,
+    confusedWith: answer.confusedWith,
+    countsForScheduling,
+    preS: before.memory?.stability ?? null,
+    preD: before.memory?.difficulty ?? null,
+    preR: recallBefore(before, row.facet, occurredAt),
+    postS: after.memory?.stability ?? null,
+    postD: after.memory?.difficulty ?? null,
+    engineVersionSetId: meta.engineVersionSetId,
+    experimentArm: answer.experimentArm,
+    idempotencyKey: answer.idempotencyKey,
+  });
+  const next: TraceRecord = {
+    ...row,
+    ...traceToRow(after),
+    // Names what computed S, D and the due date, which multiple choice leaves alone.
+    schedulerVersion: countsForScheduling ? SCHEDULER_VERSION : row.schedulerVersion,
+    updatedAt: meta.receivedAt,
+  };
+  if (!(await traceRepo.update(tx, row.id, next)))
+    throw new Error('memory_trace: a locked trace could not be updated');
+
+  return {
+    row: next,
+    correct,
+    grade,
+    countsForScheduling,
+    from: traceStage(before),
+    to: traceStage(after),
+  };
+}

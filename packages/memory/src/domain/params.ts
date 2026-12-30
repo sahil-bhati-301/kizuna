@@ -1,5 +1,5 @@
 import { ValidationError } from '@kizuna/kernel';
-import { generatorParameters } from 'ts-fsrs';
+import { FSRSVersion, generatorParameters } from 'ts-fsrs';
 
 /** Facet families with their own FSRS parameters (spec memory.md §4.1, §4.2). */
 export type FacetFamily =
@@ -32,6 +32,13 @@ export const FAMILY_PARAMS: Readonly<Record<FacetFamily, FamilyParams>> = Object
   reading_kun: defaultParams(),
   recognition: defaultParams(),
 });
+
+/**
+ * What computed a trace's S, D and due date: the library and algorithm version, as ts-fsrs names
+ * them, and the parameter set. Stored on every trace and in the engine version set of every review.
+ * Change the parameter set's name whenever `FAMILY_PARAMS` or the scheduler options change.
+ */
+export const SCHEDULER_VERSION = `ts-fsrs ${FSRSVersion}; params default-1`;
 
 export const DEFAULT_RETENTION = 0.9;
 export const MIN_RETENTION = 0.8;
