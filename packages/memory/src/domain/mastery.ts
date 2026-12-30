@@ -21,7 +21,10 @@ export interface MasteryTrace {
 export interface MasteryOptions {
   /** Which words lessons draw from. Default: common words, until the curriculum exists (W10). */
   readonly isCurriculumWord?: (word: WordRow) => boolean;
-  /** The facets that are on. Default: `LAUNCH_FACETS`. */
+  /**
+   * Which flagged facets count. Default: `LAUNCH_FACETS`, so none. `meaning` and `context` always
+   * count, named here or not.
+   */
   readonly enabledFacets?: ReadonlySet<FacetFamily>;
 }
 

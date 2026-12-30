@@ -36,7 +36,7 @@ Every method takes a `UserTx`, scopes by `app.user_id` and is in `isolationRegis
 ## Layout
 - `src/domain/`: pure code (`grade.ts`, `params.ts`, `schedule.ts`, `learning.ts`, `stage.ts`, `clamp.ts`, `replay.ts`, `uncertainty.ts`, `beta.ts`, `mastery.ts`, `row-mapping.ts`). The repo ESLint and dependency-cruiser `domain/` rules apply.
 - `src/domain/row-mapping.ts` (not exported): `traceToRow`, `rowToTrace`, `initialStateToTrace` (dates come back from ISO strings). `graduated` is stored as `review`; `memory.dueAt` is not stored. A row in state `new` or `suspended` throws.
-- `src/app/`: the commands (`start-traces.ts`, `record-reviews.ts`) the rebuild (`rebuild-trace.ts`) and the snapshot (`get-snapshot.ts`). No SQL here.
+- `src/app/`: the commands (`start-traces.ts`, `record-reviews.ts`), the rebuild (`rebuild-trace.ts`) and the snapshot (`get-snapshot.ts`). No SQL here.
 - `src/infra/`: the repositories (pg types only, from `@kizuna/kernel/db`).
 - `src/schema/tables.ts`: Drizzle source of the `memory` schema, read only by drizzle-kit.
 - `src/domain/__golden__/`: byte-exact `toMatchFileSnapshot` goldens, excluded from Prettier. Regenerate only on an intentional ts-fsrs or parameter change.
