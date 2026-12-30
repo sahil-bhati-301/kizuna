@@ -199,7 +199,7 @@ The conductor updates it at the end of each WP, and the retro rewrites it on Fri
 One small script, `scripts/claude/session.mjs`, runs from the hooks in `.claude/settings.json`. It never calls a model and never tells a session to stop work.
 
 - **SessionStart:** shows paused WPs with their next action, and warns about uncommitted work (§3.7).
-- **Stop:** reminds once if a `wp/` branch has uncommitted work.
+- **Stop:** reminds once if any branch other than `main` has uncommitted work.
 - **PreCompact:** says which notes the summary must keep.
 
 ### 3.7 Checkpoints: where the next session starts
@@ -209,7 +209,7 @@ One small script, `scripts/claude/session.mjs`, runs from the hooks in `.claude/
 In each case the session writes a **checkpoint** before it ends. The next session starts from it without exploring.
 
 **What `/checkpoint` writes** (Sonnet, about one turn):
-1. **A work-in-progress commit** on the WP branch, pushed: `wip(W07-2): checkpoint, <reason>`. Cloud containers are reclaimed, so nothing may stay uncommitted. `wip:` commits are squashed away at merge.
+1. **A work-in-progress commit** on the current branch (a `wp/` branch, or the session branch in the cloud), pushed: `wip(W07-2): checkpoint, <reason>`. Cloud containers are reclaimed, so nothing may stay uncommitted. `wip:` commits are squashed away at merge.
 2. **The `## Checkpoint` section of the WP file**, overwritten each time (template A.1). It holds:
    - the loop step;
    - the acceptance criteria done and remaining;
@@ -225,10 +225,10 @@ In each case the session writes a **checkpoint** before it ends. The next sessio
 
 **How the next session picks it up**
 - The SessionStart hook finds paused WPs in `STATUS.md` and injects a resume card: the WP, the reason, the next action, the branch, and the checkpoint commit.
-- `/wp W07-2` sees the checkpoint, checks out the branch and confirms that HEAD matches the checkpoint commit. It then continues at the recorded loop step. Spec tests already written: it goes straight to the implementer, with the checkpoint as its brief. Review findings open: they go to the implementer.
+- A new cloud session starts from `main`, where the paused row is not visible yet. So `/wp W07-2` searches all pushed branches for the checkpoint commit, then continues on that branch or merges it into its own. It then continues at the recorded loop step. Spec tests already written: it goes straight to the implementer, with the checkpoint as its brief. Review findings open: they go to the implementer.
 
 **Safety nets**
-- **Stop hook.** If the WP is in progress, files have changed since the last checkpoint and none was written, it blocks the session from ending once and tells Claude to run `/checkpoint`. It respects `stop_hook_active`, so it can't loop.
+- **Stop hook.** If there is uncommitted work on any branch other than `main`, it blocks the session from ending once and tells Claude to commit or run `/checkpoint`. It respects `stop_hook_active`, so it can't loop.
 - **PreCompact hook.** It tells the compaction summary to keep the WP ID, loop step, next action and the do-not-retry list.
 - **Sessions that die without a checkpoint** (a crash, or the subscription limit reached mid-WP). The next SessionStart sees uncommitted changes or commits newer than the checkpoint, and says so. That session starts with `git status` and `git log` on the branch.
 - **Frequent commits.** Implementers commit at every green point, so a hard stop loses at most one step.
@@ -741,7 +741,7 @@ description: Run or resume one work package end to end. Usage: /wp <WP-id>
 model: sonnet
 ---
 1. Read docs/plan/STATUS.md and docs/plan/wp/$WP.md only.
-2. If the WP file has a Checkpoint: check out its branch, confirm HEAD matches the checkpoint commit (if not, run git status and git log and reconcile first), and continue at the recorded loop step, giving the checkpoint to the agent as its brief. Otherwise: check the dependencies are merged and create the branch.
+2. Look for a saved checkpoint, because it may exist only on the branch where the work stopped: run `git fetch origin '+refs/heads/*:refs/remotes/origin/*'`, then `git log --remotes -1 --format='%h %D' --grep='^wip($WP): checkpoint'` and `git branch -r --contains <that sha>`. Ignore it if this WP is already merged (its Handoff on `main` is filled in). If there is one: read the Checkpoint section from that branch (`git show origin/<branch>:docs/plan/wp/$WP.md`). Continue on that branch if this session may push to it; otherwise run `git merge origin/<branch>` into this session's own branch. The checkpoint commit must be in `git log` (if not, reconcile first). Continue at the recorded loop step, giving the checkpoint to the agent as its brief. If there is none: check the dependencies are merged and create the branch (a cloud session stays on the branch it was given).
 3. Tier A: run spec-tester, then implementer-core. Tier B/C: run implementer. Pass file paths and anchors; never paste file contents.
 4. When green: Tier A/B → reviewer (Opus for A, Sonnet for B); send must-fix items to the same implementer via SendMessage. Tier C → ui-verifier.
 5. Run the full `pnpm verify`. Open the PR with .github/pull_request_template.md.
@@ -757,7 +757,7 @@ description: Save where this WP stands so the next session can resume. Usage: /c
 model: sonnet
 ---
 Be brief.
-1. git add the WP's changes; commit "wip(<WP>): checkpoint, <reason>"; push the WP branch.
+1. git add the WP's changes; commit "wip(<WP>): checkpoint, <reason>"; push the current branch.
 2. Overwrite the "## Checkpoint" section of docs/plan/wp/<WP>.md using template A.1. Write it for a reader with no context, and make NEXT ACTION a single imperative sentence.
 3. Set the WP's row in docs/plan/STATUS.md to "⏸ paused (<reason>) · resume: /wp <WP>".
 4. Commit and push those two files. Reply with one line: the WP, the next action, the commit SHA.

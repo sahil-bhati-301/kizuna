@@ -69,13 +69,13 @@ function stopReminder(input) {
   if (input.stop_hook_active) return;
   const cwd = input.cwd || process.cwd();
   const branch = git(['rev-parse', '--abbrev-ref', 'HEAD'], cwd);
-  if (!branch || !branch.startsWith('wp/') || !isDirty(cwd)) return;
+  if (!branch || ['main', 'HEAD'].includes(branch) || !isDirty(cwd)) return;
   const file = reminderFile(input.session_id);
   if (fs.existsSync(file)) return;
   // Written before blocking: if it cannot be written, the session is not blocked at all.
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, '');
-  out(JSON.stringify({ decision: 'block', reason: 'Uncommitted WP work: run /checkpoint (or commit if the WP is complete) before ending.' }));
+  out(JSON.stringify({ decision: 'block', reason: 'Uncommitted work: commit and push it, or run /checkpoint if a WP is unfinished, before ending.' }));
 }
 
 function preCompact() {

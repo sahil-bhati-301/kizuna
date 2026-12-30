@@ -49,7 +49,13 @@ test('stop-reminder: never blocks with stop_hook_active, blocks only once per se
   assert.equal(JSON.parse(run('stop-reminder', ev)).decision, 'block');
 });
 
-test('stop-reminder ignores non-wp branches and clean trees', () => {
+test('stop-reminder also covers cloud session branches', () => {
+  const repo = makeRepo('claude/project-thread-abc');
+  fs.writeFileSync(path.join(repo, 'a.txt'), 'changed');
+  assert.equal(JSON.parse(run('stop-reminder', { session_id: 'c', cwd: repo })).decision, 'block');
+});
+
+test('stop-reminder ignores main and clean trees', () => {
   const main = makeRepo('main');
   fs.writeFileSync(path.join(main, 'a.txt'), 'changed');
   assert.equal(run('stop-reminder', { session_id: 'x', cwd: main }), '');
