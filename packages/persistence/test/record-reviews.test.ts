@@ -747,6 +747,26 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
       expect(ofType(events, 'ReviewRecorded').map((p) => p.traceId)).toEqual([ids[1], ids[0]]);
     });
 
+    it('event IDs ascend in apply order, whatever the keys (W07-3 breaks ties by event ID)', async () => {
+      const u = randomUUID();
+      const [id] = await lesson(u);
+      const answers = ['c', 'b', 'a'].map((idempotencyKey) =>
+        answer(id!, { idempotencyKey, mode: 'mc', occurredAt: after(5 * HOUR) }),
+      );
+      const { outcomes } = await review(u, answers);
+      const ids = outcomes.map((o) => known(o).reviewEventId);
+      expect(ids).toEqual([...ids].sort());
+    });
+
+    it('two typed answers clamped to one time on one trace are out of order until W07-3', async () => {
+      const u = randomUUID();
+      const [id] = await lesson(u);
+      const before = await snapshot(u);
+      const answers = [4, 5].map((h) => answer(id!, { occurredAt: after(h * HOUR) }));
+      await expect(review(u, answers)).rejects.toBeInstanceOf(OutOfOrderAnswerError);
+      expect(await snapshot(u)).toEqual(before);
+    });
+
     it('overlapping batches in opposite trace order do not deadlock', async () => {
       for (let round = 0; round < 3; round++) {
         const u = randomUUID();

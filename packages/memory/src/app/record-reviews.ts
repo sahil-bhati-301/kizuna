@@ -161,20 +161,22 @@ export async function recordReviews(
   const traces = new Map((await traceRepo.lockByIds(tx, traceIds)).map((t) => [t.id, t]));
 
   // Apply order: clamped time, then batch order (the sort is stable). The first answer to apply
-  // with a key is the one that claims it.
+  // with a key is the one that claims it. Event IDs ascend in this order too: a replay sorts equal
+  // times by event ID (W07-3 Q1).
   const known = entries
     .filter((e) => traces.has(uuidKey(e.answer.traceId)))
     .sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime());
-  const claimants = new Map<string, Entry>();
-  for (const e of known) {
-    if (!claimants.has(e.answer.idempotencyKey)) claimants.set(e.answer.idempotencyKey, e);
+  const claimants = new Map<string, { entry: Entry; reviewEventId: string }>();
+  for (const entry of known) {
+    const { idempotencyKey } = entry.answer;
+    if (!claimants.has(idempotencyKey))
+      claimants.set(idempotencyKey, { entry, reviewEventId: deps.newId() });
   }
 
   /** The answers to record, with their new event IDs. */
   const toRecord = new Map<Entry, string>();
   const earlier: { key: string; reviewEventId: string; receivedAt: Date }[] = [];
-  for (const [key, entry] of [...claimants].sort(byKey)) {
-    const reviewEventId = deps.newId();
+  for (const [key, { entry, reviewEventId }] of [...claimants].sort(byKey)) {
     const claim = await reviewIdempotencyRepo.claim(tx, {
       idempotencyKey: key,
       reviewEventId,

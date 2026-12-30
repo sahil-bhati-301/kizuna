@@ -81,4 +81,6 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W06-4) Not verified without vendor accounts: `BYPASSRLS` for `kizuna_maint` on Neon, the Fly build context with `--config`, the image size on the GitHub runner. Check them in W15-5.
 - (W07 planning) memory: no job yet creates future `review_event` partitions, prunes `review_idempotency` after 35 days or writes trace checkpoints; needed in W16 at the latest (`db.maintenance`), together with the outbox cleanup.
 - (W07-1) memory: `ensure_review_event_partitions` is owner-only, so the W16 job needs an owner connection or a migration that lets it run; a month whose rows already sit in the default partition must have them moved first. `exposure_event` has no `user_id` index, so account deletion scans it.
+- (W07-2 review) memory: an answer, or a duplicate, on a `new` or `suspended` trace throws and fails its whole batch. Unreachable today; decide the outcome before any command can suspend a trace.
+- (W07-2 review) memory: event payloads take `userId` from the `learner` argument while rows take it from `app.user_id`. Check that they match, or read both from one place.
 - (W07 planning) memory: the 28-day acceptance window and 7-day session expiry belong to `drills` (W08-3); `recordReviews` trusts its caller for them.
