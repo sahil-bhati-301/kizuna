@@ -6,7 +6,7 @@ The one place where API routes and domain event schemas are defined (arch §2.3,
 - Routes: `Route` (data: `operationId`, `method`, `path`, `params`/`query`/`headers`/`body`/`response` Zod schemas, `successStatus`), `routes` table, `healthRoute`, `readyRoute`, `getMeRoute` (`GET /v1/me`), `updateSettingsRoute` (`PATCH /v1/me/settings`, partial body; `src/routes/me.ts`; `Route` type in `route.ts`).
 - Errors: `problemSchema` (RFC 9457 plus `requestId`, optional `errors`), `PROBLEM_CONTENT_TYPE`.
 - Pagination: `cursorQuerySchema`, `pageSchema(item)`, `idempotencyKeyHeaderSchema`.
-- Events: `eventEnvelopeSchema`, `eventRegistry` (type to payload schema), `parseEvent(raw)` throwing `EventParseError` (`reason`: invalid_envelope, unknown_type, invalid_payload). Defined: `UserDeleted`, `UserRegistered` (W06-1: `{ userId, method: 'magic_link' | 'google' }`), `SettingsChanged` (W06-5: `{ userId, changed: string[] }`), `TestPing` (W05-4 tests only).
+- Events: `eventEnvelopeSchema`, `eventRegistry` (type to payload schema), `parseEvent(raw)` throwing `EventParseError` (`reason`: invalid_envelope, unknown_type, invalid_payload). Defined: `UserDeleted`, `UserRegistered` (W06-1: `{ userId, method: 'magic_link' | 'google' }`), `SettingsChanged` (W06-5: `{ userId, changed: string[] }`), `ReviewRecorded` (W07-2: one per newly saved answer) and `TraceStageChanged` (W07-2: `from`, `to`), `TestPing` (W05-4 tests only).
 - OpenAPI and client: `buildOpenApiDocument()`, `createApiClient({ baseUrl, fetch? })` (openapi-fetch over the generated `paths`).
 
 ## Rules

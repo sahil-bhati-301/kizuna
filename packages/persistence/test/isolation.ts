@@ -11,13 +11,19 @@ import {
 } from '@kizuna/account';
 import {
   exposureRepo,
+  recordReviews,
   reviewEventRepo,
   reviewIdempotencyRepo,
+  startTraces,
   traceRepo,
   type ExposureRecord,
+  type LessonItem,
+  type MemoryDeps,
+  type ReviewAnswer,
   type ReviewEventRecord,
   type TraceRecord,
 } from '@kizuna/memory';
+import { createFixedClock } from '@kizuna/kernel';
 import { withUserTx, type UserTx } from '@kizuna/kernel/db';
 import type pg from 'pg';
 import { APP_ROLE } from '../src/index.js';
@@ -188,6 +194,56 @@ const seedExposure: Setup<undefined> = async (tx) => {
   return undefined;
 };
 
+// W07-2: the commands. The setups call the method under test as A too, so a missing or broken
+// method fails there. B's results are reduced to counts and statuses: item types, facets and grades
+// are ordinary words that A's rows hold as well.
+const memoryDeps: MemoryDeps = {
+  clock: createFixedClock(at),
+  newId: () => randomUUID(),
+  engineVersions: { grader: 'isolation' },
+};
+/** The transaction's user, as the caller's request context would give it. */
+const learnerOf = async (tx: UserTx) => ({
+  userId: (await tx.query<{ id: string }>(`SELECT current_setting('app.user_id') AS id`)).rows[0]!
+    .id,
+  learningDay: (from: Date, n: number) => new Date(from.getTime() + n * 86_400_000),
+});
+const start = async (tx: UserTx, item: LessonItem) =>
+  (await startTraces(tx, memoryDeps, await learnerOf(tx), [item])).created;
+const record = async (tx: UserTx, answers: readonly ReviewAnswer[]) =>
+  recordReviews(tx, memoryDeps, await learnerOf(tx), {
+    sessionId: randomUUID(),
+    sessionStartedAt: at,
+    answers,
+  });
+const typedAnswer = (traceId: string, idempotencyKey: string, mark: string): ReviewAnswer => ({
+  idempotencyKey,
+  traceId,
+  mode: 'typed',
+  occurredAt: at,
+  exerciseType: `${mark}-exercise`,
+  exerciseSpecHash: new Uint8Array([4, 5, 6]),
+  result: 'correct',
+  attempt: 1,
+  hints: 0,
+  responseRaw: `${mark}-raw`,
+  responseNorm: `${mark}-norm`,
+  latencyMs: 700,
+  errorClasses: [],
+  confusedWith: null,
+  experimentArm: null,
+});
+const seedStarted: Setup<{ item: LessonItem; traceId: string }> = async (tx) => {
+  const item: LessonItem = { itemType: 'kanji', itemId: `a-${randomUUID()}`, facet: 'meaning' };
+  return { item, traceId: (await start(tx, item))[0]!.id };
+};
+const seedRecorded: Setup<{ item: LessonItem; traceId: string; key: string }> = async (tx) => {
+  const seeded = await seedStarted(tx);
+  const key = `a-key-${randomUUID()}`;
+  await record(tx, [typedAnswer(seeded.traceId, key, 'a-private')]);
+  return { ...seeded, key };
+};
+
 const memoryEntries: readonly IsolationEntry[] = [
   entry({
     name: 'memory.memory_trace.insertNew',
@@ -200,6 +256,15 @@ const memoryEntries: readonly IsolationEntry[] = [
     name: 'memory.memory_trace.lockByIds',
     setup: seedTrace,
     method: (tx, s) => traceRepo.lockByIds(tx, [s.id]),
+  }),
+  entry({
+    name: 'memory.memory_trace.getByIds',
+    setup: async (tx) => {
+      const t = await seedTrace(tx);
+      if ((await traceRepo.getByIds(tx, [t.id])).length !== 1) throw new Error('not readable by A');
+      return t;
+    },
+    method: (tx, s) => traceRepo.getByIds(tx, [s.id]),
   }),
   entry({
     name: 'memory.memory_trace.listForUser',
@@ -242,6 +307,30 @@ const memoryEntries: readonly IsolationEntry[] = [
     name: 'memory.exposure_event.insert',
     setup: seedExposure,
     method: (tx) => exposureRepo.insert(tx, exposure('b-own')),
+  }),
+  entry({
+    name: 'memory.startTraces',
+    setup: seedStarted,
+    // A's item: B must get a trace of their own.
+    method: async (tx, s) => (await start(tx, s.item)).length,
+  }),
+  entry({
+    name: 'memory.recordReviews',
+    setup: seedRecorded,
+    // A's trace under a new key, then B's own trace under A's key.
+    method: async (tx, s) => {
+      const [own] = await start(tx, { itemType: 'kanji', itemId: 'b-own', facet: 'meaning' });
+      const { outcomes, events } = await record(tx, [
+        typedAnswer(s.traceId, 'b-key', 'b-own'),
+        typedAnswer(own!.id, s.key, 'b-own'),
+      ]);
+      return { statuses: outcomes.map((o) => o.status), events: events.length };
+    },
+  }),
+  entry({
+    name: 'memory.recordReviews (whole reply for a trace of another user)',
+    setup: seedRecorded,
+    method: (tx, s) => record(tx, [typedAnswer(s.traceId, 'b-key', 'b-own')]),
   }),
 ];
 

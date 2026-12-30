@@ -106,6 +106,7 @@ describe.skipIf(reason !== undefined)('isolation harness (AC6)', () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
+  // One entry takes about 0.2 s, so the whole registry needs more than the default 5 s.
   it('every method in the registry is isolated', async () => {
     for (const entry of isolationRegistry) {
       await expect(
@@ -113,5 +114,5 @@ describe.skipIf(reason !== undefined)('isolation harness (AC6)', () => {
         entry.name,
       ).resolves.toBeUndefined();
     }
-  });
+  }, 60_000);
 });

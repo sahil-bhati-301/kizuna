@@ -33,6 +33,53 @@ export const settingsChangedPayloadSchema = z.object({
 });
 export type SettingsChangedPayload = z.infer<typeof settingsChangedPayloadSchema>;
 
+const itemTypeSchema = z.enum(['kanji', 'word']);
+const facetSchema = z.enum([
+  'meaning',
+  'context',
+  'word_meaning',
+  'reading_on',
+  'reading_kun',
+  'recognition',
+]);
+const traceStageSchema = z.enum(['new', 'learning', 'young', 'mature', 'strong', 'mastered']);
+
+/**
+ * A graded answer was saved (W07-2). One per new review event, written in its transaction; a
+ * repeated answer yields none. `occurredAt` is the clamped client time. `countsForScheduling` is
+ * false for multiple choice. A correct answer that needed help has grade `again`.
+ */
+export const reviewRecordedPayloadSchema = z.object({
+  userId: z.uuid(),
+  reviewEventId: z.uuid(),
+  traceId: z.uuid(),
+  sessionId: z.uuid(),
+  itemType: itemTypeSchema,
+  itemId: z.string().min(1),
+  facet: facetSchema,
+  exerciseType: z.string().min(1),
+  correct: z.boolean(),
+  grade: z.enum(['again', 'good']),
+  countsForScheduling: z.boolean(),
+  occurredAt: z.iso.datetime(),
+  receivedAt: z.iso.datetime(),
+});
+export type ReviewRecordedPayload = z.infer<typeof reviewRecordedPayloadSchema>;
+
+/** The answer in `reviewEventId` moved its trace to another stage (W07-2, memory §4.6). */
+export const traceStageChangedPayloadSchema = z.object({
+  userId: z.uuid(),
+  reviewEventId: z.uuid(),
+  traceId: z.uuid(),
+  itemType: itemTypeSchema,
+  itemId: z.string().min(1),
+  facet: facetSchema,
+  from: traceStageSchema,
+  to: traceStageSchema,
+  occurredAt: z.iso.datetime(),
+});
+export type TraceStageChangedPayload = z.infer<typeof traceStageChangedPayloadSchema>;
+
 /** For W05-4 outbox tests only. Not produced by any module. */
 export const testPingPayloadSchema = z.object({ message: z.string() });
 export type TestPingPayload = z.infer<typeof testPingPayloadSchema>;
@@ -44,6 +91,8 @@ export const eventRegistry = {
   UserDeleted: userDeletedPayloadSchema,
   UserRegistered: userRegisteredPayloadSchema,
   SettingsChanged: settingsChangedPayloadSchema,
+  ReviewRecorded: reviewRecordedPayloadSchema,
+  TraceStageChanged: traceStageChangedPayloadSchema,
   TestPing: testPingPayloadSchema,
 } as const;
 export type EventType = keyof typeof eventRegistry;
