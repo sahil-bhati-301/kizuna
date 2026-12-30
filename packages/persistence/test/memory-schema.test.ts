@@ -228,6 +228,18 @@ describe.skipIf(reason !== undefined)('memory schema (W07-1, Testcontainers)', (
           }),
         ),
       ).rejects.toThrow(/check constraint/);
+      await expect(
+        as(randomUUID(), (tx) =>
+          exposureRepo.insert(tx, {
+            id: randomUUID(),
+            itemType: 'radical' as 'kanji',
+            itemId: 'x',
+            kind: 'lesson',
+            sessionId: null,
+            occurredAt: at,
+          }),
+        ),
+      ).rejects.toThrow(/check constraint/);
     });
   });
 
@@ -308,8 +320,59 @@ describe.skipIf(reason !== undefined)('memory schema (W07-1, Testcontainers)', (
       expect(off).toEqual([]);
     });
 
+    // Raw SQL with no user_id filter, so only the policy can hide or refuse a row.
+    it('lets the policies alone keep one learner out of another’s rows', async () => {
+      const [a, b] = [randomUUID(), randomUUID()];
+      const e = event();
+      await as(a, async (tx) => {
+        await traceRepo.insertNew(tx, trace());
+        await reviewEventRepo.insert(tx, e);
+        await reviewIdempotencyRepo.claim(tx, {
+          idempotencyKey: e.idempotencyKey,
+          reviewEventId: e.id,
+          receivedAt: at,
+        });
+        await exposureRepo.insert(tx, {
+          id: randomUUID(),
+          itemType: 'kanji',
+          itemId: 'x',
+          kind: 'lesson',
+          sessionId: null,
+          occurredAt: at,
+        });
+      });
+      for (const t of ['memory_trace', ...APPEND_ONLY]) {
+        const count = (userId: string) =>
+          as(userId, async (tx) => (await tx.query(`SELECT 1 FROM memory.${t}`)).rows.length);
+        expect(await count(a), t).toBe(1);
+        expect(await count(b), t).toBe(0);
+        // A copy of A's row, written by B under A's user_id, with fresh keys where the table has them.
+        const { rows } = await db.pool.query<{ r: Record<string, unknown> }>(
+          `SELECT to_jsonb(x) AS r FROM memory.${t} x WHERE user_id = $1`,
+          [a],
+        );
+        const forged = { ...rows[0]!.r, id: randomUUID(), idempotency_key: randomUUID() };
+        await expect(
+          as(b, (tx) =>
+            tx.query(
+              `INSERT INTO memory.${t} SELECT * FROM jsonb_populate_record(NULL::memory.${t}, $1)`,
+              [JSON.stringify(forged)],
+            ),
+          ),
+          t,
+        ).rejects.toThrow(/row-level security/);
+      }
+      const touched = await as(
+        b,
+        async (tx) => (await tx.query('UPDATE memory.memory_trace SET reps = 9')).rowCount,
+      );
+      expect(touched).toBe(0);
+    });
+
     it.each(['app', 'worker'] as const)('refuses the %s role what it may not do', async (role) => {
       const pool = role === 'app' ? app : worker;
+      await q(`SELECT memory.ensure_review_event_partitions('2018-05-01T00:00:00Z', 0)`);
+      expect(await partitions()).toContain('review_event_y2018m05');
       const refused = (sql: string) =>
         expect(
           withUserTx(pool, { userId: randomUUID() }, (tx) => tx.query(sql)),
@@ -328,7 +391,7 @@ describe.skipIf(reason !== undefined)('memory schema (W07-1, Testcontainers)', (
       await refused(`UPDATE memory.scheduler_params SET active = true`);
       await refused(`DELETE FROM memory.scheduler_params`);
       await refused(`SELECT memory.ensure_review_event_partitions(now(), 1)`);
-      // Includes the months created above by calling the function after the migration.
+      // Includes the month created above, after the migration.
       for (const p of await partitions()) {
         await refused(`SELECT * FROM memory.${p}`);
         await refused(`INSERT INTO memory.${p} SELECT * FROM memory.review_event`);

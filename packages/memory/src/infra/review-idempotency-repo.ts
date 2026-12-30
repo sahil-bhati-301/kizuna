@@ -35,7 +35,8 @@ export const reviewIdempotencyRepo = {
         WHERE user_id = ${CURRENT_USER} AND idempotency_key = $1`,
       [c.idempotencyKey],
     );
-    const earlier = rows[0]!;
+    const earlier = rows[0];
+    if (!earlier) throw new Error('review_idempotency: key conflicts but its row is not visible');
     return { claimed: false, ...earlier };
   },
 };

@@ -1,15 +1,15 @@
 # STATUS
 
-Phase 1 · Week W07 (Memory module) approved, not started · Updated: W07 plan approved (2026-12-30)
+Phase 1 · Week W07 (Memory module) in progress · Updated: W07-1 (2026-12-30)
 
 ## Next step
-- Start W07-1 (`/wp W07-1`); plan in docs/plan/weeks/W07.md. Order: W07-1 → W07-2 → W07-3 → W07-4 → W07-5.
+- Merge the W07-1 PR, then start W07-2 (`/wp W07-2`); plan in docs/plan/weeks/W07.md. Order: W07-2 → W07-3 → W07-4 → W07-5.
 - W06 done: all 8 WPs merged (PRs #55, #57–#63).
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
 - Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
 
 ## Active WPs
-- None active. W07-1 to W07-5 are planned, not started.
+- W07-1 built and reviewed, PR open (handoff in docs/plan/wp/W07-1.md). W07-2 to W07-5 are planned, not started.
 
 ## Handoff notes for W07
 - Commands: `runCommand(deps, ctx, (tx, emit) => …)`; module functions take `UserTx` and return events for the caller to `emit` (pattern: `updateSettings` in packages/account). Events go in the `contracts` registry. Handlers: `defineHandler`, registered in `apps/server/src/compose.ts`.
