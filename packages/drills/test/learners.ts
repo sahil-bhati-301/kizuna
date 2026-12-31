@@ -1,5 +1,6 @@
 // W09-3: learners for the planner tests. Every trace comes from a history of answers, run through
-// the rules of `memory`, so nothing is in a state the app cannot reach.
+// the rules of `memory`, so its state always fits its dates. Some answers come earlier than the app
+// would ask for them; that only widens the search.
 import {
   addEvidence,
   applyAnswer,

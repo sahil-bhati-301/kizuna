@@ -204,16 +204,19 @@ rule('has no item twice, and as new only what is not known', (l, plan) => {
   for (const item of newIn(plan)) expect(known).not.toContain(keyOf(item));
 });
 
-rule('has only what is due, and nothing already answered today', (l, plan, planner) => {
-  const today = l.config.learningDay(l.now, 0);
-  const due = new Map(dueOf(l, planner).map((t) => [t.id, t]));
-  for (const { traceId } of plan.items) {
-    if (traceId === null) continue;
-    const trace = due.get(traceId);
-    expect(trace).toBeDefined();
-    if (trace!.lastCounted) expect(trace!.lastCounted.getTime()).toBeLessThan(today.getTime());
-  }
-});
+rule(
+  'has only what is due, and nothing whose schedule an answer changed today',
+  (l, plan, planner) => {
+    const today = l.config.learningDay(l.now, 0);
+    const due = new Map(dueOf(l, planner).map((t) => [t.id, t]));
+    for (const { traceId } of plan.items) {
+      if (traceId === null) continue;
+      const trace = due.get(traceId);
+      expect(trace).toBeDefined();
+      if (trace!.lastCounted) expect(trace!.lastCounted.getTime()).toBeLessThan(today.getTime());
+    }
+  },
+);
 
 rule('has new items only after everything that is due', (l, plan, planner) => {
   const firstNew = plan.items.findIndex(isNew);
@@ -277,33 +280,42 @@ rule('a short one has the best gap and the easiest reviews at both ends', (l, pl
   expect(easyPlaces(items, order)).toEqual([...best.places]);
 });
 
-rule('without related items: new ones in order, typed ones soon, kinds mixed', (l, plan, _, s) => {
-  const items: SequenceItem[] = [];
-  for (const item of toOrder(l, plan.items))
-    if (!items.some((other) => related(other, item))) items.push(item);
-  const order = sequence(items, s);
-  if (smallestGap(items, order) < 5) return;
+rule(
+  'without related items: new ones in order and spread evenly, typed ones soon, kinds mixed',
+  (l, plan, _, s) => {
+    const items: SequenceItem[] = [];
+    for (const item of toOrder(l, plan.items))
+      if (!items.some((other) => related(other, item))) items.push(item);
+    const order = sequence(items, s);
+    if (smallestGap(items, order) < 5) return;
 
-  const at = (item: SequenceItem) => item.exercises.map((e) => order.indexOf(e.id));
-  const pairs = items.filter((i) => i.exercises.length === 2);
-  const starts = pairs.filter((i) => i.recall === null).map((i) => at(i)[0]!);
-  expect(starts).toEqual([...starts].sort((a, b) => a - b));
-  // The last two places go to the easiest reviews first. Elsewhere five others stand between, and
-  // at most the typed exercises that wait already and the easy ones at the start.
-  const isEnd = (place: number) => place >= order.length - 2;
-  for (const [choice, typed] of pairs.map(at))
-    if (!isEnd(typed!)) expect(typed! - choice! - 1).toBeLessThanOrEqual(12);
+    const at = (item: SequenceItem) => item.exercises.map((e) => order.indexOf(e.id));
+    const pairs = items.filter((i) => i.exercises.length === 2);
+    const starts = pairs.filter((i) => i.recall === null).map((i) => at(i)[0]!);
+    expect(starts).toEqual([...starts].sort((a, b) => a - b));
+    // New items start at even distances, give or take what waits already, with room at the end for the last typed exercise.
+    if (starts.length === items.filter((i) => i.recall === null).length)
+      starts.forEach((start, i) => {
+        const even = ((i + 0.5) * (order.length - 5)) / starts.length;
+        expect(Math.abs(start - even)).toBeLessThanOrEqual(7);
+      });
+    // The last two places go to the easiest reviews first. Elsewhere five others stand between, and
+    // at most the typed exercises that wait already and the easy ones at the start.
+    const isEnd = (place: number) => place >= order.length - 2;
+    for (const [choice, typed] of pairs.map(at))
+      if (!isEnd(typed!)) expect(typed! - choice! - 1).toBeLessThanOrEqual(12);
 
-  // Choices and the exercises after them have places of their own, so this is about the others.
-  const kinds = items
-    .filter((i) => i.recall !== null && i.exercises.length === 1)
-    .map((i) => ({ kind: i.exercises[0]!.kind, place: at(i)[0]! }))
-    .filter(({ place }) => place >= 2 && !isEnd(place));
-  const kindAt = new Map(items.flatMap((i) => i.exercises.map((e, k) => [at(i)[k], e.kind])));
-  for (const { kind, place } of kinds)
-    if (kindAt.get(place - 1) === kind)
-      expect(kinds.filter((k) => k.place > place).every((k) => k.kind === kind)).toBe(true);
-});
+    // Choices and the exercises after them have places of their own, so this is about the others.
+    const kinds = items
+      .filter((i) => i.recall !== null && i.exercises.length === 1)
+      .map((i) => ({ kind: i.exercises[0]!.kind, place: at(i)[0]! }))
+      .filter(({ place }) => place >= 2 && !isEnd(place));
+    const kindAt = new Map(items.flatMap((i) => i.exercises.map((e, k) => [at(i)[k], e.kind])));
+    for (const { kind, place } of kinds)
+      if (kindAt.get(place - 1) === kind)
+        expect(kinds.filter((k) => k.place > place).every((k) => k.kind === kind)).toBe(true);
+  },
+);
 
 // The same plan again (AC 3).
 
@@ -328,8 +340,10 @@ describe('every rule, for random learners', () => {
   it.each(PLANNERS.map((p) => [p.name, p] as const))(
     '%s',
     { timeout: 4 * limitMs },
-    (_, planner) => {
-      const keepsRules = fc.property(anyLearner, seed, (learner, s) => {
+    async (_, planner) => {
+      const keepsRules = fc.asyncProperty(anyLearner, seed, async (learner, s) => {
+        // Vitest gives up on a worker that does not answer for 60 seconds.
+        await new Promise((resolve) => setImmediate(resolve));
         const plan = planner.plan(learner, s);
         for (const [name, check] of RULES) {
           try {
@@ -339,7 +353,7 @@ describe('every rule, for random learners', () => {
           }
         }
       });
-      fc.assert(keepsRules, {
+      await fc.assert(keepsRules, {
         numRuns,
         // Making a failing learner smaller takes long; after this the smallest so far is shown. A very
         // slow machine tries fewer learners.
@@ -362,7 +376,7 @@ describe('every rule, for random learners', () => {
     },
   );
 
-  it('the learners cover what the rules are about', () => {
+  it('the learners cover what the rules are about', { timeout: 60_000 }, () => {
     const learners = fc.sample(anyLearner, { numRuns: 150, seed: 1 });
     const plans = learners.map((l) => [l, PLANNERS[1]!, PLANNERS[1]!.plan(l, 1)] as const);
     const count = (test: (l: Learner, p: Plan, planner: Planner) => boolean) =>
@@ -373,6 +387,20 @@ describe('every rule, for random learners', () => {
     expect(count((_, p) => newIn(p).length > 0)).toBeGreaterThan(20);
     expect(count((_, p) => p.workload.catchUp)).toBeGreaterThan(2);
     expect(count((l, p, planner) => dueOf(l, planner).length > p.items.length)).toBeGreaterThan(2);
+    for (const facet of ALL_FACETS)
+      for (const step of ['mc', 'typed', 'graduated'] as const) {
+        const isIn = (t: KnownTrace) =>
+          t.facet === facet && (t.state === 'graduated' ? 'graduated' : t.step) === step;
+        // A word reading is typed from the start.
+        if (facet === 'context' && step === 'mc') continue;
+        expect(
+          count((l) => l.traces.some(isIn)),
+          `${facet} ${step}`,
+        ).toBeGreaterThan(20);
+      }
+    const isLate = (l: Learner) =>
+      l.traces.some((t) => t.reviewAt < l.config.learningDay(new Date(+l.now - 7 * 86_400_000), 0));
+    expect(count(isLate)).toBeGreaterThan(20);
     // Full for the week, but not in catch-up: the brake alone stops new items.
     const isFull = ({ workload: w }: Plan) => !w.catchUp && w.forecastSeconds >= w.limitSeconds;
     expect(count((_, p) => isFull(p))).toBeGreaterThan(2);
