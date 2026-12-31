@@ -232,6 +232,8 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
         dueAt: unratedRow.dueAt,
         reviewAt: unratedRow.dueAt,
         missedDays: 0,
+        // No typed answer yet (W10-2).
+        stability: null,
         belief: {
           recall: 0.5,
           alpha: 1,
@@ -256,7 +258,9 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
         // At the default target of 90% that is S days after the answer, to the millisecond.
         reviewAt: new Date(T0.getTime() + Math.ceil(row.stability! * DAY)),
         missedDays: 0,
+        stability: row.stability,
       });
+      expect(second.stability).toBeCloseTo(w[2]!, 9);
       const lower = await as(u, (tx) => getSnapshot(tx, day(6), { learningDay, retention: 0.8 }));
       expect(lower.traces.find((t) => t.id === rated)!.reviewAt > second.reviewAt).toBe(true);
       expect(second.belief.recall).toBeCloseTo(r, 6);
@@ -296,7 +300,10 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
       const mature = traces.filter((t) => t.stage === 'mature');
       expect(mature).toHaveLength(2500);
       expect(mature.every((t) => Math.abs(t.belief.recall - 0.9) < 1e-9)).toBe(true);
-      expect(traces.filter((t) => t.stage === 'learning')).toHaveLength(2500);
+      expect(mature.every((t) => t.stability === 10)).toBe(true);
+      const learning = traces.filter((t) => t.stage === 'learning');
+      expect(learning).toHaveLength(2500);
+      expect(learning.every((t) => t.stability === null)).toBe(true);
     });
   });
 });

@@ -510,6 +510,7 @@ const drillsEntries: readonly IsolationEntry[] = [
           exercisesAnswered: 0,
           firstTryCorrect: 0,
           kanjiStarted: 0,
+          wordsStarted: 0,
           kanjiGraduated: 0,
           items: [],
         })

@@ -120,16 +120,25 @@ const context = (entSeq: number, stage: Stage, facet: FacetName = 'context'): Ma
   facet,
   stage,
 });
+/** Every common word is in the curriculum, unless a test says otherwise. */
+const COMMON: MasteryOptions = { isCurriculumWord: (w) => w.isCommon };
 const withFacets = (...facets: FacetName[]): MasteryOptions => ({
+  ...COMMON,
   enabledFacets: new Set([...LAUNCH_FACETS, ...facets]),
 });
-const mastery = (literal: string, traces: readonly MasteryTrace[], options?: MasteryOptions) =>
+const mastery = (literal: string, traces: readonly MasteryTrace[], options = COMMON) =>
   kanjiMastery(literal, traces, content, options);
 const stages = (m: ReturnType<typeof mastery>) =>
   Object.fromEntries(m.readings.map((r) => [r.readingId, r.stage]));
 
 it('the launch facets are meaning, context and word_meaning', () => {
   expect([...LAUNCH_FACETS].sort()).toEqual(['context', 'meaning', 'word_meaning']);
+});
+
+it('the rule for words is required, so that nobody forgets it (W10-2 AC5)', () => {
+  // @ts-expect-error without it, a reading would be required by a rule of its own.
+  const withoutRule: MasteryOptions = {};
+  expect(withoutRule).toEqual({});
 });
 
 describe('segments (AC3)', () => {
@@ -190,7 +199,7 @@ describe('segments (AC3)', () => {
     });
   });
 
-  it('required: at least one common word uses the reading', () => {
+  it('required: at least one curriculum word uses the reading', () => {
     expect(mastery('海', []).readings).toEqual([
       { readingId: KAI, stage: 'new', required: true },
       { readingId: UMI, stage: 'new', required: false },

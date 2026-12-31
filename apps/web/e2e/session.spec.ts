@@ -8,8 +8,14 @@ import { seriousIssues, signUp } from './helpers';
 
 const { tables } = JSON.parse(
   readFileSync(resolve(import.meta.dirname, 'fixture/release.json'), 'utf8'),
-) as { tables: { item_keyword: { itemId: string; keyword: string }[] } };
+) as {
+  tables: {
+    item_keyword: { itemId: string; keyword: string }[];
+    word: { headword: string; kana: string; senses: { glosses: { text: string }[] }[] }[];
+  };
+};
 const keywordOf = new Map(tables.item_keyword.map((k) => [k.itemId, k.keyword]));
+const wordOf = new Map(tables.word.map((w) => [w.headword, w]));
 
 /** The default limit of new kanji a day; all fit in 5 minutes. */
 const NEW_PER_DAY = 5;
@@ -44,32 +50,49 @@ async function atNoon(id: string): Promise<void> {
 
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 const resume = (page: Page) => page.getByRole('button', { name: 'Continue' }).click();
-type Shown = { kind: 'card' | 'choice' | 'typed' | 'done'; kanji: string; keyword: string };
+type Shown = {
+  kind: 'card' | 'choice' | 'typed' | 'done';
+  about: 'kanji' | 'word';
+  /** The kanji or word itself. */
+  kanji: string;
+  /** The right answer. */
+  keyword: string;
+};
 
 /** What the session shows now, apart from feedback. */
 async function shown(page: Page): Promise<Shown> {
   await expect(
-    page.getByText(/^(New kanji|What does this kanji mean\?|Done for today)$/),
+    page.getByText(
+      /^(New (kanji|word)|What does this (kanji|word) mean\?|How do you read this word\?|Done for today)$/,
+    ),
   ).toBeVisible();
   if (await page.getByText('Done for today').isVisible())
-    return { kind: 'done', kanji: '', keyword: '' };
-  const kanji = await heading(page).locator('[lang="ja"]').innerText();
-  const isCard = await page.getByText('New kanji', { exact: true }).isVisible();
+    return { kind: 'done', about: 'kanji', kanji: '', keyword: '' };
+  const kanji = await heading(page).locator('[lang="ja"]').first().innerText();
+  const isCard = await page.getByText(/^New (kanji|word)$/).isVisible();
+  const isWord = await page.getByText(/^(New word|.* this word.*\?)$/).isVisible();
+  const isReading = await page.getByText('How do you read this word?').isVisible();
   const isTyped = await page.getByRole('textbox').isVisible();
+  const word = wordOf.get(kanji);
   return {
     kind: isCard ? 'card' : isTyped ? 'typed' : 'choice',
+    about: isWord ? 'word' : 'kanji',
     kanji,
-    keyword: keywordOf.get(kanji)!,
+    keyword: isWord
+      ? isReading
+        ? word!.kana
+        : word!.senses[0]!.glosses[0]!.text
+      : keywordOf.get(kanji)!,
   };
 }
 
 const options = (page: Page) => page.getByRole('listitem').getByRole('button');
 const choose = (page: Page, text: string) =>
   options(page)
-    .filter({ hasText: new RegExp(`^\\d?\\s*${text}$`) })
+    .filter({ hasText: new RegExp(`^\\d?\\s*${text.replace(/[^\w\s]/g, '\\$&')}$`) })
     .click();
 async function type(page: Page, text: string) {
-  await page.getByLabel('Meaning').fill(text);
+  await page.getByLabel(/^(Meaning|Reading, in kana or romaji)$/).fill(text);
   await page.getByRole('button', { name: 'Check' }).click();
 }
 const verdict = (page: Page, text: 'Right' | 'Not quite') =>
@@ -246,4 +269,55 @@ test('an answer given while the network is down is saved exactly once', async ({
   await finish(page);
   await expect(fact(page, 'Answers')).toHaveText('10');
   expect(await reviewsOf(await userId(email))).toHaveLength(10);
+});
+
+test('a word joins once its kanji are known, in turn with new kanji', async ({ page }) => {
+  const email = 'word@example.test';
+  await signUp(page, email);
+  const id = await userId(email);
+  await atNoon(id);
+  await start(page);
+  await finish(page);
+  await expect(fact(page, 'New words started')).toHaveText('0');
+
+  // The next day, with all five kanji remembered well and none of them due.
+  await db.query(
+    `UPDATE memory.memory_trace
+        SET stability = 10, created_at = created_at - interval '1 day',
+            last_review_at = last_review_at - interval '1 day'
+      WHERE user_id = $1`,
+    [id],
+  );
+  await page.getByRole('link', { name: 'Back to Home' }).click();
+  await start(page);
+  await expect(page.getByText(/^New (kanji|word)$/)).toBeVisible();
+  const steps: Shown[] = [];
+  for (let step = await shown(page); step.kind !== 'done'; step = await shown(page)) {
+    if (step.kind === 'card' && step.about === 'word')
+      expect(await seriousIssues(page)).toEqual([]);
+    steps.push(step);
+    await passStep(page, step);
+  }
+  const started = (about: Shown['about']) =>
+    steps.filter((s) => s.about === about && s.kind === 'card').map((s) => s.kanji);
+  const [words, kanji] = [started('word'), started('kanji')];
+  // Yesterday only kanji started, so a word has the first turn.
+  expect(words.length).toBeGreaterThan(0);
+  expect([0, 1]).toContain(words.length - kanji.length);
+  for (const word of words) {
+    const own = steps.filter((s) => s.about === 'word' && s.kanji === word).map((s) => s.kind);
+    // One card, then the reading (typed) and the meaning (a choice, then typed) in any mix.
+    expect(own[0]).toBe('card');
+    expect(own.slice(1).sort()).toEqual(['choice', 'typed', 'typed']);
+  }
+  await expect(fact(page, 'New words started')).toHaveText(String(words.length));
+  await expect(fact(page, 'New kanji started')).toHaveText(String(kanji.length));
+  const traces = await rows(
+    `SELECT facet FROM memory.memory_trace WHERE user_id = $1 AND item_type = 'word'`,
+    id,
+  );
+  expect(traces.map((t) => t.facet).sort()).toEqual([
+    ...words.map(() => 'context'),
+    ...words.map(() => 'word_meaning'),
+  ]);
 });

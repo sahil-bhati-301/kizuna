@@ -1,4 +1,4 @@
-// W08-3 AC5 and AC6, W08-6, W09-2, W09-5 and W10-5, through HTTP: Testcontainers Postgres as kizuna_app,
+// W08-3 AC5 and AC6, W08-6, W09-2, W09-5, W10-5 and W10-2, through HTTP: Testcontainers Postgres as kizuna_app,
 // Fastify inject, a stub auth service (`x-test-user`) and a clock the tests move.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -191,14 +191,14 @@ describe.skipIf(!run)('/v1/sessions', () => {
       id: session!.id,
       user_id: A,
       budget_s: 600,
-      planner_version: 'planner-6',
+      planner_version: 'planner-7',
       plan: { release: '9.9.9', order },
     });
     // W09-1 AC6: five new kanji add 12.3594569 s each over the week. The API does not show it.
     const usual = { typed: 7, choice: 4 };
     expect((stored[0] as { plan: { workload: unknown } }).plan.workload).toEqual({
       forecastSeconds: expect.closeTo((5 * 12.3594569) / 7, 6) as number,
-      limitSeconds: expect.closeTo(270, 6) as number,
+      limitSeconds: expect.closeTo(210, 6) as number,
       speeds: { E1: usual, E2: usual, E3: usual, E4: usual, E5: usual },
       catchUp: false,
     });
@@ -282,8 +282,8 @@ describe.skipIf(!run)('/v1/sessions', () => {
       `UPDATE identity.user_settings SET daily_goal_minutes = '5' WHERE user_id = ANY($1)`,
       [[A, B]],
     );
-    // S of one day, reviewed now: due tomorrow. 107 reviews of 8.555547 s and two new kanji make
-    // 940.2 of the 945 s that a goal of five minutes allows in a week; a third does not fit.
+    // S of one day, reviewed now: due tomorrow. 83 reviews of 8.555547 s and two new kanji make
+    // 734.8 of the 735 s that a goal of five minutes allows in a week; a third does not fit.
     await owner.query(
       `INSERT INTO memory.memory_trace
          (id, user_id, item_type, item_id, facet, state, stability, difficulty, last_review_at,
@@ -292,7 +292,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
        SELECT gen_random_uuid(), $1, 'kanji', k, 'meaning', 'review', 1, 5, $2, $2, 1, 0.5,
               'typed', 'lesson', '{}', 'test', $2::timestamptz - interval '30 days', $2
          FROM unnest($3::text[]) AS k`,
-      [A, T0, more.slice(0, 107)],
+      [A, T0, more.slice(0, 83)],
     );
     const newItems = async (user: string) =>
       (await start(user)).session!.items.filter((i) => i.reason === 'NEW').length;
@@ -325,7 +325,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
     // f = 8 days, so one new kanji adds 0.3 × L(1) = 0.3 × 18.2 × (1 − 0.3⁶) / 0.7 s.
     expect(stored[0]!.workload).toMatchObject({
       forecastSeconds: expect.closeTo(7.7943138 / 7, 6) as number,
-      limitSeconds: expect.closeTo(135, 6) as number,
+      limitSeconds: expect.closeTo(105, 6) as number,
       speeds: { E1: { typed: 14, choice: 4 } },
     });
   });
@@ -510,6 +510,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
         exercisesAnswered: 2,
         firstTryCorrect: 2,
         kanjiStarted: 1,
+        wordsStarted: 0,
         kanjiGraduated: 1,
         items: [{ itemType: 'kanji', itemId: '日', facet: 'meaning', reviewAt: second.reviewAt }],
       });
@@ -943,6 +944,132 @@ describe.skipIf(!run)('/v1/sessions', () => {
           );
           expect(await cardsIn(A, id)).toHaveLength(1);
         });
+      });
+    });
+
+    it('a word unlocks, shows its card, starts both its traces, and is asked when due (W10-2)', async () => {
+      // 日本 is written with 日 and 本. The others give the wrong choices; their kanji are not known.
+      const WORDS = [
+        ['日本', 'にほん', 'Japan'],
+        ['一年', 'いちねん', 'one year'],
+        ['大人', 'おとな', 'adult'],
+        ['十人', 'じゅうにん', 'ten people'],
+        ['二年', 'にねん', 'two years'],
+      ] as const;
+      const reading = (id: string) => {
+        const [kanjiLiteral, kind, kana] = id.split(':') as [string, string, string];
+        return {
+          ...{ id, kanjiLiteral, kind, kana, okurigana: null, usageWeight: 1 },
+          ...{ isJoyo: true, isCore: true, isPrimaryOfKind: true },
+        };
+      };
+      const ID = '1001';
+      index = buildReleaseIndex(
+        { semver: '9.9.9', contentSha256: 'x' },
+        {
+          ...rows(),
+          reading: ['日:on:に', '本:on:ほん', '年:on:ねん', '人:on:にん'].map(reading),
+          word: WORDS.map(([headword, kana, text], i) => ({
+            ...{ entSeq: 1001 + i, headword, kana, altForms: [], freqRank: i + 1 },
+            ...{ senses: [{ glosses: [{ lang: 'eng', text }] }], isCommon: true, jlptApprox: null },
+          })),
+          wordKanji: WORDS.flatMap(([headword], i) =>
+            [...headword].map((kanjiLiteral, position) => ({
+              ...{ wordEntSeq: 1001 + i, position, kanjiLiteral, surfaceKana: null },
+              ...{ phenomenon: 'regular' },
+              readingId:
+                { 日: '日:on:に', 本: '本:on:ほん', 年: '年:on:ねん' }[kanjiLiteral] ?? null,
+            })),
+          ),
+        },
+      );
+      const words = ({ items }: Session) => items.filter((i) => i.itemType === 'word');
+      const named = (session: Session) =>
+        words(session).map((i) => `${i.itemId} ${i.facet} ${i.reason}`);
+
+      // Two kanji, not due for a long time: S of 日 is 3 days, of 本 just below.
+      await owner.query(
+        `INSERT INTO memory.memory_trace
+           (id, user_id, item_type, item_id, facet, state, stability, difficulty, last_review_at,
+            due_at, reps, prior_p, learning_step, source, initial_state, scheduler_version,
+            created_at, updated_at)
+         SELECT gen_random_uuid(), $1, 'kanji', k, 'meaning', 'review', s, 5, $2, $2, 1, 0.5,
+                'typed', 'lesson', '{}', 'test', $2::timestamptz - interval '30 days', $2
+           FROM unnest($3::text[], $4::float8[]) AS t(k, s)`,
+        [A, T0, ['日', '本'], [3, 2.99]],
+      );
+      expect(named(await startOne(A))).toEqual([]);
+      await owner.query(
+        `UPDATE memory.memory_trace SET stability = 3 WHERE user_id = $1 AND item_id = '本'`,
+        [A],
+      );
+
+      // The two kanji were the last to start, so it is the word's turn, and then a kanji's.
+      const session = await startOne(A);
+      expect(session.items.map((i) => i.itemId)).toEqual([ID, ID, '一', '人', '年', '大', '十']);
+      expect(named(session)).toEqual([
+        `${ID} context CONTEXT_UNLOCK`,
+        `${ID} word_meaning CONTEXT_UNLOCK`,
+      ]);
+      const cards = words(session).filter((i) => i.wordCard);
+      expect(cards.map((i) => i.wordCard)).toMatchObject([
+        { text: '日本', reading: 'にほん', meanings: ['Japan'] },
+      ]);
+      expect((await get(A, session.id)).json()).toEqual(session);
+      const wordTraces = async () =>
+        (await stateOf(A)).traces
+          .filter((t) => t.item_type === 'word')
+          .map((t) => t.facet as string)
+          .sort();
+      expect(await wordTraces()).toEqual([]);
+
+      // Each trace starts with the first answer to its item.
+      const [context, meaning] = words(session);
+      await submit(A, session.id, [answer(context!.exercises[0]!)]);
+      expect(await wordTraces()).toEqual(['context']);
+      // Until then the other item is offered again, without a card.
+      const half = await startOne(A);
+      expect(named(half)).toEqual([`${ID} word_meaning CONTEXT_UNLOCK`]);
+      expect(words(half)[0]).not.toHaveProperty('wordCard');
+
+      clock.set(at(60_000));
+      const [choice, typed] = meaning!.exercises;
+      await submit(A, session.id, [answer(choice!)]);
+      expect(await wordTraces()).toEqual(['context', 'word_meaning']);
+      clock.set(at(120_000));
+      const [last] = await submit(A, session.id, [answer(typed!)]);
+      if (last?.status !== 'recorded') throw new Error('not recorded');
+      const kanji = session.items.filter((i) => i.reason === 'NEW').slice(0, 2);
+      await submit(
+        A,
+        session.id,
+        kanji.map((i) => answer(i.exercises[0]!)),
+      );
+
+      const done = await complete(A, session.id);
+      expect(done.summary).toMatchObject({ kanjiStarted: 2, wordsStarted: 1, kanjiGraduated: 0 });
+      const events = (await outbox(A)).filter((e) => e.type === 'SessionCompleted');
+      expect(events).toHaveLength(1);
+      expect(events[0]!.payload).toMatchObject({ kanjiStarted: 2 });
+      expect(events[0]!.payload).not.toHaveProperty('wordsStarted');
+
+      // Nothing of the word is new any more; both items come back when they are due.
+      expect(named(await startOne(A))).toEqual([]);
+      clock.set(new Date(last.reviewAt));
+      const due = await startOne(A);
+      expect(named(due).sort()).toEqual([`${ID} context DUE`, `${ID} word_meaning DUE`]);
+      for (const item of words(due)) expect(item).not.toHaveProperty('wordCard');
+
+      // A summary stored before there was a count of words.
+      const { rowCount } = await owner.query(
+        `UPDATE drills.session SET summary = summary - 'wordsStarted'
+          WHERE id = $1 AND summary ? 'wordsStarted'`,
+        [session.id],
+      );
+      expect(rowCount).toBe(1);
+      expect(await complete(A, session.id)).toEqual({
+        ...done,
+        summary: { ...done.summary, wordsStarted: 0 },
       });
     });
 

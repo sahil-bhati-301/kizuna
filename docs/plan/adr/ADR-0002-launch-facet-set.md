@@ -41,3 +41,21 @@ All 30 settings were run again with the planner the app uses and the learners of
 - **Slow typists.** At 10 seconds for a typed answer only 73% of learners stay within their time (run 16). The gate uses 7 seconds.
 - The points under "What must change" are answered: the planner keeps the day within the goal, and the learners were checked (W09-6).
 - Reopen when: the app has a rule for stuck items (backlog, W09-4), words have their own unlock rule (W10-2), or beta data arrives.
+
+## Update, 2026-12-31 (W10-2): the gate passes and blocks CI
+Status of this update: taken under the owner's advance approval for week 10 ("take all recommended options", 2026-12-31).
+
+New kanji and new words now take turns, and only kanji count towards the daily limit. 200 learners, 180 days, 5 new kanji a day; each cell gives the seeds 20260302, 20260303 and 20260304.
+
+| | Brake 45% (the value until now) | **Brake 35%** | Brake 35%, no effect of the card assumed (ADR-0003) |
+|---|---|---|---|
+| Within time (needs 90%) | 75.5 / 79.0 / 76.0% | **95.0 / 95.5 / 95.0%** | 93.5 / 94.0 / 95.0% |
+| Recall (needs 80%) | 88.3 / 88.3 / 88.4% | **88.4 / 88.3 / 88.4%** | 74.6 / 75.0 / 74.8% |
+| Kanji met, middle learner (needs 200) | 445 / 445 / 445 | **386.5 / 387 / 387** | 359 / 361 / 360.5 |
+| Review p50 / p90 min (first seed) | 4.96 / 8.87 | **4.31 / 7.60** | 5.60 / 8.87 |
+
+- **The brake goes from 45% to 35%.** New items stop when expected reviews reach this share of the daily goal. With 45% nearly all learners who failed needed four or five study days to clear the backlog of a week or more away, and the gate allows three. The learners and the gate are unchanged. The price: about 13% fewer kanji in 180 days. At 30% (first seed) 99% stay within time and the middle learner meets 348.
+- **Gate state: passes with all three seeds, and the CI step is blocking** (one seed, for time).
+- **It still rests on ADR-0003.** If a card shown again does nothing by itself, recall is 75% and the gate fails.
+- Launch set, daily limit of 5 and retention 0.90: unchanged. The 30 settings of `pnpm sim:facets` were not run again.
+- To go back to the faster pace, set `BRAKE_SHARE` to 0.45 in `packages/drills/src/domain/select.ts`, raise `PLANNER_VERSION`, and make the CI step report-only again.

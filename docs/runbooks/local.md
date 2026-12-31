@@ -50,6 +50,7 @@ Open <http://localhost:3000>. Ask for a sign-in link with any email address, eve
 2. Read the card of a new kanji and press **Continue** (or the space bar).
 3. Pick its meaning (or press 1 to 4), then type it and press Enter.
 4. At the end, the summary says when each kanji comes back. Until then **Start studying** offers other kanji, up to five new ones a day, or says when the next review is.
+5. A few days later, once you remember the kanji of a common word, the word joins your sessions with a card of its own.
 
 Stop the app with Ctrl+C. Stop the database with `pnpm db:down`; your data is kept.
 

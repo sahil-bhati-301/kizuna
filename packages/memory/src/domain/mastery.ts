@@ -19,8 +19,8 @@ export interface MasteryTrace {
 }
 
 export interface MasteryOptions {
-  /** Which words lessons draw from. Default: common words, until the curriculum exists (W10). */
-  readonly isCurriculumWord?: (word: WordRow) => boolean;
+  /** Which words lessons draw from: `isCurriculumWord` of `drills`, never only those waiting. */
+  readonly isCurriculumWord: (word: WordRow) => boolean;
   /**
    * Which flagged facets count. Default: `LAUNCH_FACETS`, so none. `meaning` and `context` always
    * count, named here or not.
@@ -65,9 +65,9 @@ export function kanjiMastery(
   literal: string,
   traces: readonly MasteryTrace[],
   content: ReleaseIndex,
-  options: MasteryOptions = {},
+  options: MasteryOptions,
 ): KanjiMastery {
-  const { isCurriculumWord = (w) => w.isCommon, enabledFacets = LAUNCH_FACETS } = options;
+  const { isCurriculumWord, enabledFacets = LAUNCH_FACETS } = options;
 
   const ownStage = (facet: FacetFamily) =>
     best(

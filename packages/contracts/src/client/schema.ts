@@ -382,6 +382,7 @@ export interface components {
             }[];
             kanjiGraduated: number;
             kanjiStarted: number;
+            wordsStarted: number;
         };
         StartSession: {
             budgetMinutes?: number;

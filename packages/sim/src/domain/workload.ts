@@ -5,6 +5,7 @@ import {
   LEARNING_RECALL,
   LESSON_CARD_SECONDS,
   offerNew,
+  offerWords,
   selectItems,
   sequence,
   WORD_CARD_SECONDS,
@@ -33,11 +34,8 @@ import { simulateAdherence, type AdherenceDay } from './adherence.js';
 import { simulateAnswer } from './answer.js';
 import {
   kanjiFacetsAtLesson,
-  listedWords,
   recognitionUnlocked,
-  unlockWordsAmong,
   wordFacets,
-  type CurriculumWord,
   type SimCurriculum,
 } from './curriculum.js';
 import { dayTime, type DayItem, type ExerciseMode } from './day.js';
@@ -198,6 +196,12 @@ interface Question extends Step {
   readonly item: SessionItem;
 }
 
+/** About the same kanji or word, or about a word and a kanji in it. */
+const isRelated = ({ item: { item: a } }: Question, { item: { item: b } }: Question): boolean =>
+  a.itemType === b.itemType
+    ? a.itemId === b.itemId
+    : a.kanji.includes(b.itemId) || b.kanji.includes(a.itemId);
+
 function recallNow({ trace, facet }: SimTrace, now: Date): number {
   if (trace.memory === null) return 0;
   const { stability, lastReviewAt } = trace.memory;
@@ -226,17 +230,8 @@ export function simulateLearner(
     : simulateAdherence(rng, config.days, sim.adherence);
   const growth = { ...sim.memory, a: ability };
 
-  const listed = listedWords(curriculum);
-  const wordById = new Map(curriculum.words.map((w) => [w.id, w]));
-  const wordsByKanji = new Map<string, CurriculumWord[]>();
-  for (const w of curriculum.words) {
-    if (!listed.has(w.id)) continue;
-    for (const k of new Set(w.kanji)) {
-      const list = wordsByKanji.get(k);
-      if (list) list.push(w);
-      else wordsByKanji.set(k, [w]);
-    }
-  }
+  const words = curriculum.words.map(({ id, kanji }) => ({ itemId: String(id), kanji }));
+  const kanjiOfWord = new Map(words.map((w) => [w.itemId, w.kanji]));
   const kanjiItem = (literal: string, facet: FacetFamily): SimItem => ({
     itemType: 'kanji',
     itemId: literal,
@@ -256,14 +251,11 @@ export function simulateLearner(
       items: kanjiFacetsAtLesson(facets, k).map((facet) => kanjiItem(k.literal, facet)),
     }))
     .filter((k) => k.items.length > 0);
-  /** New facets of kanji already introduced, and unlocked words; both wait for room in a session. */
+  /** New facets of kanji already introduced, which wait for room in a session. */
   let openFacets: SimItem[] = [];
-  let openWords: SimItem[] = [];
-  const meaningStability = new Map<string, number>();
-  const unlocked = new Set<number>();
   const recognitionOffered = new Set<string>();
-  /** Kanji whose meaning was rated since the last unlock check (catch-up days defer it). */
-  const unlockCandidates = new Set<string>();
+  /** Kanji whose meaning was rated since recognition was last offered (catch-up days defer it). */
+  const ratedKanji = new Set<string>();
   const speedLog = createSpeedLog();
   /** Words whose card the learner has seen. */
   const metWords = new Set<string>();
@@ -322,16 +314,23 @@ export function simulateLearner(
         .map((st) => st.itemId),
     );
     const offeredKanji = offerNew(kanjiLessons, notYetYoung).slice(0, config.newLimit);
+    const newWords = offerWords(
+      words,
+      known.map((st) => ({ ...st.item, stability: st.trace.memory?.stability ?? null })),
+      wordFacets(facets),
+    ).map((item): SimItem => ({
+      ...item,
+      traceId: `w${item.itemId}:${item.facet}`,
+      kanji: kanjiOfWord.get(item.itemId)!,
+    }));
     const offered = new Set(offeredKanji.map((k) => k.literal));
-    const fresh = [...openFacets, ...offeredKanji.flatMap((k) => k.items), ...openWords];
+    const fresh = [...openFacets, ...offeredKanji.flatMap((k) => k.items), ...newWords];
     const { items: selected, workload } = selectItems(
       { known, fresh },
       {
         budgetSeconds: goalMs / 1000,
         dailyGoalSeconds: goalMs / 1000,
-        // The planner counts every new item, but only kanji count towards the limit until words have
-        // a rule of their own (W10-2). So the limit is in what is offered.
-        newPerDayMax: Infinity,
+        newPerDayMax: config.newLimit,
         learningDay,
         speeds: speedLog.speeds(),
         retention,
@@ -440,11 +439,7 @@ export function simulateLearner(
       st.truth = truth.truth;
       if (truth.lapsed) lapsedToday.add(st);
       speedLog.add(EXERCISE_TYPE[facet], mode, latencyMs);
-      if (facet === 'meaning' && st.trace.memory !== null) {
-        const s = st.state === 'graduated' ? st.trace.memory.stability : 0;
-        meaningStability.set(itemId, s);
-        unlockCandidates.add(itemId);
-      }
+      if (facet === 'meaning' && st.trace.memory !== null) ratedKanji.add(itemId);
 
       items.push({
         kind,
@@ -459,19 +454,17 @@ export function simulateLearner(
         lateDays,
       });
       elapsed += latencyMs;
-      steps = returns(question!, correct) ? putBack(question!, rest) : rest;
+      steps = returns(question!, correct) ? putBack(question!, rest, isRelated) : rest;
     }
 
     // What was offered and not started waits for the next session.
     const waits = (item: SimItem) => !traceOf.has(item.traceId);
     const introduced = offeredKanji.filter((k) => newKanji.has(k.literal));
     openFacets = [...openFacets, ...introduced.flatMap((k) => k.items)].filter(waits);
-    openWords = openWords.filter(waits);
     kanjiLessons = kanjiLessons.filter((k) => !newKanji.has(k.literal));
 
     if (!workload.catchUp) {
-      const candidates = new Set<CurriculumWord>();
-      for (const literal of unlockCandidates) {
+      for (const literal of ratedKanji) {
         const meaning = traceOf.get(`${literal}:meaning`)?.trace ?? null;
         if (
           facets.includes('recognition') &&
@@ -481,20 +474,8 @@ export function simulateLearner(
           recognitionOffered.add(literal);
           openFacets.push(kanjiItem(literal, 'recognition'));
         }
-        for (const w of wordsByKanji.get(literal) ?? []) candidates.add(w);
       }
-      for (const id of unlockWordsAmong(candidates, listed, meaningStability, unlocked)) {
-        unlocked.add(id);
-        for (const facet of wordFacets(facets))
-          openWords.push({
-            itemType: 'word',
-            itemId: String(id),
-            facet,
-            traceId: `w${id}:${facet}`,
-            kanji: wordById.get(id)!.kanji,
-          });
-      }
-      unlockCandidates.clear();
+      ratedKanji.clear();
     }
 
     const time = dayTime(items);

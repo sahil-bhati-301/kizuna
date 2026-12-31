@@ -698,14 +698,14 @@ The planner is a pure function, `plan(snapshot, content, config, now, seed)`. Th
 - **Stagger, then contrast.** Two highly confusable kanji are never introduced in the same lesson. The second arrives once the first is Young or better, along with a contrast card.
 - **The rules built (W10-1).** Common means the newspaper frequency rank. A lesson has 5 to 8 kanji and is a chapter: it may take several days, because the daily limit and the brake decide how many kanji a session holds. A highly confusable pair is a `visual_similar` relation with a score of at least 0.9. The learner's place in the track follows from their traces, so no cursor is stored.
 - **Alternative tracks:** JLPT (approximate) and school grade (Kyōiku). A track is ordering configuration, not code.
-- **Vocabulary.** Once a kanji's meaning reaches S ≥ 3 days, the learner gets 1–3 common words per core reading (frequency-ranked), which creates context traces. A word unlocks only when all of its kanji qualify (§4.1).
+- **Vocabulary.** Once a kanji's meaning reaches S ≥ 3 days, the learner gets 1–3 common words per core reading (frequency-ranked), which creates context traces. A word unlocks only when all of its kanji qualify (§4.1). The words built (W10-2): up to two per core reading, common and written only with school kanji. New kanji and new words take turns, also from one day to the next; only kanji count towards the daily new limit, and both stop at the time limit and the brake.
 
 ### 6.6 Sequencing and in-session adaptivity
 
 - **Warm-up:** the first 2–3 items have high R, to build momentum.
 - **Interleaving.** Facets and exercise types are mixed. *Siblings* (same kanji, different facets) stay at least 5 items apart. Confusables also stay at least 5 apart, except inside a contrast block.
 - **Difficulty pacing.** The target success band is 80–90%. If live success drops below 70% over 8 items, the client pulls easier items forward using a deterministic rule shared with the server.
-- **Relearn.** A failed item is re-queued after about 5 items.
+- **Relearn.** A failed item is re-queued after about 5 items, and not next to a question about the same kanji, or a word with it, if another place is free.
 - **End on success.** The last items come from high-R traces (the peak-end effect).
 
 ### 6.7 Interventions as experiments: delayed-retention evaluation

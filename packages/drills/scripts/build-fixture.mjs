@@ -65,7 +65,7 @@ const fixture = {
   })),
   wordKanji: tables.word_kanji
     .filter((k) => wordIds.has(k.wordEntSeq))
-    .map((k) => [k.wordEntSeq, k.position, k.kanjiLiteral]),
+    .map((k) => [k.wordEntSeq, k.position, k.kanjiLiteral, k.readingId]),
   // KanjiVG (CC BY-SA 3.0): the parts of each school kanji, and the kanji that a part is.
   kanjiComponent: parts.map((c) => [c.kanjiLiteral, c.componentSlug, c.depth]),
   component: tables.component

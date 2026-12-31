@@ -17,7 +17,7 @@ import {
   type Trace,
 } from '@kizuna/memory';
 import fc from 'fast-check';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dayTime, type DayItem } from './day.js';
 import { reviewGroundTruth, startGroundTruth } from './memory.js';
 import {
@@ -40,6 +40,12 @@ import {
 // W09-4 AC2, AC3: the simulated day follows the app, checked against the app's own rules, and the
 // gate judges time, recall and progress.
 // W10-5 AC5: an item missed on three days in a row is taught again, as in the app.
+// W10-2 AC4 and AC5: words unlock and take turns with kanji by the app's own rules.
+
+// The simulations never pause by themselves, and a test process that is blocked for 60 s fails the run.
+beforeEach(async () => {
+  await new Promise((resolve) => setImmediate(resolve));
+});
 
 const ALL_FACETS: readonly FacetFamily[] = [
   'meaning',
@@ -679,6 +685,105 @@ describe('an item missed on three days in a row, by hand (W10-5 AC5)', () => {
     // Without a card, the time is that of the answers.
     const missed = run.days[asked[2]!]!;
     expect(missed.totalMs).toBe(latencies(missed));
+  });
+});
+
+describe('new words, by the rules of the app (W10-2 AC5)', { timeout: 60_000 }, () => {
+  const simulate = (
+    curriculum: ReturnType<typeof makeCurriculum>,
+    over: Partial<WorkloadConfig>,
+    sim = steady(PERFECT),
+  ) =>
+    simulateLearner(createSeededRng(5), config({ sim, ...over }), curriculum, { adherent: true });
+  /** The kanji and words (`w<id>`) that start on a day, each once. */
+  const startedOn = (day: SimDay) => [
+    ...new Set(day.items.filter((i) => i.kind === 'lesson').map(itemIdOf)),
+  ];
+
+  it('a word starts in the first session after its kanji reach three days', () => {
+    const base = makeCurriculum(1);
+    const one = { ...base, words: base.words.slice(0, 1) };
+    const { days } = simulate(one, { days: 40 });
+    const started = days.findIndex((d) => startedOn(d).includes('w10000'));
+    expect(started).toBeGreaterThan(0);
+    /** Of the meaning, after so many days: a shorter run is the same up to there. */
+    const stabilityAfter = (n: number) =>
+      simulate(one, { days: n }).traces.find((t) => t.facet === 'meaning')!.trace.memory!.stability;
+    expect(stabilityAfter(started)).toBeGreaterThanOrEqual(3);
+    expect(stabilityAfter(started - 1)).toBeLessThan(3);
+  });
+
+  it('every word of the snapshot can unlock, in its order', () => {
+    // Three words with one kanji, none of them listed under a reading; one new thing a day.
+    const base = makeCurriculum(1);
+    const kanji = base.kanji.map((k) => ({
+      ...k,
+      coreReadings: k.coreReadings.map((r) => ({ ...r, words: [] })),
+    }));
+    const word = base.words[0]!;
+    const words = [30, 10, 20].map((id) => ({ ...word, id }));
+    const { days } = simulate({ ...base, kanji, words }, { days: 60, goalMinutes: 1 });
+    expect(days.flatMap(startedOn)).toEqual(['一', 'w30', 'w10', 'w20']);
+  });
+
+  it('with room for one new thing a day, kanji and words take turns', () => {
+    const { days } = simulate(SMALL, { days: 60, goalMinutes: 1 });
+    const started = days.map(startedOn);
+    for (const today of started) expect(today.length).toBeLessThanOrEqual(1);
+    const kinds = started.flat().map((id) => (id.startsWith('w') ? 'word' : 'kanji'));
+    // At first no word waits. From the first one on, no kind has two turns more than the other.
+    const inTurn = kinds.slice(kinds.indexOf('word') - 1);
+    expect(inTurn.length).toBeGreaterThan(5);
+    expect(inTurn).toEqual(inTurn.map((_, i) => (i % 2 === 0 ? 'kanji' : 'word')));
+  });
+
+  it('a word takes both its items at once, and nothing more than once', () => {
+    const runs = [simulate(SMALL, { days: 60 }), simulate(SMALL, { days: 60, newLimit: 2 })];
+    for (const { days } of runs) {
+      const seen = new Set<string>();
+      for (const day of days)
+        for (const id of startedOn(day)) {
+          expect(seen, id).not.toContain(id);
+          seen.add(id);
+          const facets = day.items.filter((i) => itemIdOf(i) === id).map((i) => i.facet);
+          const all = id.startsWith('w') ? ['context', 'word_meaning'] : ['meaning'];
+          expect([...new Set(facets)].sort(), id).toEqual(all);
+        }
+      expect([...seen].filter((id) => id.startsWith('w')).length).toBeGreaterThan(20);
+    }
+  });
+
+  it('with no new kanji left for the day, words go on', () => {
+    const kanjiAndWords = simulate(SMALL, { days: 60, newLimit: 1 }).days.map((d) => {
+      const started = startedOn(d);
+      return [d.newKanji.length, started.length - d.newKanji.length] as const;
+    });
+    for (const [kanji] of kanjiAndWords) expect(kanji).toBeLessThanOrEqual(1);
+    expect(kanjiAndWords.some(([, words]) => words >= 2)).toBe(true);
+  });
+
+  it('a missed question does not come back next to a related one (AC4)', () => {
+    const { sim } = DEFAULT_WORKLOAD_CONFIG;
+    const forgetful = { ...sim, memory: { ...sim.memory, initialStability: 0.5 } };
+    const { days } = simulate(SMALL, { days: 120 }, forgetful);
+    const kanjiOf = new Map(SMALL.words.map((w) => [`w${w.id}`, w.kanji]));
+    const isRelated = (a: DayItem, b: DayItem) => {
+      const [x, y] = [itemIdOf(a), itemIdOf(b)];
+      return x === y || !!kanjiOf.get(x)?.includes(y) || !!kanjiOf.get(y)?.includes(x);
+    };
+    let [repeats, near] = [0, 0];
+    for (const { items } of days)
+      items.forEach((item, i) => {
+        // Close to the end there may be no other place.
+        if (item.kind !== 'relearn' || i > items.length - 6) return;
+        repeats++;
+        // A choice may stand right before its typed question, as in the plan.
+        const beside = [items[i - 1]!, items[i + 1]!].filter((o) => o.traceId !== item.traceId);
+        if (beside.some((other) => isRelated(other, item))) near++;
+      });
+    expect(repeats).toBeGreaterThan(500);
+    // Nine of them without the rule.
+    expect(near).toBe(0);
   });
 });
 

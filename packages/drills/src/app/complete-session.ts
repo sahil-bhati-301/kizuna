@@ -13,7 +13,7 @@ import { canResume } from '../domain/windows.js';
 import { sessionRepo } from '../infra/session-repo.js';
 
 /** Payload of `SessionCompleted` (schema in @kizuna/contracts, schemaVersion 1). Times are ISO. */
-export interface SessionCompletedPayload extends Omit<SessionSummary, 'items'> {
+export interface SessionCompletedPayload extends Omit<SessionSummary, 'items' | 'wordsStarted'> {
   readonly userId: string;
   readonly sessionId: string;
   readonly mode: 'daily';
@@ -42,7 +42,12 @@ export async function completeSession(
   const session = await sessionRepo.lockById(tx, sessionId);
   if (!session) throw new NotFoundError('No such session.');
   if (session.completedAt && session.summary)
-    return { completedAt: session.completedAt, summary: session.summary, event: null };
+    return {
+      completedAt: session.completedAt,
+      // A summary stored before W10-2 has no `wordsStarted`.
+      summary: { ...session.summary, wordsStarted: session.summary.wordsStarted ?? 0 },
+      event: null,
+    };
   const now = deps.clock.now();
   if (!canResume(session.startedAt, now))
     throw new ConflictError('This session has expired and can no longer be completed.');

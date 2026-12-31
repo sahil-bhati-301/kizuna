@@ -147,7 +147,7 @@ export function renderReport(rows: readonly RunRow[], meta: ReportMeta): string 
     '- Simulated learners with parameters not fitted to data (W04-2, fixed by W09-6). No real data.',
     '- One seed; differences of a few points are noise.',
     "- Review time leaves out the first questions of a new item and its lesson card, as in W04. The session's time limit does count them.",
-    '- New kanji come before new words, and words do not count towards the daily limit (rule of the simulation until W10-2).',
+    '- New kanji and new words take turns, and words do not count towards the daily limit (W10-2).',
     '- `recognition` has only choice questions here; the planner still reserves time for typed ones.',
   ];
   return `${lines.join('\n')}\n`;
