@@ -35,7 +35,7 @@ export function normaliseMeaning(text: string): string {
 }
 
 /** Typing mistakes forgiven for a normalised accepted meaning (Q1); spaces do not count. */
-function typoLimit(accepted: string): number {
+export function typoLimit(accepted: string): number {
   const letters = [...accepted.replaceAll(' ', '')].length;
   if (letters <= 4) return 0;
   return letters <= 8 ? 1 : 2;
@@ -80,21 +80,29 @@ function distance(a: readonly string[], b: readonly string[]): number {
   return at(a.length, b.length);
 }
 
+/**
+ * The number of typing mistakes in `typed` when `accepted` forgives them, else null. Both are
+ * normalised and differ from each other. The answer keys also use it, to find the meanings that
+ * must be in `rejects`.
+ */
+export function forgivenMistakes(accepted: string, typed: string): number | null {
+  const limit = typoLimit(accepted);
+  const chars = [...accepted];
+  const typedChars = [...typed];
+  if (limit === 0 || chars.length > MAX_COMPARED_LENGTH) return null;
+  if (Math.abs(chars.length - typedChars.length) > limit) return null;
+  if (digitsOf(accepted) !== digitsOf(typed)) return null;
+  const mistakes = distance(chars, typedChars);
+  return mistakes <= limit ? mistakes : null;
+}
+
 /** The accepted meaning closest to `typed` within its own limit; on a tie the first in the list. */
 function findClosest(accept: readonly string[], typed: string): string | null {
-  const typedChars = [...typed];
-  const typedDigits = digitsOf(typed);
   let closest: string | null = null;
   let best = Infinity;
   for (const entry of accept) {
-    const accepted = normaliseMeaning(entry);
-    const limit = typoLimit(accepted);
-    const chars = [...accepted];
-    if (limit === 0 || chars.length > MAX_COMPARED_LENGTH) continue;
-    if (Math.abs(chars.length - typedChars.length) > limit) continue;
-    if (digitsOf(accepted) !== typedDigits) continue;
-    const mistakes = distance(chars, typedChars);
-    if (mistakes <= limit && mistakes < best) {
+    const mistakes = forgivenMistakes(normaliseMeaning(entry), typed);
+    if (mistakes !== null && mistakes < best) {
       closest = entry;
       best = mistakes;
     }

@@ -34,6 +34,9 @@ Migrations for every module (one journal), local database set-up and the test ha
 - `review_event` is partitioned by month on `received_at` (UTC), plus `review_event_default`. `memory.ensure_review_event_partitions(from_at, months_ahead)` (owner only) creates missing months, each with forced RLS and no app or worker privilege. The migration made the current month and the next 24; the monthly job is W16. A month with rows already in the default partition cannot be created until they are moved.
 - A test that migrates part of the journal must cut it at a migration, not filter one out: Drizzle skips migrations older than the last one applied.
 
+## Drills schema (W08-2)
+- `0012_drills_schema.sql`: `drills.exercise_spec`, shared by all learners. No `user_id`, so no RLS; `kizuna_app` has SELECT and INSERT only, and no learner data may go into a spec.
+
 ## Isolation harness (`test/isolation.ts`)
 - `createFixtureTable(db)`: `test_fixture.note`, never in a migration (Q3a). `noteRepo` is the fixture repository.
 - `assertIsolated(method, setup, db)`: seeds as a fresh user A, calls the method as a fresh user B (both via `withUserTx` on an app pool; B's calls are rolled back) and throws if any string value of A's rows (ids and text such as `body`) is returned, if any of A's rows in any RLS table is changed, deleted or added, or if B's result changes after A and a new user C seed more rows (catches counts and aggregates; ids and timestamps are masked). Seed distinctive text.

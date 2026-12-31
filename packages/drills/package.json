@@ -23,9 +23,14 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@kizuna/content": "workspace:*",
+    "@kizuna/contracts": "workspace:*",
+    "@kizuna/kernel": "workspace:*",
     "wanakana": "5.3.1"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "drizzle-orm": "^0.45.4",
     "fast-check": "^4.11.0"
   }
 }

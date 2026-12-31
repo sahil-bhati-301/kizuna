@@ -93,3 +93,6 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W08 planning) drills: decide in W09-2 whether a repeated typed answer in one session (relearn) counts for scheduling. The simulation leaves relearn steps out of FSRS; `recordReviews` counts every typed answer, and each extra miss shrinks S sharply (13.8 → 1.7 → 0.4 → 0.1 days).
 - (W08-1 review) boundaries: the global `exclude` of `dist/` hides npm packages whose entry is under `dist/` from every npm-based rule. Limit the exclude to workspace `dist/` folders.
 - (W08-1) drills: decide in W11-2 whether romaji `honn` and `matcha` are converted as a Japanese keyboard would.
+- (W08-2) drills: `rejects` also holds spelling variants and plurals from other items, so for 中 (center) a typed "centre" is wrong, and for 原 (plain) "plains". Decide in W11-1 whether British and American spellings and plurals of an accepted meaning count as right.
+- (W08-2) drills: every kana form of an entry is accepted (AC 3), also the forms JMdict marks as irregular (`ik`) or search-only (`sk`), such as おみあげ for お土産. Decide before words appear (W10-2) whether those stay out.
+- (W08-2) drills: E5 shows only the written form, so for 生物 (せいぶつ) the meaning of its other entry, "raw food", is wrong. Decide before words appear (W10-2) whether the prompt adds the reading.

@@ -1,0 +1,900 @@
+{
+  "kanji": [
+    [
+      {
+        "version": 1,
+        "type": "E1",
+        "input": "choice",
+        "prompt": {
+          "text": "一"
+        },
+        "options": [
+          {
+            "id": "休",
+            "text": "rest",
+            "relation": "random"
+          },
+          {
+            "id": "一",
+            "text": "one",
+            "relation": "correct"
+          },
+          {
+            "id": "口",
+            "text": "mouth",
+            "relation": "random"
+          },
+          {
+            "id": "早",
+            "text": "early",
+            "relation": "random"
+          }
+        ],
+        "key": {
+          "kind": "choice",
+          "correctOptionId": "一"
+        }
+      },
+      {
+        "version": 1,
+        "type": "E1",
+        "input": "typed",
+        "prompt": {
+          "text": "一"
+        },
+        "key": {
+          "kind": "meaning",
+          "accept": [
+            "one"
+          ],
+          "rejects": []
+        }
+      }
+    ],
+    [
+      {
+        "version": 1,
+        "type": "E1",
+        "input": "choice",
+        "prompt": {
+          "text": "日"
+        },
+        "options": [
+          {
+            "id": "日",
+            "text": "sun",
+            "relation": "correct"
+          },
+          {
+            "id": "右",
+            "text": "right",
+            "relation": "random"
+          },
+          {
+            "id": "森",
+            "text": "forest",
+            "relation": "random"
+          },
+          {
+            "id": "王",
+            "text": "king",
+            "relation": "random"
+          }
+        ],
+        "key": {
+          "kind": "choice",
+          "correctOptionId": "日"
+        }
+      },
+      {
+        "version": 1,
+        "type": "E1",
+        "input": "typed",
+        "prompt": {
+          "text": "日"
+        },
+        "key": {
+          "kind": "meaning",
+          "accept": [
+            "sun",
+            "day",
+            "Japan",
+            "counter for days"
+          ],
+          "rejects": [
+            "counter for bags"
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "version": 1,
+        "type": "E1",
+        "input": "choice",
+        "prompt": {
+          "text": "海"
+        },
+        "options": [
+          {
+            "id": "絵",
+            "text": "painting",
+            "relation": "random"
+          },
+          {
+            "id": "海",
+            "text": "sea",
+            "relation": "correct"
+          },
+          {
+            "id": "間",
+            "text": "gap",
+            "relation": "random"
+          },
+          {
+            "id": "園",
+            "text": "garden",
+            "relation": "random"
+          }
+        ],
+        "key": {
+          "kind": "choice",
+          "correctOptionId": "海"
+        }
+      },
+      {
+        "version": 1,
+        "type": "E1",
+        "input": "typed",
+        "prompt": {
+          "text": "海"
+        },
+        "key": {
+          "kind": "meaning",
+          "accept": [
+            "sea",
+            "ocean"
+          ],
+          "rejects": []
+        }
+      }
+    ],
+    [
+      {
+        "version": 1,
+        "type": "E1",
+        "input": "choice",
+        "prompt": {
+          "text": "生"
+        },
+        "options": [
+          {
+            "id": "校",
+            "text": "school",
+            "relation": "random"
+          },
+          {
+            "id": "糸",
+            "text": "thread",
+            "relation": "random"
+          },
+          {
+            "id": "石",
+            "text": "stone",
+            "relation": "random"
+          },
+          {
+            "id": "生",
+            "text": "life",
+            "relation": "correct"
+          }
+        ],
+        "key": {
+          "kind": "choice",
+          "correctOptionId": "生"
+        }
+      },
+      {
+        "version": 1,
+        "type": "E1",
+        "input": "typed",
+        "prompt": {
+          "text": "生"
+        },
+        "key": {
+          "kind": "meaning",
+          "accept": [
+            "life",
+            "genuine",
+            "birth"
+          ],
+          "rejects": []
+        }
+      }
+    ],
+    [
+      {
+        "version": 1,
+        "type": "E1",
+        "input": "choice",
+        "prompt": {
+          "text": "職"
+        },
+        "options": [
+          {
+            "id": "混",
+            "text": "mix",
+            "relation": "random"
+          },
+          {
+            "id": "構",
+            "text": "structure",
+            "relation": "random"
+          },
+          {
+            "id": "酸",
+            "text": "acid",
+            "relation": "random"
+          },
+          {
+            "id": "職",
+            "text": "occupation",
+            "relation": "correct"
+          }
+        ],
+        "key": {
+          "kind": "choice",
+          "correctOptionId": "職"
+        }
+      },
+      {
+        "version": 1,
+        "type": "E1",
+        "input": "typed",
+        "prompt": {
+          "text": "職"
+        },
+        "key": {
+          "kind": "meaning",
+          "accept": [
+            "occupation",
+            "post",
+            "employment",
+            "work"
+          ],
+          "rejects": [
+            "accusation"
+          ]
+        }
+      }
+    ]
+  ],
+  "words": [
+    [
+      {
+        "version": 1,
+        "type": "E5",
+        "input": "choice",
+        "prompt": {
+          "text": "海外"
+        },
+        "options": [
+          {
+            "id": "1206570",
+            "text": "educational institution",
+            "relation": "random"
+          },
+          {
+            "id": "1201260",
+            "text": "foreign",
+            "relation": "correct"
+          },
+          {
+            "id": "1281000",
+            "text": "thinking",
+            "relation": "random"
+          },
+          {
+            "id": "1412560",
+            "text": "stand",
+            "relation": "random"
+          }
+        ],
+        "key": {
+          "kind": "choice",
+          "correctOptionId": "1201260"
+        }
+      },
+      {
+        "version": 1,
+        "type": "E5",
+        "input": "typed",
+        "prompt": {
+          "text": "海外"
+        },
+        "key": {
+          "kind": "meaning",
+          "accept": [
+            "foreign",
+            "abroad",
+            "overseas"
+          ],
+          "rejects": []
+        }
+      },
+      {
+        "version": 1,
+        "type": "E4",
+        "input": "typed",
+        "prompt": {
+          "text": "海外"
+        },
+        "key": {
+          "kind": "reading",
+          "accept": [
+            "かいがい"
+          ],
+          "altValid": []
+        }
+      }
+    ],
+    [
+      {
+        "version": 1,
+        "type": "E5",
+        "input": "choice",
+        "prompt": {
+          "text": "今日"
+        },
+        "options": [
+          {
+            "id": "1579110",
+            "text": "today",
+            "relation": "correct"
+          },
+          {
+            "id": "1283200",
+            "text": "height",
+            "relation": "random"
+          },
+          {
+            "id": "1432930",
+            "text": "in accordance with",
+            "relation": "random"
+          },
+          {
+            "id": "1459870",
+            "text": "south",
+            "relation": "random"
+          }
+        ],
+        "key": {
+          "kind": "choice",
+          "correctOptionId": "1579110"
+        }
+      },
+      {
+        "version": 1,
+        "type": "E5",
+        "input": "typed",
+        "prompt": {
+          "text": "今日"
+        },
+        "key": {
+          "kind": "meaning",
+          "accept": [
+            "today",
+            "this day",
+            "these days",
+            "recently",
+            "nowadays"
+          ],
+          "rejects": [
+            "those days"
+          ]
+        }
+      },
+      {
+        "version": 1,
+        "type": "E4",
+        "input": "typed",
+        "prompt": {
+          "text": "今日"
+        },
+        "key": {
+          "kind": "reading",
+          "accept": [
+            "きょう",
+            "こんにち",
+            "こんち",
+            "こんじつ"
+          ],
+          "altValid": []
+        }
+      }
+    ],
+    [
+      {
+        "version": 1,
+        "type": "E5",
+        "input": "choice",
+        "prompt": {
+          "text": "生物"
+        },
+        "options": [
+          {
+            "id": "1465720",
+            "text": "hospitalization",
+            "relation": "random"
+          },
+          {
+            "id": "1379430",
+            "text": "living thing",
+            "relation": "correct"
+          },
+          {
+            "id": "1581270",
+            "text": "immediate",
+            "relation": "random"
+          },
+          {
+            "id": "1258520",
+            "text": "research",
+            "relation": "random"
+          }
+        ],
+        "key": {
+          "kind": "choice",
+          "correctOptionId": "1379430"
+        }
+      },
+      {
+        "version": 1,
+        "type": "E5",
+        "input": "typed",
+        "prompt": {
+          "text": "生物"
+        },
+        "key": {
+          "kind": "meaning",
+          "accept": [
+            "living thing",
+            "organism",
+            "creature",
+            "life",
+            "biology"
+          ],
+          "rejects": [
+            "to organise"
+          ]
+        }
+      },
+      {
+        "version": 1,
+        "type": "E4",
+        "input": "typed",
+        "prompt": {
+          "text": "生物",
+          "gloss": "living thing"
+        },
+        "key": {
+          "kind": "reading",
+          "accept": [
+            "せいぶつ"
+          ],
+          "altValid": [
+            "なまもの"
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "version": 1,
+        "type": "E5",
+        "input": "choice",
+        "prompt": {
+          "text": "市場"
+        },
+        "options": [
+          {
+            "id": "1426250",
+            "text": "noon",
+            "relation": "random"
+          },
+          {
+            "id": "1550770",
+            "text": "Japanese league",
+            "relation": "random"
+          },
+          {
+            "id": "1522950",
+            "text": "substance",
+            "relation": "random"
+          },
+          {
+            "id": "1308300",
+            "text": "(town) market",
+            "relation": "correct"
+          }
+        ],
+        "key": {
+          "kind": "choice",
+          "correctOptionId": "1308300"
+        }
+      },
+      {
+        "version": 1,
+        "type": "E5",
+        "input": "typed",
+        "prompt": {
+          "text": "市場"
+        },
+        "key": {
+          "kind": "meaning",
+          "accept": [
+            "(town) market",
+            "marketplace"
+          ],
+          "rejects": []
+        }
+      },
+      {
+        "version": 1,
+        "type": "E4",
+        "input": "typed",
+        "prompt": {
+          "text": "市場",
+          "gloss": "(town) market"
+        },
+        "key": {
+          "kind": "reading",
+          "accept": [
+            "いちば"
+          ],
+          "altValid": [
+            "しじょう"
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "version": 1,
+        "type": "E5",
+        "input": "choice",
+        "prompt": {
+          "text": "辛い"
+        },
+        "options": [
+          {
+            "id": "1380900",
+            "text": "Western Europe",
+            "relation": "random"
+          },
+          {
+            "id": "1358760",
+            "text": "buttocks",
+            "relation": "random"
+          },
+          {
+            "id": "1600240",
+            "text": "age",
+            "relation": "random"
+          },
+          {
+            "id": "1365850",
+            "text": "spicy",
+            "relation": "correct"
+          }
+        ],
+        "key": {
+          "kind": "choice",
+          "correctOptionId": "1365850"
+        }
+      },
+      {
+        "version": 1,
+        "type": "E5",
+        "input": "typed",
+        "prompt": {
+          "text": "辛い"
+        },
+        "key": {
+          "kind": "meaning",
+          "accept": [
+            "spicy",
+            "hot",
+            "salty",
+            "harsh (criticism)",
+            "severe (punishment)",
+            "strict",
+            "painful",
+            "bitter",
+            "difficult",
+            "tough"
+          ],
+          "rejects": [
+            "batter",
+            "bough",
+            "difficulty",
+            "dough",
+            "gainful",
+            "the better (of two)",
+            "though",
+            "touch",
+            "trough"
+          ]
+        }
+      },
+      {
+        "version": 1,
+        "type": "E4",
+        "input": "typed",
+        "prompt": {
+          "text": "辛い",
+          "gloss": "spicy"
+        },
+        "key": {
+          "kind": "reading",
+          "accept": [
+            "からい"
+          ],
+          "altValid": [
+            "つらい"
+          ]
+        }
+      }
+    ]
+  ],
+  "cards": [
+    {
+      "kanji": "一",
+      "keyword": "one",
+      "meanings": [],
+      "readings": [
+        {
+          "kind": "on",
+          "kana": "いち",
+          "okurigana": null
+        },
+        {
+          "kind": "on",
+          "kana": "いつ",
+          "okurigana": null
+        },
+        {
+          "kind": "kun",
+          "kana": "ひと",
+          "okurigana": null
+        },
+        {
+          "kind": "kun",
+          "kana": "ひと",
+          "okurigana": "つ"
+        }
+      ],
+      "words": [
+        {
+          "text": "一つ",
+          "reading": "ひとつ",
+          "gloss": "one"
+        },
+        {
+          "text": "一般",
+          "reading": "いっぱん",
+          "gloss": "general"
+        },
+        {
+          "text": "一番",
+          "reading": "いちばん",
+          "gloss": "number one"
+        }
+      ]
+    },
+    {
+      "kanji": "日",
+      "keyword": "sun",
+      "meanings": [
+        "day",
+        "Japan",
+        "counter for days"
+      ],
+      "readings": [
+        {
+          "kind": "on",
+          "kana": "にち",
+          "okurigana": null
+        },
+        {
+          "kind": "on",
+          "kana": "じつ",
+          "okurigana": null
+        },
+        {
+          "kind": "kun",
+          "kana": "ひ",
+          "okurigana": null
+        },
+        {
+          "kind": "kun",
+          "kana": "か",
+          "okurigana": null
+        }
+      ],
+      "words": [
+        {
+          "text": "日米",
+          "reading": "にちべい",
+          "gloss": "Japan and the United States"
+        },
+        {
+          "text": "毎日",
+          "reading": "まいにち",
+          "gloss": "every day"
+        },
+        {
+          "text": "同日",
+          "reading": "どうじつ",
+          "gloss": "the same day"
+        }
+      ]
+    },
+    {
+      "kanji": "海",
+      "keyword": "sea",
+      "meanings": [
+        "ocean"
+      ],
+      "readings": [
+        {
+          "kind": "on",
+          "kana": "かい",
+          "okurigana": null
+        },
+        {
+          "kind": "kun",
+          "kana": "うみ",
+          "okurigana": null
+        }
+      ],
+      "words": [
+        {
+          "text": "海外",
+          "reading": "かいがい",
+          "gloss": "foreign"
+        },
+        {
+          "text": "北海道",
+          "reading": "ほっかいどう",
+          "gloss": "Hokkaido (island, prefectural-level administrative unit)"
+        },
+        {
+          "text": "海",
+          "reading": "うみ",
+          "gloss": "sea"
+        }
+      ]
+    },
+    {
+      "kanji": "生",
+      "keyword": "life",
+      "meanings": [
+        "genuine",
+        "birth"
+      ],
+      "readings": [
+        {
+          "kind": "on",
+          "kana": "せい",
+          "okurigana": null
+        },
+        {
+          "kind": "on",
+          "kana": "しょう",
+          "okurigana": null
+        },
+        {
+          "kind": "kun",
+          "kana": "なま",
+          "okurigana": null
+        },
+        {
+          "kind": "kun",
+          "kana": "い",
+          "okurigana": "きる"
+        },
+        {
+          "kind": "kun",
+          "kana": "う",
+          "okurigana": "む"
+        },
+        {
+          "kind": "kun",
+          "kana": "は",
+          "okurigana": "える"
+        },
+        {
+          "kind": "kun",
+          "kana": "い",
+          "okurigana": "ける"
+        },
+        {
+          "kind": "kun",
+          "kana": "お",
+          "okurigana": "う"
+        },
+        {
+          "kind": "kun",
+          "kana": "き",
+          "okurigana": null
+        },
+        {
+          "kind": "kun",
+          "kana": "い",
+          "okurigana": "かす"
+        },
+        {
+          "kind": "kun",
+          "kana": "う",
+          "okurigana": "まれる"
+        },
+        {
+          "kind": "kun",
+          "kana": "は",
+          "okurigana": "やす"
+        }
+      ],
+      "words": [
+        {
+          "text": "学生",
+          "reading": "がくせい",
+          "gloss": "student (esp. a university student)"
+        },
+        {
+          "text": "生活",
+          "reading": "せいかつ",
+          "gloss": "life"
+        },
+        {
+          "text": "生産",
+          "reading": "せいさん",
+          "gloss": "production"
+        }
+      ]
+    },
+    {
+      "kanji": "職",
+      "keyword": "occupation",
+      "meanings": [
+        "post",
+        "employment",
+        "work"
+      ],
+      "readings": [
+        {
+          "kind": "on",
+          "kana": "しょく",
+          "okurigana": null
+        }
+      ],
+      "words": [
+        {
+          "text": "職員",
+          "reading": "しょくいん",
+          "gloss": "staff member"
+        },
+        {
+          "text": "汚職",
+          "reading": "おしょく",
+          "gloss": "corruption (esp. by a government employee)"
+        },
+        {
+          "text": "就職",
+          "reading": "しゅうしょく",
+          "gloss": "finding employment"
+        }
+      ]
+    }
+  ]
+}
