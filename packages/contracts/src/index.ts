@@ -55,3 +55,17 @@ export {
 } from './routes/me.js';
 export { createApiClient } from './client/client.js';
 export type { paths, components, operations } from './client/client.js';
+export {
+  EXERCISE_SPEC_VERSION,
+  answerKeySchema,
+  exerciseOptionSchema,
+  exerciseSpecSchema,
+  lessonCardSchema,
+  optionRelationSchema,
+} from './exercises/exercises.js';
+export type {
+  ExerciseAnswerKey,
+  ExerciseOption,
+  ExerciseSpec,
+  LessonCard,
+} from './exercises/exercises.js';

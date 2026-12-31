@@ -85,6 +85,13 @@
       "when": 1798647525288,
       "tag": "0011_memory_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798697906569,
+      "tag": "0012_drills_schema",
+      "breakpoints": true
     }
   ]
 }
