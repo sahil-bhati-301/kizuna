@@ -49,7 +49,7 @@ jobs:
 
       # W04-3 AC5, W09-4: workload gate on the launch facet set (platform 8.6) with the app's
       # planner. Blocking since W10-2: a failed verdict fails the job, and its parts go to the job log
-      # either way. One of the three seeds and 150 of its 400 learners, to stay under 2 minutes; run
+      # either way. One of the three seeds and 150 of the usual 200 learners, to stay under 2 minutes; run
       # `pnpm sim:workload` in full by hand after a change of the planner.
       - name: Workload gate
         run: |

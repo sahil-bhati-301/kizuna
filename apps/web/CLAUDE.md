@@ -16,6 +16,12 @@ Next.js App Router client for Kizuna (arch §7.1). May import only contracts, dr
 - Always send `attempt: 1`: it counts tries within one showing (packages/drills/CLAUDE.md, W08-6). `repeat` says that the question was already answered in this session; the server decides whether it counts (W09-5).
 - After a reload the plan continues without the answered exercises; answers not saved by then are lost until W11-3.
 
+## Kanji details (`shared/content`, W10-4)
+- `useKanjiDetail(kanji)` gives `{ detail, loading, credits }`. `detail` is null on any failure and for a kanji that is no school kanji: show the screen without it. `detail.strokes` (SVG path data in writing order, in `STROKE_VIEW_BOX`) can be null on its own. Show `credits` wherever the data is shown.
+- `library.ts` reads the index and the files; `store.ts` keeps their text in IndexedDB (`kizuna-content`) under the file's name, the index under its release. A new index removes files it does not name. Everything read, also from storage, passes `schemas.ts`; a wrong file also drops the kept index.
+- Only path data is taken from the SVG files. Never put a file's SVG or HTML into the page.
+- `/dev/kanji/<kanji>` shows the result, in development only (e2e/content.spec.ts uses it). W10-3 may remove it once the lesson screen covers the test.
+
 ## How to test
 - `pnpm verify:affected` (Vitest component tests with a stubbed `ApiProvider`; see `src/test-utils.tsx`).
 - E2E (Docker needed): `E2E_CHROME_PATH=/usr/bin/google-chrome pnpm --filter @kizuna/web e2e` (omit the variable where `playwright install chromium` works). `e2e/global-setup.ts` starts Testcontainers Postgres, migrates, loads the small release in `e2e/fixture/release.json` (rewrite it with `e2e/fixture/build.mjs`), starts the API on 3101 (dev mailer, `GET /api/dev/mailbox`) and `next dev` on 3100. CI runs it on every pull request (job `e2e`); a failed test leaves a screenshot in `test-results/`. `next dev` must not run already in this folder. Build the server first: `pnpm exec turbo run build --filter=@kizuna/server`.
@@ -24,4 +30,4 @@ Next.js App Router client for Kizuna (arch §7.1). May import only contracts, dr
 - `vercel.json`: project Root Directory `apps/web`, install and build run from the repo root (turbo builds the workspace packages it needs first), output `.next`. Set the project's Node.js version to 22.x in Vercel settings (`vercel.json` cannot; the root `engines` says `>=22`).
 - `git.deploymentEnabled: false`: Vercel's Git integration does not deploy. `.github/workflows/deploy-staging.yml` (by hand only until W15) runs `vercel pull`, `vercel build --prod` and `vercel deploy --prebuilt --prod` after the API deploy job succeeds (Q1 b), then the smoke suite.
 - `API_ORIGIN` (the Fly app origin, e.g. `https://<app>.fly.dev`) is read by `next.config.ts` at build time and baked into the `/api/*` rewrite. In CI it is the GitHub environment variable `STAGING_API_ORIGIN`; changing it needs a redeploy.
-- The release CDN base (`cdn.<domain>` or an `r2.dev` URL, Q2) is configuration, never hardcoded. The web client does not use it yet (W08).
+- The release CDN base (`cdn.<domain>` or an `r2.dev` URL, Q2) is configuration, never hardcoded: the API's `CONTENT_BASE_URL` (W10-4). The bucket must allow the web origin (CORS).

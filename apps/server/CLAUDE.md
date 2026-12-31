@@ -44,12 +44,17 @@
 - `startSession` and `getSession` call `@kizuna/drills`; `account` gives the study settings and learning days. `newSeed` (default `node:crypto`) seeds each plan. Without loaded content `POST /v1/sessions` is 503. `submitAnswers` and `completeSession` (W08-6) emit through the outbox and need no content. `GoneError` is 410. Test: `sessions.int.test.ts`.
 - `buildApp` lower-cases the header names of a route's `headers` schema, because Node does so with the request.
 
+## Content files (W10-4, `content-files.ts`)
+- `GET /v1/content/release` gives `{ semver, indexUrl }`. With `CONTENT_BASE_URL` (the content network) the address is `<base>/releases/<semver>/web-index.json`; it is not checked that the file is there. Without it, in development, `CONTENT_FILES_DIR` (set by scripts/with-local-env.mjs) is served at `/dev/content/releases/<semver>/…`, and the address is a path on the web origin. Otherwise 503. Sessions never need it.
+- The local route takes only names that publish writes, and is registered only when `NODE_ENV` is `development`. Test: `content-files.test.ts`.
+
 ## Environment and staging deploy (W06-4)
 Staging is one Fly app (`apps/server/fly.toml`) with two process groups from one image (`apps/server/Dockerfile`, built from the repo root): `api` (`node dist/main.js`, scales to zero) and `worker` (`node dist/worker.js`, always on). Both groups share the app's Fly secrets. Region is a placeholder (`primary_region = "REPLACE_ME"`) until the owner picks one. Sources: **Fly secret** = `fly secrets set -a <app> NAME=value`; **Fly env** = `[env]` in fly.toml; **GitHub secret** = repository secret used only by `.github/workflows/deploy-staging.yml`.
 
 | Variable | Read by | Source |
 |---|---|---|
 | `NODE_ENV` (`production`), `LOG_LEVEL`, `PORT` (3001), `TRUST_PROXY` (`true`) | api, worker (`NODE_ENV`, `LOG_LEVEL`) | Fly env |
+| `CONTENT_BASE_URL` | api | Fly secret or env: `https://cdn.<domain>` (W15; optional) |
 | `HOST` | api | default `0.0.0.0`, not set |
 | `DATABASE_URL` | api (`kizuna_app`) | Fly secret: Neon pooled URL (transaction pooling; `SET LOCAL` works) |
 | `AUTH_DATABASE_URL` | api (`kizuna_auth`) | Fly secret: Neon pooled URL |

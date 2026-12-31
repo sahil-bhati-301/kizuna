@@ -756,7 +756,7 @@ The planner is a pure function, `plan(snapshot, content, config, now, seed)`. Th
   - A side channel flushes the answer buffer.
   - The machine is unit-tested independently of the UI.
 - **Rendering.** Marketing pages and **public kanji pages** are statically generated from the content release. That gives 2,000+ indexable pages and an organic acquisition channel, each with attribution. Authenticated app pages render on the client because they are highly interactive.
-- **Content delivery.** A release manifest points at static JSON chunks: per-level bundles plus per-kanji detail. They sit on a CDN with immutable caching and are cached in IndexedDB. Session plans reference content only by ID.
+- **Content delivery.** A release manifest points at static JSON chunks: per-level bundles plus per-kanji detail. They sit on a CDN with immutable caching and are cached in IndexedDB. Session plans reference content only by ID. *Changed 2026-12-31 (W10-4): sessions carry their texts and accepted answers, so that a session always works and both sides grade with the same key; the files are used only for the extra details of a kanji.*
 - **Session resilience.**
   - The whole plan is fetched up front, and grading is local.
   - Answers are buffered in IndexedDB and flushed every 5 answers, on visibility change, and at session end. Each carries a client UUID idempotency key.

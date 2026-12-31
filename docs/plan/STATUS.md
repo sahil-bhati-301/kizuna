@@ -1,9 +1,9 @@
 # STATUS
 
-Phase 1 · Week W10 (Curriculum and lessons): W10-7, W10-5, W10-1 and W10-2 done, three WPs to go · Updated: W10-2 (2026-12-31)
+Phase 1 · Week W10 (Curriculum and lessons): W10-7, W10-5, W10-1, W10-2 and W10-4 done, two WPs to go · Updated: W10-4 (2026-12-31)
 
 ## Next step
-- Next: W10-4 (docs/plan/wp/W10-4.md). Then W10-3, 6, one at a time, each in its own session and merged before the next starts.
+- Next: W10-3 (docs/plan/wp/W10-3.md). Then W10-6, one at a time, each in its own session and merged before the next starts.
 - The owner asked for all W10 jobs, merged one by one as they finish, with every recommended option taken (2026-12-31). Merge without asking once the checks pass.
 - The workload gate passes on all three parts since W10-2 (95% within time, recall 88%, 387 kanji) and **blocks CI**. The brake went from 45% to 35% for it, which costs about 13% of the new kanji. Without the assumption of ADR-0003 recall is 75%. Figures: docs/plan/adr/ADR-0002-launch-facet-set.md, last update.
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
@@ -22,6 +22,7 @@ Phase 1 · Week W10 (Curriculum and lessons): W10-7, W10-5, W10-1 and W10-2 done
 - Word card (W10-7): `buildWordCard`, `PlannedItem.wordCard` on one item of a new word, `WORD_CARD_SECONDS`; words are offered since W10-2.
 - New kanji (W10-1): `defaultTrack`, `offerNew`; `lesson` on each new item of a session, for the lesson screen (W10-3). After a change of the track run `pnpm sim:snapshot`.
 - Words (W10-2): `curriculumWords`, `waitingWords`, `offerWords`, `isCurriculumWord` (for `kanjiMastery`); turns in `selectItems`; `wordsStarted` in the summary.
+- Kanji details (W10-4): `useKanjiDetail(kanji)` in apps/web `shared/content`, from the files of `pnpm content:load`; `GET /v1/content/release`. Null details are normal; show `credits` with the data.
 - Teaching again (W10-5): `SnapshotTrace.missedDays`, reason `RETEACH`, `RETEACH_AFTER_DAYS`; the card is a `lesson` exposure. Report the gate with and without `--reteach 0`.
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`.
 
