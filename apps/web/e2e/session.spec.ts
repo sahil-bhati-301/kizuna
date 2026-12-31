@@ -33,6 +33,15 @@ const reviewsOf = (id: string) =>
     id,
   );
 
+/** Moves the learner to a time zone where it is about noon, so no learning day ends mid-test. */
+async function atNoon(id: string): Promise<void> {
+  const west = new Date().getUTCHours() - 12; // Etc/GMT+3 is three hours west of UTC.
+  await db.query(`UPDATE identity.user_profile SET timezone = $2 WHERE id = $1`, [
+    id,
+    `Etc/GMT${west < 0 ? '' : '+'}${west}`,
+  ]);
+}
+
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 const resume = (page: Page) => page.getByRole('button', { name: 'Continue' }).click();
 type Shown = { kind: 'card' | 'choice' | 'typed' | 'done'; kanji: string; keyword: string };
@@ -89,6 +98,8 @@ const fact = (page: Page, label: string) =>
 test('sign in, learn new kanji, and get them back when they are due', async ({ page }) => {
   const email = 'path@example.test';
   await signUp(page, email);
+  const id = await userId(email);
+  await atNoon(id);
   await start(page);
   await expect(page).toHaveURL(/\/study\/[0-9a-f-]{36}$/);
   await expect(page.getByText('New kanji', { exact: true })).toBeVisible();
@@ -107,7 +118,6 @@ test('sign in, learn new kanji, and get them back when they are due', async ({ p
   await expect(fact(page, 'New kanji started')).toHaveText('5');
   expect(await seriousIssues(page)).toEqual([]);
 
-  const id = await userId(email);
   const traces = await rows(
     `SELECT item_id, facet, state, reps FROM memory.memory_trace WHERE user_id = $1 ORDER BY id`,
     id,
