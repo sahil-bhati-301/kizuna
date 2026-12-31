@@ -71,6 +71,7 @@ function Done({ session, summary }: { session: StudySession; summary: SessionSum
     ['Answers', String(summary.answers)],
     ['Right first time', `${summary.firstTryCorrect} of ${summary.exercisesAnswered}`],
     ['New kanji started', String(summary.kanjiStarted)],
+    ['New words started', String(summary.wordsStarted)],
   ] as const;
   const back = summary.items.flatMap((item) =>
     item.reviewAt === null ? [] : [{ ...item, reviewAt: item.reviewAt }],
@@ -84,7 +85,7 @@ function Done({ session, summary }: { session: StudySession; summary: SessionSum
           </h1>
           <p className="text-muted-foreground">Good work.</p>
         </div>
-        <dl className="grid gap-3 sm:grid-cols-3">
+        <dl className="grid gap-3 sm:grid-cols-2">
           {facts.map(([label, value]) => (
             <div key={label} className="rounded-md bg-muted p-4 text-center">
               <dt className="text-sm text-muted-foreground">{label}</dt>

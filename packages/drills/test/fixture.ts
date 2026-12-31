@@ -9,7 +9,7 @@ interface Fixture {
   readonly keyword: readonly (readonly [string, string])[];
   readonly reading: readonly Omit<Row<'reading'>, 'isJoyo' | 'isCore'>[];
   readonly word: readonly Omit<Row<'word'>, 'jlptApprox'>[];
-  readonly wordKanji: readonly (readonly [number, number, string])[];
+  readonly wordKanji: readonly (readonly [number, number, string, string | null])[];
   /** Kanji, slug of the part, depth. */
   readonly kanjiComponent: readonly (readonly [string, string, number])[];
   /** Slug and kanji, only of parts that are kanji. */
@@ -53,11 +53,11 @@ export const fixtureRows = (): ReleaseRows => ({
   })),
   reading: fixture.reading.map((r) => ({ ...r, isJoyo: true, isCore: true })),
   word: fixture.word.map((w) => ({ ...w, jlptApprox: null })),
-  wordKanji: fixture.wordKanji.map(([wordEntSeq, position, kanjiLiteral]) => ({
+  wordKanji: fixture.wordKanji.map(([wordEntSeq, position, kanjiLiteral, readingId]) => ({
     wordEntSeq,
     position,
     kanjiLiteral,
-    readingId: null,
+    readingId,
     surfaceKana: null,
     phenomenon: 'regular',
   })),

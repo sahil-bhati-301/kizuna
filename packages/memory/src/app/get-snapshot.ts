@@ -34,6 +34,8 @@ export interface SnapshotTrace {
    * taught (`missedDays`). Only worked out for a trace that is due; 0 for any other.
    */
   readonly missedDays: number;
+  /** Days until recall falls to 90%, as stored; null before the first typed answer. */
+  readonly stability: number | null;
   /** Recall at `now`, and how sure we are of it. */
   readonly belief: RecallBelief;
 }
@@ -71,6 +73,7 @@ export async function getSnapshot(
       dueAt: trace.dueAt,
       reviewAt: reviewAt(trace, row.facet, retention, learningDay),
       missedDays: 0,
+      stability: trace.memory?.stability ?? null,
       belief: recallBelief(row, now),
     };
   });

@@ -17,6 +17,31 @@ const pair = (choice: string, typed: string): [Named, Named] => {
     { name: typed, item, input: 'typed', repeat: false },
   ];
 };
+/**
+ * The lists of W10-2 AC4. o: another question; R: a related one; M: the missed one; T: the typed
+ * question of a missed choice. Left: what waits. Right: the same with M (and T) back in it.
+ */
+const RETURNS: readonly (readonly [why: string, waiting: string, after: string])[] = [
+  ['nothing related near: behind five others', 'oRoooooo', 'oRoooMooo'],
+  ['one before it: the next later place', 'ooooRoo', 'ooooRoMo'],
+  ['one behind it: past that one', 'oooooRooo', 'oooooRoMoo'],
+  ['a later place, also when an earlier one is nearer', 'ooooRRRRoo', 'ooooRRRRoMo'],
+  ['later may mean last', 'ooooRo', 'ooooRoM'],
+  ['none later: the nearest earlier one', 'ooooR', 'oooMoR'],
+  ['the same near the end', 'ooR', 'oMoR'],
+  ['never the very next question', 'oR', 'oRM'],
+  ['nowhere: the usual place', 'RoRoRoR', 'RoRoRMoR'],
+  ['only related ones', 'RRR', 'RRRM'],
+  ['nothing waits', '', 'M'],
+  ['the typed one keeps its distance', 'oooooToooooooo', 'oooooMoooooTooo'],
+  ['right behind the choice it stays there', 'TooooRoo', 'ooooRoMTo'],
+  ['the typed one looks for a place of its own', 'oToooooRooo', 'oooooMoRoToo'],
+  ['none later: an earlier one behind the choice', 'ooToooooR', 'oooooMoToR'],
+  ['but not next to it, and never before it', 'oToooooR', 'oooooMoTR'],
+  ['both move', 'oToooRooRoo', 'ooooRoMoRoTo'],
+  ['the choice moves forward, the typed one stays last', 'oooTR', 'ooMoRT'],
+];
+
 const names = (steps: readonly Named[]) => steps.map((s) => s.name);
 const reviews = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => review(`x${from + i}`));
@@ -99,6 +124,51 @@ describe('putBack', () => {
         expect(steps).toHaveLength(rest.length + 1);
         if (hasTyped)
           expect(names(steps).indexOf('typed')).toBe(Math.min(at + 1 + before, rest.length));
+      }),
+    );
+  });
+});
+
+describe('putBack: not next to a related question (W10-2 AC4)', () => {
+  /** The questions of a list; M and T share an item, so T makes M a choice. */
+  const questions = (list: string) => {
+    const item = {};
+    const all = [...`M${list}`].map((name): Named => {
+      if (name === 'T') return { name, item, input: 'typed', repeat: false };
+      const input = name === 'M' && list.includes('T') ? 'choice' : 'typed';
+      return { name, item: name === 'M' ? item : {}, input, repeat: false };
+    });
+    return [all[0]!, all.slice(1)] as const;
+  };
+  const isMissed = (s: Named) => s.name === 'M' || s.name === 'T';
+  const isRelated = (a: Named, b: Named) =>
+    a.item === b.item || (isMissed(a) && b.name === 'R') || (isMissed(b) && a.name === 'R');
+
+  it.each(RETURNS)('%s: %s', (_, waiting, after) => {
+    const [missed, rest] = questions(waiting);
+    const steps = putBack(missed, rest, isRelated);
+    expect(names(steps).join('')).toBe(after);
+    expect(steps.filter((s) => s.repeat).map((s) => s.name)).toEqual(['M']);
+  });
+
+  it('without a rule nothing is related', () => {
+    const [missed, rest] = questions('ooooRRRoo');
+    expect(names(putBack(missed, rest)).join('')).toBe('ooooRMRRoo');
+  });
+
+  it('is next to a related question only when every place is', () => {
+    const list = fc.array(fc.constantFrom('o', 'o', 'R'), { maxLength: 14 });
+    fc.assert(
+      fc.property(list, (letters) => {
+        const [missed, rest] = questions(letters.join(''));
+        const steps = names(putBack(missed, rest, isRelated));
+        const at = steps.indexOf('M');
+        expect(steps.toSpliced(at, 1)).toEqual(letters);
+        const isFree = (place: number) => letters[place - 1] !== 'R' && letters[place] !== 'R';
+        const free = letters.map((_, i) => i + 1).filter(isFree);
+        const usual = Math.min(5, letters.length);
+        const best = free.find((place) => place >= usual) ?? free.at(-1) ?? usual;
+        expect(at).toBe(best);
       }),
     );
   });

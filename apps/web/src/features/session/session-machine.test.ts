@@ -274,6 +274,122 @@ describe('sessionReducer with an order (W09-2)', () => {
   });
 });
 
+/**
+ * The lists of W10-2 AC4. o: another question; R: a related one; M: the missed one; T: the typed
+ * question of a missed choice. Left: what waits. Right: the same with M (and T) back in it.
+ */
+const RETURNS: readonly (readonly [why: string, waiting: string, after: string])[] = [
+  ['nothing related near: behind five others', 'oRoooooo', 'oRoooMooo'],
+  ['one before it: the next later place', 'ooooRoo', 'ooooRoMo'],
+  ['one behind it: past that one', 'oooooRooo', 'oooooRoMoo'],
+  ['a later place, also when an earlier one is nearer', 'ooooRRRRoo', 'ooooRRRRoMo'],
+  ['later may mean last', 'ooooRo', 'ooooRoM'],
+  ['none later: the nearest earlier one', 'ooooR', 'oooMoR'],
+  ['the same near the end', 'ooR', 'oMoR'],
+  ['never the very next question', 'oR', 'oRM'],
+  ['nowhere: the usual place', 'RoRoRoR', 'RoRoRMoR'],
+  ['only related ones', 'RRR', 'RRRM'],
+  ['nothing waits', '', 'M'],
+  ['the typed one keeps its distance', 'oooooToooooooo', 'oooooMoooooTooo'],
+  ['right behind the choice it stays there', 'TooooRoo', 'ooooRoMTo'],
+  ['the typed one looks for a place of its own', 'oToooooRooo', 'oooooMoRoToo'],
+  ['none later: an earlier one behind the choice', 'ooToooooR', 'oooooMoToR'],
+  ['but not next to it, and never before it', 'oToooooR', 'oooooMoTR'],
+  ['both move', 'oToooRooRoo', 'ooooRoMoRoTo'],
+  ['the choice moves forward, the typed one stays last', 'oooTR', 'ooMoRT'],
+];
+
+describe('a missed question does not come back next to a related one (W10-2 AC4)', () => {
+  const wrongChoice: AnswerResponse = { kind: 'choice', optionId: '本' };
+  /** 明日 is written with 日. */
+  const tomorrow = () => dueItem(readingSpec);
+  const wordItem = (itemId: string, prompt: string) => ({
+    ...dueItem({ ...readingSpec, prompt: { text: prompt } } as typeof readingSpec),
+    itemId,
+  });
+  /** Misses the question of the first item, and shows the rest as in the lists. */
+  const missFirst = (
+    list: string,
+    make: { missed: () => ReturnType<typeof dueItem>; related: () => ReturnType<typeof dueItem> },
+  ) => {
+    const hasChoice = list.includes('T');
+    const letters = new Map<string, string>([
+      ['x1', 'M'],
+      ...(hasChoice ? [['x2', 'T'] as const] : []),
+    ]);
+    const order = ['x1'];
+    const others = [...list].flatMap((letter) => {
+      if (letter === 'T') {
+        order.push('x2');
+        return [];
+      }
+      const id = `x${letters.size + 1}`;
+      letters.set(id, letter);
+      order.push(id);
+      return [letter];
+    });
+    let state = load(
+      () => [
+        make.missed(),
+        ...others.map((letter) => (letter === 'R' ? make.related() : dueItem(typedSpec('一')))),
+      ],
+      { order },
+    );
+    if (state.phase === 'lesson') state = next(state);
+    state = answer(state, hasChoice ? wrongChoice : wrong);
+    expect(state).toMatchObject({ phase: 'feedback', feedback: { returns: true } });
+    const shown = next(state);
+    if (shown.phase !== 'answering') throw new Error('no question');
+    return [shown.step, ...shown.rest].map((step) => letters.get(nameOf(step))).join('');
+  };
+
+  it.each(RETURNS)('%s: %s', (_, waiting, after) => {
+    const missed = waiting.includes('T') ? () => newKanji('日') : () => dueItem(typedSpec('日'));
+    expect(missFirst(waiting, { missed, related: tomorrow })).toBe(after);
+  });
+
+  it('related: the same kanji or word, or a word and a kanji in it; not two words', () => {
+    const kanji = () => dueItem(typedSpec('日'));
+    const isRelated = (missed: typeof kanji, related: typeof kanji) => {
+      const shown = missFirst('ooooRoo', { missed, related });
+      expect(['ooooRMoo', 'ooooRoMo']).toContain(shown);
+      return shown === 'ooooRoMo';
+    };
+    expect(isRelated(kanji, kanji)).toBe(true);
+    expect(isRelated(kanji, tomorrow)).toBe(true);
+    expect(isRelated(tomorrow, kanji)).toBe(true);
+    // The other question about the same word.
+    expect(isRelated(tomorrow, () => ({ ...tomorrow(), facet: 'word_meaning' }))).toBe(true);
+    expect(isRelated(tomorrow, () => wordItem('5', '日本'))).toBe(false);
+    expect(isRelated(kanji, () => wordItem('5', '大人'))).toBe(false);
+    expect(isRelated(kanji, () => dueItem(typedSpec('大')))).toBe(false);
+  });
+
+  it('a card belongs to the question after it, and is no question itself', () => {
+    // x1 生; x2 to x6 others; x7 reading, x8 and x9 meaning of the new word 生物; x10 to x12 others.
+    const make = () => [
+      dueItem(typedSpec('生', ['life'])),
+      ...reviews(5)(),
+      ...newWord('context'),
+      ...reviews(3)(),
+    ];
+    const order = ['x1', 'x2', 'x3', 'x4', 'x5', 'x6', 'x7', 'x10', 'x11', 'x8', 'x12', 'x9'];
+    const state = next(answer(load(make, { order }), wrong));
+    expect(names(state)).toEqual([
+      ...['x2', 'x3', 'x4', 'x5', 'x6', 'card', 'x7', 'x10', 'x1', 'x11', 'x8', 'x12', 'x9'],
+    ]);
+  });
+
+  it("follows the server's verdict too", () => {
+    const make = () => [dueItem(typedSpec('日')), ...reviews(4)(), tomorrow(), ...reviews(2)()];
+    const taken = answer(load(make), text('sun'));
+    if (taken.phase !== 'feedback') throw new Error('no feedback');
+    const { answerKey } = taken.feedback;
+    const refused = sessionReducer(taken, { type: 'confirmed', answerKey, correct: false });
+    expect(names(next(refused))).toEqual(['x2', 'x3', 'x4', 'x5', 'x6', 'x7', 'x1', 'x8']);
+  });
+});
+
 describe('sessionReducer with a new word (W10-7)', () => {
   const done = { answers: 1, firstTryCorrect: false, correct: false };
   const cardOf = (step: Step) =>

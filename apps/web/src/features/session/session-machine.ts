@@ -110,30 +110,54 @@ function advance(steps: readonly Step[]): SessionState {
     : { phase: 'answering', step, rest };
 }
 
-/** Puts a step behind the `count`-th exercise from `start` on, or at the end if there are fewer. */
-function insertAfter(steps: readonly Step[], start: number, count: number, step: Step): Step[] {
-  let at = start;
-  // Right behind an exercise, so never between a lesson card and its question.
-  for (let left = count; left > 0 && at < steps.length; at++)
-    if (steps[at]!.kind === 'exercise') left--;
+/** About the same kanji or word, or about a word and a kanji it is written with. */
+function isRelated(a: ExerciseStep, b: ExerciseStep): boolean {
+  if (a.item.itemType === b.item.itemType) return a.item.itemId === b.item.itemId;
+  const [word, kanji] = a.item.itemType === 'word' ? [a, b] : [b, a];
+  return word.exercise.spec.prompt.text.includes(kanji.item.itemId);
+}
+
+const exercisesIn = (steps: readonly Step[]) => steps.filter((step) => step.kind === 'exercise');
+
+/**
+ * The place for an exercise that should have `usual` others before it: the nearest from there on
+ * without a related neighbour, else the nearest before it, not before `min`, else `usual` itself.
+ */
+function freePlace(steps: readonly Step[], step: ExerciseStep, usual: number, min: number): number {
+  const others = exercisesIn(steps);
+  const isFree = (place: number) =>
+    ![others[place - 1], others[place]].some((other) => other && isRelated(step, other));
+  for (let place = usual; place <= others.length; place++) if (isFree(place)) return place;
+  for (let place = usual - 1; place >= min; place--) if (isFree(place)) return place;
+  return usual;
+}
+
+/** Puts a step right behind the `count`-th exercise: never between a card and its question. */
+function insertBehind(steps: readonly Step[], count: number, step: Step): Step[] {
+  let at = 0;
+  for (let left = count; left > 0; at++) if (steps[at]!.kind === 'exercise') left--;
   return [...steps.slice(0, at), step, ...steps.slice(at)];
 }
 
 /**
- * Puts a missed exercise back, after five other exercises or at the end. The typed exercise that
- * follows a missed choice waits too, with as many others in between as before: nobody types a
+ * Puts a missed exercise back, after five other exercises or at the end, and not next to a related
+ * one if another place is free (the same rule as `putBack` in `sim`). The typed exercise that follows a missed choice waits too, with as many others in between as before: nobody types a
  * meaning before choosing it right.
  */
 function putBack(missed: ExerciseStep, rest: readonly Step[]): Step[] {
-  const isSame = (step: Step) => step.kind === 'exercise' && step.item === missed.item;
-  const returning: Step = { ...missed, repeat: true };
+  const isSame = (step: Step): step is ExerciseStep =>
+    step.kind === 'exercise' && step.item === missed.item;
   const others = rest.filter((step) => !isSame(step));
-  const steps = insertAfter(others, 0, REPEAT_AFTER, returning);
+  const usual = Math.min(REPEAT_AFTER, exercisesIn(others).length);
+  const at = freePlace(others, missed, usual, 1);
+  const steps = insertBehind(others, at, { ...missed, repeat: true });
 
-  const typedAt = rest.findIndex(isSame);
-  if (typedAt === -1) return steps;
-  const between = rest.slice(0, typedAt).filter((step) => step.kind === 'exercise').length;
-  return insertAfter(steps, steps.indexOf(returning) + 1, between, rest[typedAt]!);
+  const typed = rest.find(isSame);
+  if (!typed) return steps;
+  const between = exercisesIn(rest).indexOf(typed);
+  const typedUsual = Math.min(at + 1 + between, exercisesIn(steps).length);
+  const typedAt = between === 0 ? typedUsual : freePlace(steps, typed, typedUsual, at + 1);
+  return insertBehind(steps, typedAt, typed);
 }
 
 /** The feedback on an answer, and whether its question returns. */

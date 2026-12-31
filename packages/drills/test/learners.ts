@@ -1,6 +1,6 @@
 // W09-3: learners for the planner tests. Every trace comes from a history of answers, run through
 // the rules of `memory`, so its state always fits its dates. Some answers come earlier than the app
-// would ask for them; that only widens the search.
+// would ask for them; that only widens the search. The words are those of the curriculum (W10-2).
 import {
   addEvidence,
   applyAnswer,
@@ -19,6 +19,7 @@ import {
 } from '@kizuna/memory';
 import fc from 'fast-check';
 import type { PlannerConfig, StudyItem } from '../src/index.js';
+import { wordsByRule } from './curriculum-rules.js';
 import { fixtureRows, indexOf } from './fixture.js';
 
 const HOUR = 3_600_000;
@@ -27,20 +28,19 @@ const DAY = 24 * HOUR;
 const rows = fixtureRows();
 export const release = indexOf(rows);
 
-/** Kanji of the first two school years, and the words written with only those. */
+/** Every word that a learner of this release can unlock, the most frequent first. */
+export const WORDS = wordsByRule(rows);
+/** Kanji of the first two school years, and the curriculum words written with only those. */
 const KANJI = rows.kanji
   .filter((k) => k.grade !== null && k.grade <= 2)
   .sort((a, b) => a.grade! - b.grade! || (a.freqRank ?? Infinity) - (b.freqRank ?? Infinity))
   .map((k) => k.literal);
-const kanjiIn = (entSeq: number) =>
-  (release.wordKanjiByWord.get(entSeq) ?? []).map((k) => k.kanjiLiteral);
-const lastKanji = (entSeq: number) =>
-  Math.max(...kanjiIn(entSeq).map((k) => (KANJI.includes(k) ? KANJI.indexOf(k) : Infinity)));
+const placeOf = new Map(KANJI.map((literal, i) => [literal, i]));
 /** Words by the kanji that is learnt last. */
-const wordsAt = new Map<number, number[]>();
-for (const { entSeq } of rows.word) {
-  const last = lastKanji(entSeq);
-  if (Number.isFinite(last)) wordsAt.set(last, [...(wordsAt.get(last) ?? []), entSeq]);
+const wordsAt = new Map<number, string[]>();
+for (const { itemId, kanji } of WORDS) {
+  const last = Math.max(...kanji.map((k) => placeOf.get(k) ?? Infinity));
+  if (Number.isFinite(last)) wordsAt.set(last, [...(wordsAt.get(last) ?? []), itemId]);
 }
 /** Everything a learner can know, each word next to a kanji it contains. */
 const SUBJECTS: readonly StudyItem[] = KANJI.flatMap((literal, i): StudyItem[] => [
@@ -52,11 +52,16 @@ const SUBJECTS: readonly StudyItem[] = KANJI.flatMap((literal, i): StudyItem[] =
   ...(wordsAt.get(i) ?? []).flatMap((id) =>
     (['context', 'word_meaning'] as const).map((facet) => ({
       itemType: 'word' as const,
-      itemId: String(id),
+      itemId: id,
       facet,
     })),
   ),
 ]);
+
+/** All that can be known about one kanji or word; the meaning of a kanji comes first. */
+const ITEMS_OF = new Map<string, StudyItem[]>();
+for (const item of SUBJECTS)
+  ITEMS_OF.set(item.itemId, [...(ITEMS_OF.get(item.itemId) ?? []), item]);
 
 interface PastAnswer {
   readonly at: Date;
@@ -81,7 +86,10 @@ export interface Learner {
   readonly now: Date;
   readonly config: PlannerConfig;
   readonly traces: readonly KnownTrace[];
-  /** New items for a planner that offers more than kanji meanings. */
+  /**
+   * New items for a planner that offers more than the app: of each kanji or word everything that is
+   * not known, in any order. The kanji are all without a known meaning.
+   */
   readonly fresh: readonly StudyItem[];
 }
 
@@ -129,6 +137,7 @@ function traceOf(
     dueAt: trace.dueAt,
     reviewAt: dueFrom,
     missedDays: dueFrom <= now ? missedInRow : 0,
+    stability,
     belief: recallBelief({ ...evidence, facet, stability, lastReviewAt, priorP: null }, now),
     lastCounted,
   };
@@ -233,8 +242,10 @@ const GOALS = [300, 600, 1200, null];
 const settings = fc
   .record({
     dailyGoalSeconds: fc.constantFrom(...GOALS),
-    /** Now and then a session of another length than the goal. */
-    otherBudget: fc.option(fc.integer({ min: 1, max: 120 }), { freq: 2 }),
+    /** Now and then a session of another length than the goal, often a very short one. */
+    otherBudget: fc.option(fc.oneof(fc.constantFrom(1, 2), fc.integer({ min: 1, max: 120 })), {
+      freq: 2,
+    }),
     newPerDayMax: fc.oneof(fc.constant(5), fc.integer({ min: 0, max: 50 })),
     retention: fc.double({ min: MIN_RETENTION, max: MAX_RETENTION, noNaN: true }),
     speeds: fc.uniqueArray(
@@ -260,8 +271,10 @@ export const anyLearner: fc.Arbitrary<Learner> = fc
     /** A break since the last answer. */
     away: fc.oneof(fc.constant(0), fc.constant(0), fc.integer({ min: 0, max: 60 * DAY })),
     fresh: fc.uniqueArray(subjectIndex, { maxLength: 40, size: 'max' }),
+    /** Whether the items of one kanji or word stand next to each other in `fresh`. */
+    apart: fc.boolean(),
   })
-  .map(({ days: { now, learningDay }, settings: chosen, past: separate, away, fresh }) => {
+  .map(({ days: { now, learningDay }, settings: chosen, past: separate, away, fresh, apart }) => {
     const taken = new Set(separate.map((p) => p.subject));
     const list = separate.flatMap((p) => {
       const next = { ...p, subject: p.subject + 1 };
@@ -282,12 +295,17 @@ export const anyLearner: fc.Arbitrary<Learner> = fc
         }));
       return traceOf(`${idRank.toString(16).padStart(4, '0')}-${i}`, item, inOrder, now, config);
     });
-    const known = new Set(list.map((p) => p.subject));
+    const known = new Set(list.map((p) => SUBJECTS[p.subject]!));
+    const offered = [...new Set(fresh.map((i) => SUBJECTS[i]!.itemId))]
+      .map((itemId) => (ITEMS_OF.get(itemId) ?? []).filter((item) => !known.has(item)))
+      .filter((items) => items[0]?.itemType === 'word' || items[0]?.facet === 'meaning');
     return {
       now,
       config,
       traces,
-      fresh: fresh.filter((i) => !known.has(i)).map((i) => SUBJECTS[i]!),
+      fresh: apart
+        ? [0, 1, 2, 3].flatMap((n) => offered.flatMap((items) => items[n] ?? []))
+        : offered.flat(),
     };
   });
 

@@ -1,76 +1,10 @@
 import type { Trace } from '@kizuna/memory';
 import { describe, expect, it } from 'vitest';
-import { kanjiFacetsAtLesson, recognitionUnlocked, unlockWords, wordFacets } from './curriculum.js';
+import { kanjiFacetsAtLesson, recognitionUnlocked, wordFacets } from './curriculum.js';
 
-// W04-3 AC3: which facets and words come up for learning. Choosing the items of a day belongs to
-// the app's planner (W09-4 AC1). Spec: drills §6.5 (vocabulary unlock), memory §4.1 (facets;
-// recognition unlocks at meaning Young).
-
-describe('unlockWords (drills §6.5, memory §4.1: all kanji meaning S ≥ 3 d)', () => {
-  const reading = (id: string, words: number[]) => ({
-    id,
-    kind: 'on' as const,
-    kana: 'x',
-    isPrimaryOfKind: true,
-    words,
-  });
-  const curriculum = {
-    kanji: [
-      {
-        literal: 'A',
-        order: 1,
-        hasCoreOn: true,
-        hasCoreKun: false,
-        coreReadings: [reading('A:on:a', [1, 2, 3])],
-      },
-      {
-        literal: 'B',
-        order: 2,
-        hasCoreOn: true,
-        hasCoreKun: false,
-        coreReadings: [reading('B:on:b', [2])],
-      },
-      {
-        literal: 'C',
-        order: 3,
-        hasCoreOn: true,
-        hasCoreKun: false,
-        coreReadings: [reading('C:on:c', [3, 4])],
-      },
-    ],
-    words: [
-      { id: 1, kanji: ['A'], readings: ['A:on:a'] },
-      { id: 2, kanji: ['A', 'B'], readings: ['A:on:a', 'B:on:b'] },
-      { id: 3, kanji: ['A', 'C'], readings: ['A:on:a', 'C:on:c'] },
-      { id: 4, kanji: ['C'], readings: ['C:on:c'] },
-      // Not listed under any core reading: never unlocked.
-      { id: 5, kanji: ['A'], readings: [null] },
-    ],
-  };
-
-  it('unlocks words whose kanji all have meaning S ≥ 3 days', () => {
-    const s = new Map([
-      ['A', 3],
-      ['B', 2.9],
-      ['C', 10],
-    ]);
-    expect([...unlockWords(curriculum, s, new Set())].sort()).toEqual([1, 3, 4]);
-  });
-
-  it('skips words already unlocked and kanji not yet learned', () => {
-    const s = new Map([['A', 4]]);
-    expect([...unlockWords(curriculum, s, new Set([1]))]).toEqual([]);
-    expect([...unlockWords(curriculum, s, new Set())]).toEqual([1]);
-  });
-
-  it('unlocks a word once its last kanji reaches 3 days', () => {
-    const s = new Map([
-      ['A', 5],
-      ['B', 3],
-    ]);
-    expect([...unlockWords(curriculum, s, new Set([1]))].sort()).toEqual([2]);
-  });
-});
+// W04-3 AC3: which facets come up for learning. Choosing the items of a day belongs to the app's
+// planner (W09-4 AC1), and so do the words and when they unlock (W10-2 AC5): their rules are tested
+// in packages/drills. Spec: memory §4.1 (facets; recognition unlocks at meaning Young).
 
 describe('facet set (AC3, memory §4.1)', () => {
   const LAUNCH = ['meaning', 'context', 'word_meaning'] as const;

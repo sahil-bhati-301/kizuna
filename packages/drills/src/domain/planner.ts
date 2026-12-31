@@ -3,7 +3,14 @@ import type { ExerciseSpec, LessonCard, WordCard } from '@kizuna/contracts';
 import { createSeededRng } from '@kizuna/kernel';
 import type { MemorySnapshot, SnapshotTrace } from '@kizuna/memory';
 import { kanjiOfWord } from './exercises/content.js';
-import { defaultTrack, offerNew, type LessonPlace } from './curriculum.js';
+import {
+  curriculumWords,
+  defaultTrack,
+  offerNew,
+  offerWords,
+  type LessonPlace,
+  type WordItem,
+} from './curriculum.js';
 import {
   canAsk,
   ExerciseUnavailableError,
@@ -29,7 +36,7 @@ import {
 import { sequence, type SequenceItem } from './sequence.js';
 
 /** Stored with every session. Change it with any change that can alter a plan. */
-export const PLANNER_VERSION = 'planner-6';
+export const PLANNER_VERSION = 'planner-7';
 
 export type SessionFacet = 'meaning' | 'context' | 'word_meaning';
 
@@ -87,6 +94,12 @@ const meaningOf = ({ literal }: { readonly literal: string }): StudyItem => ({
   facet: 'meaning',
 });
 
+/** The items of the words for which every item passes. */
+function wholeWords(items: readonly WordItem[], passes: (item: WordItem) => boolean): WordItem[] {
+  const out = new Set(items.filter((i) => !passes(i)).map((i) => i.itemId));
+  return items.filter((i) => !out.has(i.itemId));
+}
+
 /**
  * Plans one session: `selectItems` chooses, the generators make the exercises, `sequence` puts them
  * in order. Pure: the same input and seed give the same plan. An item the release does not have is
@@ -114,13 +127,9 @@ export function planSession(
   let unmet = track.filter(
     (k) => !learnt.has(k.literal) && canAsk(content, EXERCISE_TYPE.meaning, k.literal),
   );
-  const knownKeys = new Set(traces.map(itemKey));
-  let words = (config.newWords ?? []).filter(
-    (w) =>
-      w.itemType === 'word' &&
-      (w.facet === 'context' || w.facet === 'word_meaning') &&
-      !knownKeys.has(itemKey(w)) &&
-      canAsk(content, EXERCISE_TYPE[w.facet], w.itemId),
+  // Both questions about a new word come together, so a word that lacks one stays out.
+  let words = wholeWords(offerWords(curriculumWords(content), traces), (w) =>
+    canAsk(content, EXERCISE_TYPE[w.facet], w.itemId),
   );
 
   for (;;) {
@@ -187,7 +196,7 @@ export function planSession(
       return needsReteach(t) ? [{ ...t, missedDays: 0 }] : [];
     });
     unmet = unmet.filter((k) => !unavailable.has(itemKey(meaningOf(k))));
-    words = words.filter((w) => !unavailable.has(itemKey(w)));
+    words = wholeWords(words, (w) => !unavailable.has(itemKey(w)));
   }
 }
 

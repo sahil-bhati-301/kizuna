@@ -43,7 +43,7 @@ type ExerciseType = (typeof EXERCISE_TYPE)[Facet];
 
 /**
  * `RETEACH`: due and missed for days, so its card and choice come again. `CONTEXT_UNLOCK`: a new word
- * whose kanji the learner knows. None is offered before W10-2.
+ * whose kanji the learner knows.
  */
 export type ReasonCode = 'DUE' | 'OVERDUE' | 'RETEACH' | 'NEW' | 'CONTEXT_UNLOCK';
 export type ExerciseInput = 'choice' | 'typed';
@@ -55,6 +55,7 @@ export interface PlannerConfig {
   readonly budgetSeconds: number | null;
   /** The learner's time a day; null for "clear all due". */
   readonly dailyGoalSeconds: number | null;
+  /** New kanji a day; words do not count (W10-2 Q2a). */
   readonly newPerDayMax: number;
   /** Start of the n-th learning day after the one that holds `from`; 0 is that day itself. */
   readonly learningDay: (from: Date, n: number) => Date;
@@ -63,11 +64,6 @@ export interface PlannerConfig {
   readonly retention: number;
   /** Default: `BRAKE_SHARE`. Only the simulation sets it, to compare values (W09-4). */
   readonly brakeShare?: number | undefined;
-  /**
-   * New words to offer after the new kanji, in this order. Only `planSession` reads it. None in the
-   * app until W10-2.
-   */
-  readonly newWords?: readonly StudyItem[] | undefined;
 }
 
 /** A new item, or what a trace is about. */
@@ -91,7 +87,7 @@ export interface KnownItem
 
 export interface Candidates {
   readonly known: readonly KnownItem[];
-  /** In the order to learn them, without those that are known. */
+  /** Without those that are known. Kanji and words may be mixed; the order counts within each. */
   readonly fresh: readonly StudyItem[];
 }
 
@@ -198,6 +194,47 @@ export function kanjiStartedToday(
   ).length;
 }
 
+const otherKind = (kind: ItemType): ItemType => (kind === 'kanji' ? 'word' : 'kanji');
+
+/** Groups new items by their kanji or word, in the order given. */
+function bySubject(items: readonly StudyItem[]): StudyItem[][] {
+  const groups = new Map<string, StudyItem[]>();
+  for (const item of items) {
+    const group = groups.get(subjectKey(item));
+    if (group) group.push(item);
+    else groups.set(subjectKey(item), [item]);
+  }
+  return [...groups.values()];
+}
+
+/** The daily limit counts new kanji, not words (W10-2 Q2a), nor later questions about a kanji. */
+const usesDailyLimit = (group: readonly StudyItem[]) =>
+  group.some((i) => i.itemType === 'kanji' && i.facet === 'meaning');
+
+/**
+ * Whether a word comes first: on the last day on which a kanji or word started, more kanji than words
+ * did. So the two take turns even when a day has room for only one.
+ */
+function wordComesFirst(
+  known: readonly KnownItem[],
+  learningDay: PlannerConfig['learningDay'],
+): boolean {
+  /** When each kanji or word started: with its first question. */
+  const starts = new Map<string, Pick<KnownItem, 'itemType' | 'startedAt'>>();
+  for (const t of known) {
+    if (t.itemType === 'kanji' && t.facet !== 'meaning') continue;
+    const earlier = starts.get(subjectKey(t));
+    if (!earlier || t.startedAt < earlier.startedAt) starts.set(subjectKey(t), t);
+  }
+  if (starts.size === 0) return false;
+  const all = [...starts.values()];
+  const latest = all.reduce((max, t) => (t.startedAt > max ? t.startedAt : max), new Date(0));
+  const day = learningDay(latest, 0);
+  const startedThen = (itemType: ItemType) =>
+    all.filter((t) => t.itemType === itemType && t.startedAt >= day).length;
+  return startedThen('kanji') > startedThen('word');
+}
+
 /**
  * Chooses the items of one session: what is due first, then new items while the time, the daily
  * limit and the coming week allow. Pure, and needs no content release.
@@ -246,7 +283,8 @@ export function selectItems(
   }
 
   const items: SelectedItem[] = [];
-  let secondsLeft = budgetSeconds === null ? Infinity : FILL_SHARE * budgetSeconds;
+  const sessionSeconds = budgetSeconds === null ? Infinity : FILL_SHARE * budgetSeconds;
+  let secondsLeft = sessionSeconds;
   /** Adds the item if it fits; false when the session is full. */
   const add = (item: SelectedItem): boolean => {
     if (item.seconds > secondsLeft || items.length >= MAX_ITEMS) return false;
@@ -273,21 +311,46 @@ export function selectItems(
 
   const limitSeconds = (config.brakeShare ?? BRAKE_SHARE) * capacity;
   if (allDue && !catchUp) {
-    let newLeft = config.newPerDayMax - kanjiStartedToday(known, config, now);
-    /** Words the learner has met, or whose card is planned: they need no card any more. */
-    const metWords = new Set(known.filter((t) => t.itemType === 'word').map((t) => t.itemId));
-    for (const item of fresh) {
-      const withItem = weekSeconds + weeks[item.facet].afterLearning[0]!;
-      if (newLeft <= 0 || withItem / FORECAST_DAYS >= limitSeconds) break;
+    // In turns: a kanji, then a word (W10-2 Q1a). The first turn that does not fit ends it, so neither
+    // kind takes the room that the other waits for.
+    let kanjiLeft = config.newPerDayMax - kanjiStartedToday(known, config, now);
+    const met = new Set(known.map(subjectKey));
+    const newItemOf = (item: StudyItem) => {
       const inputs = inputsFor(item.facet, true);
-      const isMet = item.itemType === 'word' && metWords.has(item.itemId);
-      const seconds =
-        (isMet ? 0 : cardSecondsOf(item)) + costOf(item.facet, inputs, LEARNING_RECALL);
-      const reason = item.itemType === 'word' ? 'CONTEXT_UNLOCK' : 'NEW';
-      if (!add({ ...item, reason, traceId: null, inputs, seconds })) break;
-      if (item.itemType === 'word') metWords.add(item.itemId);
-      weekSeconds = withItem;
-      newLeft--;
+      const seconds = costOf(item.facet, inputs, LEARNING_RECALL);
+      const reason: ReasonCode = item.itemType === 'word' ? 'CONTEXT_UNLOCK' : 'NEW';
+      return { ...item, reason, traceId: null, inputs, seconds };
+    };
+    const turns = {
+      kanji: bySubject(fresh.filter((i) => i.itemType === 'kanji')),
+      word: bySubject(fresh.filter((i) => i.itemType === 'word')),
+    };
+    let kind: ItemType = wordComesFirst(known, learningDay) ? 'word' : 'kanji';
+    for (;;) {
+      if (kanjiLeft <= 0) turns.kanji = turns.kanji.filter((group) => !usesDailyLimit(group));
+      if (turns[kind].length === 0) kind = otherKind(kind);
+      const group = turns[kind][0];
+      if (!group) break;
+      const planned = group.map(newItemOf);
+      const card = met.has(subjectKey(group[0]!)) ? 0 : cardSecondsOf(group[0]!);
+      planned[0] = { ...planned[0]!, seconds: card + planned[0]!.seconds };
+      const seconds = planned.reduce((sum, i) => sum + i.seconds, 0);
+      if (seconds > sessionSeconds) {
+        // It would not fit into an empty session either, so it must not hold up the other kind.
+        turns[kind] = [];
+        continue;
+      }
+      const withGroup = group.reduce(
+        (sum, i) => sum + weeks[i.facet].afterLearning[0]!,
+        weekSeconds,
+      );
+      if (withGroup / FORECAST_DAYS >= limitSeconds) break;
+      if (seconds > secondsLeft || items.length + planned.length > MAX_ITEMS) break;
+      planned.forEach(add);
+      weekSeconds = withGroup;
+      if (usesDailyLimit(group)) kanjiLeft--;
+      turns[kind].shift();
+      kind = otherKind(kind);
     }
   }
   const forecastSeconds = weekSeconds / FORECAST_DAYS;

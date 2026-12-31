@@ -1,10 +1,14 @@
 import {
   componentsOfKanji,
   componentBySlug,
+  readingsOfKanji,
   relationsOf,
   type ReleaseIndex,
+  type WordRow,
+  wordsOfReading,
 } from '@kizuna/content';
-import { byText, oncePerIndex } from './exercises/content.js';
+import { byText, kanjiOfWord, oncePerIndex } from './exercises/content.js';
+import type { KnownItem, StudyItem } from './select.js';
 
 // The order of new kanji (§6.5): common ones first, the parts of a kanji before it, cut into small
 // lessons. It depends only on the release; where a learner stands in it follows from their traces.
@@ -171,4 +175,94 @@ export function offerNew<T extends Pick<TrackKanji, 'literal' | 'lookAlikes'>>(
     earlier.add(literal);
     return !lookAlikes.some((other) => notYetYoung.has(other) || earlier.has(other));
   });
+}
+
+/** The most words that teach one reading (W10-2 Q3a). */
+const WORDS_PER_READING = 2;
+/** A word waits until the learner remembers the meaning of each of its kanji this many days (§6.5). */
+export const WORD_UNLOCK_STABILITY = 3;
+/** What a word asks for, in the order planned. */
+const WORD_FACETS = ['context', 'word_meaning'] as const;
+export type WordItem = StudyItem & { readonly facet: (typeof WORD_FACETS)[number] };
+
+export interface CurriculumWord {
+  /** `ent_seq` as text. */
+  readonly itemId: string;
+  /** Each kanji once. */
+  readonly kanji: readonly string[];
+}
+
+/**
+ * The words that lessons draw from, the most frequent first: common words written only with school
+ * kanji, up to two for each core reading. The same for every learner. Worked out once per index.
+ */
+export const curriculumWords = oncePerIndex((ix): readonly CurriculumWord[] => {
+  const byUse = (a: WordRow, b: WordRow) =>
+    (a.freqRank ?? Number.MAX_VALUE) - (b.freqRank ?? Number.MAX_VALUE) || a.entSeq - b.entSeq;
+  const isCandidate = (word: WordRow) =>
+    word.isCommon &&
+    (ix.wordKanjiByWord.get(word.entSeq) ?? []).every(
+      (k) => ix.kanjiByLiteral.get(k.kanjiLiteral)?.isJoyo === true,
+    );
+  const picked = new Set<WordRow>();
+  for (const kanji of ix.kanjiByLiteral.values()) {
+    if (!kanji.isJoyo) continue;
+    for (const { id, isCore, kind } of readingsOfKanji(ix, kanji.literal)) {
+      if (!isCore || (kind !== 'on' && kind !== 'kun')) continue;
+      const words = wordsOfReading(ix, id).filter(isCandidate).sort(byUse);
+      for (const word of words.slice(0, WORDS_PER_READING)) picked.add(word);
+    }
+  }
+  return [...picked].sort(byUse).map(({ entSeq }) => {
+    const itemId = String(entSeq);
+    return { itemId, kanji: [...new Set(kanjiOfWord(ix, itemId))] };
+  });
+});
+
+const curriculumWordIds = oncePerIndex((ix) => new Set(curriculumWords(ix).map((w) => w.itemId)));
+
+/** The rule for `kanjiMastery` in `memory`: the words of the release, not those still waiting. */
+export const isCurriculumWord = (ix: ReleaseIndex, { entSeq }: Pick<WordRow, 'entSeq'>): boolean =>
+  curriculumWordIds(ix).has(String(entSeq));
+
+/**
+ * The words that may start now, in the order given: not started yet, and the meaning of every kanji
+ * is remembered for 3 days or more. `meaningStability` is in days, by kanji.
+ */
+export const waitingWords = <T extends CurriculumWord>(
+  words: readonly T[],
+  meaningStability: ReadonlyMap<string, number>,
+  started: ReadonlySet<string>,
+): T[] =>
+  words.filter(
+    ({ itemId, kanji }) =>
+      !started.has(itemId) &&
+      kanji.every((k) => (meaningStability.get(k) ?? 0) >= WORD_UNLOCK_STABILITY),
+  );
+
+/**
+ * The new items about words: first what is missing of words already started, whatever has become of
+ * their kanji, then both items of each waiting word.
+ */
+export function offerWords(
+  words: readonly CurriculumWord[],
+  known: readonly (Pick<KnownItem, 'itemType' | 'itemId' | 'facet'> & {
+    readonly stability: number | null;
+  })[],
+  facets: readonly WordItem['facet'][] = WORD_FACETS,
+): WordItem[] {
+  const started = new Map<string, Set<string>>();
+  const meaningStability = new Map<string, number>();
+  for (const { itemType, itemId, facet, stability } of known) {
+    if (itemType === 'word') started.set(itemId, (started.get(itemId) ?? new Set()).add(facet));
+    else if (facet === 'meaning') meaningStability.set(itemId, stability ?? 0);
+  }
+  const itemsOf = (itemId: string): WordItem[] =>
+    facets
+      .filter((facet) => !started.get(itemId)?.has(facet))
+      .map((facet) => ({ itemType: 'word', itemId, facet }));
+  return [
+    ...words.filter((w) => started.has(w.itemId)),
+    ...waitingWords(words, meaningStability, new Set(started.keys())),
+  ].flatMap((w) => itemsOf(w.itemId));
 }

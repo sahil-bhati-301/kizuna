@@ -1,10 +1,12 @@
-// W08-6: grading an answer, keeping progress and counting the summary. All pure.
+// W08-6, W10-2 AC3: grading an answer, keeping progress and counting the summary. All pure.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { ExerciseSpec } from '@kizuna/contracts';
 import { grade, judge, type AnswerResponse } from '../src/index.js';
 import { acceptedAnswers } from '../src/domain/answers.js';
+import type { PlannedItem } from '../src/domain/planner.js';
 import { addToProgress, type SavedAnswer } from '../src/domain/progress.js';
+import { summarise } from '../src/domain/summary.js';
 import { acceptsAnswers } from '../src/domain/windows.js';
 
 const choice: ExerciseSpec = {
@@ -123,6 +125,66 @@ describe('addToProgress', () => {
       correct: true,
       firstTryCorrect: false,
     });
+  });
+});
+
+describe('summarise: new kanji and new words apart (W10-2)', () => {
+  let count = 0;
+  /** An item with a choice and a typed exercise, x1 and x2, then x3 and x4, … */
+  const item = (
+    itemType: 'kanji' | 'word',
+    itemId: string,
+    facet: PlannedItem['facet'],
+    reason: PlannedItem['reason'],
+    hasWordCard = false,
+  ): PlannedItem => ({
+    ...{ itemType, itemId, facet, reason, traceId: null, graduated: false, lessonCard: null },
+    ...(hasWordCard && {
+      wordCard: { text: '海外', reading: 'かいがい', meanings: ['overseas'], kanji: [] },
+    }),
+    exercises: [choice, meaning].map((spec) => ({ id: `x${++count}`, spec })),
+  });
+  const started = (items: readonly PlannedItem[], ...answered: string[]) => {
+    const progress = addToProgress(
+      {},
+      answered.map((exerciseId) => ({
+        ...{ exerciseId, occurredAt: new Date(0), correct: false, clean: false, graduated: false },
+      })),
+    );
+    const { kanjiStarted, wordsStarted } = summarise({ release: '1', items }, progress, () => null);
+    return { kanjiStarted, wordsStarted };
+  };
+
+  it('counts a new word once, from the first answer to either of its items', () => {
+    count = 0;
+    const items = [
+      item('word', '1', 'context', 'CONTEXT_UNLOCK'), // x1, x2
+      item('word', '1', 'word_meaning', 'CONTEXT_UNLOCK', true), // x3, x4
+      item('word', '2', 'context', 'CONTEXT_UNLOCK', true), // x5, x6
+      item('word', '2', 'word_meaning', 'CONTEXT_UNLOCK'), // x7, x8
+      item('kanji', '海', 'meaning', 'NEW'), // x9, x10
+    ];
+    expect(started(items)).toEqual({ kanjiStarted: 0, wordsStarted: 0 });
+    for (const id of ['x1', 'x2', 'x3', 'x4', 'x5', 'x8'])
+      expect(started(items, id), id).toEqual({ kanjiStarted: 0, wordsStarted: 1 });
+    expect(started(items, 'x1', 'x3', 'x4')).toEqual({ kanjiStarted: 0, wordsStarted: 1 });
+    expect(started(items, 'x2', 'x7')).toEqual({ kanjiStarted: 0, wordsStarted: 2 });
+    expect(started(items, 'x9')).toEqual({ kanjiStarted: 1, wordsStarted: 0 });
+    expect(started(items, 'x9', 'x10', 'x6')).toEqual({ kanjiStarted: 1, wordsStarted: 1 });
+  });
+
+  it('a word that has started before is not new, taught again or with an item to add', () => {
+    count = 0;
+    const items = [
+      item('word', '1', 'context', 'RETEACH', true), // x1, x2
+      item('word', '1', 'word_meaning', 'DUE'), // x3, x4
+      item('word', '2', 'word_meaning', 'CONTEXT_UNLOCK'), // x5, x6
+      item('word', '3', 'context', 'OVERDUE'), // x7, x8
+      item('word', '4', 'context', 'RETEACH', true), // x9, x10
+      item('word', '4', 'word_meaning', 'CONTEXT_UNLOCK'), // x11, x12
+    ];
+    const all = Array.from({ length: 12 }, (_, i) => `x${i + 1}`);
+    expect(started(items, ...all)).toEqual({ kanjiStarted: 0, wordsStarted: 0 });
   });
 });
 

@@ -1,7 +1,7 @@
 import { traceStage, type FacetFamily, type Trace } from '@kizuna/memory';
 
-// What a learner can learn, and when it unlocks: the curriculum snapshot, words (drills §6.5) and the
-// facet set (memory §4.1). Words keep this rule until W10-2; the app's planner chooses the rest.
+// What a learner can learn: the curriculum snapshot and the facet set (memory §4.1). When a word
+// unlocks and what comes next is decided by the app's own rules (`drills`).
 
 export interface CurriculumReading {
   readonly id: string;
@@ -33,52 +33,8 @@ export interface SimCurriculum {
   readonly format: 'kizuna-sim-curriculum@1';
   readonly release: { readonly semver: string; readonly fingerprintSha256: string };
   readonly kanji: readonly CurriculumKanji[];
+  /** The app's `curriculumWords`, in its order (W10-2). */
   readonly words: readonly CurriculumWord[];
-}
-
-/** §6.5, memory §4.1: a word unlocks once every one of its kanji has `meaning` at S ≥ 3 days. */
-export const WORD_UNLOCK_STABILITY = 3;
-
-/** Words listed under some core reading of the curriculum: the only ones that ever unlock. */
-export function listedWords(curriculum: {
-  readonly kanji: readonly Pick<CurriculumKanji, 'coreReadings'>[];
-}): ReadonlySet<number> {
-  const out = new Set<number>();
-  for (const k of curriculum.kanji)
-    for (const r of k.coreReadings) for (const w of r.words) out.add(w);
-  return out;
-}
-
-/**
- * The words among `candidates` that unlock now: listed, not yet unlocked, and every kanji has
- * meaning S ≥ 3 days (`meaningStability`: kanji literal → S; absent means not learned).
- */
-export function unlockWordsAmong(
-  candidates: Iterable<Pick<CurriculumWord, 'id' | 'kanji'>>,
-  listed: ReadonlySet<number>,
-  meaningStability: ReadonlyMap<string, number>,
-  unlocked: ReadonlySet<number>,
-): number[] {
-  const out: number[] = [];
-  for (const w of candidates) {
-    if (unlocked.has(w.id) || !listed.has(w.id) || w.kanji.length === 0) continue;
-    if (w.kanji.every((k) => (meaningStability.get(k) ?? 0) >= WORD_UNLOCK_STABILITY)) {
-      out.push(w.id);
-    }
-  }
-  return out;
-}
-
-/** All words that unlock now, in curriculum word order. */
-export function unlockWords(
-  curriculum: {
-    readonly kanji: readonly Pick<CurriculumKanji, 'coreReadings'>[];
-    readonly words: readonly Pick<CurriculumWord, 'id' | 'kanji'>[];
-  },
-  meaningStability: ReadonlyMap<string, number>,
-  unlocked: ReadonlySet<number>,
-): number[] {
-  return unlockWordsAmong(curriculum.words, listedWords(curriculum), meaningStability, unlocked);
 }
 
 // --- Facet set (AC3) ---
@@ -100,7 +56,7 @@ export function kanjiFacetsAtLesson(
 }
 
 /** Traces an unlocked word creates: `context` and `word_meaning` when switched on. */
-export function wordFacets(facets: readonly FacetFamily[]): FacetFamily[] {
+export function wordFacets(facets: readonly FacetFamily[]): ('context' | 'word_meaning')[] {
   return (['context', 'word_meaning'] as const).filter((f) => facets.includes(f));
 }
 

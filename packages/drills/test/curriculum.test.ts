@@ -1,20 +1,28 @@
-// W10-1 AC 1-5: the track of new kanji, its lessons, and what the planner offers of it. The rules
-// are worked out here again from the rows, and not taken from the curriculum.
+// W10-1 AC 1-5: the track of new kanji, its lessons, and what the planner offers of it.
+// W10-2 AC 1 and 5: the words of a release, and those that wait for a learner. The rules are worked
+// out here again from the rows, and not taken from the curriculum.
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { parseSimSnapshot, type ReleaseRows } from '@kizuna/content';
 import { sessionItemSchema } from '@kizuna/contracts';
-import type { SnapshotTrace } from '@kizuna/memory';
+import { kanjiMastery, type SnapshotTrace, type Stage } from '@kizuna/memory';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  curriculumWords,
   defaultTrack,
+  isCurriculumWord,
   LOOK_ALIKE_SCORE,
   offerNew,
+  offerWords,
   planSession,
+  waitingWords,
+  WORD_UNLOCK_STABILITY,
+  type CurriculumWord,
   type PlannerConfig,
   type TrackKanji,
 } from '../src/index.js';
+import { wordsByRule } from './curriculum-rules.js';
 import { fixtureRows, indexOf } from './fixture.js';
 import { anyLearner, release as ix } from './learners.js';
 
@@ -324,10 +332,16 @@ describe('the track of the real release (AC1-2)', () => {
 
   it('the simulation has the same track: rerun `pnpm sim:snapshot` after a change (AC6)', () => {
     const file = new URL(`../../../content/sim/curriculum-${ix.semver}.json.gz`, import.meta.url);
-    const { kanji } = parseSimSnapshot(JSON.parse(gunzipSync(readFileSync(file)).toString()));
+    const snapshot = parseSimSnapshot(JSON.parse(gunzipSync(readFileSync(file)).toString()));
+    const { kanji } = snapshot;
     expect(kanji.map((k) => [k.literal, k.lookAlikes ?? []])).toEqual(
       defaultTrack(ix).map((k) => [k.literal, k.lookAlikes]),
     );
+    // Its words too (W10-2). This fixture has all common words up to rank 2,500, and few others.
+    const words = curriculumWords(ix)
+      .filter((w) => (ix.wordById.get(Number(w.itemId))!.freqRank ?? Infinity) <= 2500)
+      .map((w) => Number(w.itemId));
+    expect(snapshot.words.slice(0, words.length).map((w) => w.id)).toEqual(words);
   });
 
   it('golden: the first 20 lessons', async () => {
@@ -344,7 +358,8 @@ const known = (literals: Iterable<string>, over: Partial<SnapshotTrace> = {}): S
   [...literals].map((itemId) => ({
     ...{ id: `t-${itemId}`, itemType: 'kanji', itemId, facet: 'meaning', stage: 'young' },
     ...{ state: 'graduated', step: 'typed', startedAt: later(-40), dueAt: later(60) },
-    ...{ reviewAt: later(60), missedDays: 0 },
+    // Below three days, so that no word unlocks.
+    ...{ reviewAt: later(60), missedDays: 0, stability: 1 },
     belief: { recall: 0.9, alpha: 1, beta: 1, low: 0, high: 1, sd: 0.1 },
     ...over,
   }));
@@ -447,5 +462,315 @@ describe('the planner follows the track (AC3-5)', () => {
       expect(items.filter((i) => 'lesson' in i)).toHaveLength(started.length);
     });
     fc.assert(followsTrack, { numRuns: 40 });
+  });
+});
+
+/** A word: its number, rank (null: none), and its kanji, each with the ID of its reading or null. */
+interface SmallWord {
+  readonly id: number;
+  readonly rank: number | null;
+  readonly uses: readonly (readonly [kanji: string, reading: string | null])[];
+  readonly isCommon?: boolean;
+}
+/** A release with these readings (core, unless `notCore`) and words. */
+const withWords = (
+  small: Small,
+  readings: string,
+  list: readonly SmallWord[],
+  notCore = '',
+): ReleaseRows => ({
+  ...smallRows(small),
+  reading: words(readings).map((id) => {
+    const [kanjiLiteral, kind, kana] = id.split(':') as [string, string, string];
+    return {
+      ...{ id, kanjiLiteral, kind, kana, okurigana: null, isJoyo: true, usageWeight: 1 },
+      ...{ isCore: !words(notCore).includes(id), isPrimaryOfKind: true },
+    };
+  }),
+  word: list.map(({ id, rank, isCommon = true, uses }) => ({
+    ...{ entSeq: id, headword: uses.map(([literal]) => literal).join(''), kana: 'かな' },
+    ...{ altForms: [], senses: [], freqRank: rank, isCommon, jlptApprox: null },
+  })),
+  wordKanji: list.flatMap(({ id, uses }) =>
+    uses.map(([kanjiLiteral, readingId], position) => ({
+      ...{ wordEntSeq: id, position, kanjiLiteral, readingId },
+      ...{ surfaceKana: null, phenomenon: 'regular' },
+    })),
+  ),
+});
+const mixedWords = (rows: ReleaseRows): ReleaseRows => ({
+  ...mixed(rows),
+  reading: rows.reading.toReversed(),
+  word: rows.word.toReversed(),
+  wordKanji: rows.wordKanji.toReversed(),
+});
+const inWords = (rows: ReleaseRows) => curriculumWords(indexOf(rows)).map((w) => Number(w.itemId));
+/** Each word with its kanji in a fixed order: which order they come in is not laid down. */
+const sorted = (list: readonly CurriculumWord[]) =>
+  list.map(({ itemId, kanji }) => ({ itemId, kanji: [...kanji].sort() }));
+
+describe('the words of a release (W10-2 AC1)', () => {
+  const [KAI, UMI, GAI] = ['海:on:かい', '海:kun:うみ', '外:on:がい'];
+  const sea = { kanji: '海1 外2' };
+  const readings = `${KAI} ${UMI} ${GAI}`;
+  const one = (id: number, rank: number | null, reading: string | null = KAI): SmallWord => ({
+    ...{ id, rank, uses: [['海', reading]] },
+  });
+
+  it('two for each reading, the most frequent first; no rank comes last, a tie goes by number', () => {
+    const inOrder = (...list: SmallWord[]) => inWords(withWords(sea, readings, list));
+    expect(inOrder(one(1, 30), one(2, 10), one(3, 20))).toEqual([2, 3]);
+    expect(inOrder(one(1, null), one(2, 10), one(3, null), one(4, 20))).toEqual([2, 4]);
+    expect(inOrder(one(9, null), one(8, null), one(7, null))).toEqual([7, 8]);
+    expect(inOrder(one(10, 5), one(9, 5), one(100, 5))).toEqual([9, 10]);
+    // The same order over all readings.
+    expect(inOrder(one(1, 30), one(2, null), one(3, 10, UMI), one(4, 40, UMI))).toEqual([
+      3, 1, 4, 2,
+    ]);
+  });
+
+  it('a word that shows two readings is there once, and takes a place under both', () => {
+    const both: SmallWord = {
+      ...{ id: 1, rank: 1 },
+      uses: [
+        ['海', KAI],
+        ['外', GAI],
+      ],
+    };
+    const outside = (id: number, rank: number): SmallWord => ({ id, rank, uses: [['外', GAI]] });
+    const list = [both, one(2, 2), one(3, 3), outside(4, 4), outside(5, 5)];
+    const rows = withWords(sea, readings, list);
+    expect(inWords(rows)).toEqual([1, 2, 4]);
+    expect(sorted(curriculumWords(indexOf(rows)))[0]).toEqual({
+      itemId: '1',
+      kanji: ['外', '海'],
+    });
+    // The third under one reading, but the first under the other.
+    const late = { ...both, rank: 9 };
+    expect(inWords(withWords(sea, readings, [one(2, 2), one(3, 3), late]))).toEqual([2, 3, 1]);
+  });
+
+  it('names each kanji of a word once: 日々', () => {
+    const [HI, BI] = ['日:kun:ひ', '日:kun:-び'];
+    const uses = [
+      ['日', HI],
+      ['日', BI],
+    ] as const;
+    const rows = withWords({ kanji: '日1' }, `${HI} ${BI}`, [{ id: 1, rank: 1, uses }]);
+    expect(curriculumWords(indexOf(rows))).toEqual([{ itemId: '1', kanji: ['日'] }]);
+  });
+
+  it('leaves out uncommon words and those with a kanji that is not taught at school', () => {
+    const rows = withWords({ kanji: '海1 猫2', notSchool: '猫' }, `${KAI} 猫:kun:ねこ`, [
+      { ...one(1, 1), isCommon: false },
+      {
+        ...{ id: 2, rank: 2 },
+        uses: [
+          ['海', KAI],
+          ['猫', null],
+        ],
+      },
+      // Not even in the release.
+      {
+        ...{ id: 3, rank: 3 },
+        uses: [
+          ['海', KAI],
+          ['龘', null],
+        ],
+      },
+      { id: 4, rank: 4, uses: [['猫', '猫:kun:ねこ']] },
+      one(5, 5),
+      one(6, 6),
+    ]);
+    // They take nobody's place.
+    expect(inWords(rows)).toEqual([5, 6]);
+  });
+
+  it('counts only core on and kun readings, and only words that name one', () => {
+    const NAME = '海:nanori:み';
+    const MARINE = '海:on:まい';
+    const list = [one(1, 1, NAME), one(2, 2, MARINE), one(3, 3, null), one(4, 4, UMI)];
+    const rows = withWords({ kanji: '海1' }, `${readings} ${NAME} ${MARINE}`, list, MARINE);
+    expect(inWords(rows)).toEqual([4]);
+    expect(inWords(withWords({ kanji: '海1' }, readings, []))).toEqual([]);
+  });
+
+  it('keeps a word in which another kanji has no reading of its own: 物語', () => {
+    const story: SmallWord = {
+      ...{ id: 1, rank: 1 },
+      uses: [
+        ['物', '物:kun:もの'],
+        ['語', null],
+      ],
+    };
+    const rows = withWords({ kanji: '物1 語2' }, '物:kun:もの 語:on:ご', [story]);
+    expect(sorted(curriculumWords(indexOf(rows)))).toEqual([
+      { itemId: '1', kanji: ['物', '語'].sort() },
+    ]);
+  });
+
+  it('says whether a word is one of them', () => {
+    const rows = withWords(sea, readings, [one(1, 1), one(2, 2), one(3, 3)]);
+    const small = indexOf(rows);
+    expect(rows.word.map((w) => isCurriculumWord(small, w))).toEqual([true, true, false]);
+    // By its number: the row may come from elsewhere.
+    expect(isCurriculumWord(small, { ...rows.word[0]! })).toBe(true);
+  });
+
+  it('is worked out once for a release', () => {
+    expect(curriculumWords(ix)).toBe(curriculumWords(ix));
+  });
+
+  it('keeps the rules on random releases, whatever the order of the rows', () => {
+    const [LITERALS, KINDS] = [
+      ['一', '二', '三', '四'],
+      ['on:a', 'on:b', 'kun:c', 'nanori:d'],
+    ];
+    const ids = LITERALS.flatMap((k) => KINDS.map((kind) => `${k}:${kind}`));
+    const use = fc
+      .record({ kanji: fc.constantFrom(...LITERALS), kind: fc.option(fc.constantFrom(...KINDS)) })
+      .map(({ kanji, kind }) => [kanji, kind && `${kanji}:${kind}`] as const);
+    const anyWord = fc.record({
+      id: fc.integer({ min: 1, max: 999 }),
+      rank: fc.option(fc.integer({ min: 1, max: 12 }), { freq: 4 }),
+      isCommon: fc.constantFrom(true, true, true, false),
+      uses: fc.array(use, { minLength: 1, maxLength: 3 }),
+    });
+    const list = fc.uniqueArray(anyWord, { selector: (w) => w.id, maxLength: 40, size: 'max' });
+    const keepsRules = fc.property(list, fc.subarray(ids), (list, notCore) => {
+      const small = { kanji: '一1 二2 三3 四4', notSchool: '四' };
+      const rows = withWords(small, ids.join(' '), list, notCore.join(' '));
+      const found = curriculumWords(indexOf(rows));
+      expect(sorted(found)).toEqual(sorted(wordsByRule(rows)));
+      expect(sorted(curriculumWords(indexOf(mixedWords(rows))))).toEqual(sorted(found));
+    });
+    fc.assert(keepsRules, { numRuns: 200 });
+  });
+
+  it('the real release: by the same rule, 物語 included and 生物 not', () => {
+    const found = curriculumWords(ix);
+    expect(sorted(found)).toEqual(sorted(wordsByRule(rows)));
+    expect(sorted(curriculumWords(indexOf(mixedWords(rows))))).toEqual(sorted(found));
+    expect(found.length).toBeGreaterThan(1500);
+    const headwords = found.map((w) => ix.wordById.get(Number(w.itemId))!.headword);
+    expect(headwords.slice(0, 4)).toEqual(['子供', '七', '足', '百']);
+    expect(headwords).toContain('物語');
+    expect(headwords).not.toContain('生物');
+    const listed = new Set(found.map((w) => w.itemId));
+    for (const word of rows.word)
+      expect(isCurriculumWord(ix, word), word.headword).toBe(listed.has(String(word.entSeq)));
+  });
+});
+
+describe('the words that wait for a learner (W10-2 AC1)', () => {
+  const w = (itemId: string, kanji: string): CurriculumWord => ({ itemId, kanji: [...kanji] });
+  const list = [w('2', '海外'), w('1', '海'), w('4', '外'), w('3', '森海')];
+  const waiting = (stability: Record<string, number>, ...started: string[]) =>
+    waitingWords(list, new Map(Object.entries(stability)), new Set(started)).map((x) => x.itemId);
+
+  it('all its kanji have three days or more; the order stays', () => {
+    expect(WORD_UNLOCK_STABILITY).toBe(3);
+    expect(waiting({ 海: 3, 外: 3, 森: 3 })).toEqual(['2', '1', '4', '3']);
+    expect(waiting({ 海: 3, 外: 2.999_999, 森: 100 })).toEqual(['1', '3']);
+    expect(waiting({ 海: 2.999_999, 外: 50 })).toEqual(['4']);
+    // One that is not known at all.
+    expect(waiting({ 海: 50 })).toEqual(['1']);
+    expect(waiting({})).toEqual([]);
+  });
+
+  it('without the words that have started', () => {
+    expect(waiting({ 海: 9, 外: 9, 森: 9 }, '1', '3', '99')).toEqual(['2', '4']);
+  });
+
+  type Known = Parameters<typeof offerWords>[1][number];
+  const meaning = (itemId: string, stability: number | null): Known => ({
+    ...{ itemType: 'kanji', itemId, facet: 'meaning', stability },
+  });
+  const ofWord = (itemId: string, facet: Known['facet'], stability: number | null = null) =>
+    ({ itemType: 'word', itemId, facet, stability }) satisfies Known;
+  const offered = (known: readonly Known[], facets?: Parameters<typeof offerWords>[2]) =>
+    offerWords(list, known, facets).map((i) => `${i.itemType} ${i.itemId} ${i.facet}`);
+
+  it('offers the reading and the meaning of each', () => {
+    expect(offerWords(list, [meaning('海', 3), meaning('外', 2.9), meaning('森', null)])).toEqual([
+      { itemType: 'word', itemId: '1', facet: 'context' },
+      { itemType: 'word', itemId: '1', facet: 'word_meaning' },
+    ]);
+    expect(offered([meaning('海', 3)], ['word_meaning', 'context'])).toEqual([
+      'word 1 word_meaning',
+      'word 1 context',
+    ]);
+    expect(offered([meaning('海', 3)], ['context'])).toEqual(['word 1 context']);
+    expect(offered([meaning('海', 3)], [])).toEqual([]);
+    // Only the meaning of a kanji counts, and only of a kanji.
+    expect(offered([{ ...meaning('海', 9), facet: 'reading_on' }])).toEqual([]);
+    expect(offered([{ ...meaning('海', 9), itemType: 'word' }])).toEqual([]);
+  });
+
+  it('first completes the words that have started, whatever their kanji are now', () => {
+    const known = [meaning('海', 0.5), meaning('外', 7), ofWord('3', 'word_meaning')];
+    expect(offered(known)).toEqual(['word 3 context', 'word 4 context', 'word 4 word_meaning']);
+    // Several of them in the order of the list.
+    expect(offered([ofWord('1', 'context', 20), ofWord('2', 'word_meaning')])).toEqual([
+      'word 2 context',
+      'word 1 word_meaning',
+    ]);
+  });
+
+  it('a word with every facet known is not offered, nor one that is not in the list', () => {
+    const known = [
+      meaning('海', 9),
+      ofWord('1', 'context'),
+      ofWord('1', 'word_meaning'),
+      ofWord('77', 'context'),
+    ];
+    expect(offered(known)).toEqual([]);
+    // Of the facets asked for.
+    expect(offered([meaning('海', 9), ofWord('1', 'context')], ['context'])).toEqual([]);
+  });
+});
+
+describe('mastery with the words of the release (W10-2 AC5)', () => {
+  const rule = {
+    isCurriculumWord: (word: (typeof rows.word)[number]) => isCurriculumWord(ix, word),
+  };
+  const listed = wordsByRule(rows);
+  /** 海 at Strong, and all words with 海 that can unlock, at this stage. */
+  const mastery = (stage: Stage | null) => {
+    const own = listed.filter((w) => w.kanji.includes('海'));
+    expect(own.length).toBeGreaterThan(1);
+    const started = stage === null ? [] : own;
+    return kanjiMastery(
+      '海',
+      [
+        { itemType: 'kanji', itemId: '海', facet: 'meaning', stage: 'strong' },
+        ...started.map(({ itemId }) => ({
+          ...{ itemType: 'word' as const, itemId, facet: 'context' as const, stage: stage! },
+        })),
+      ],
+      ix,
+      rule,
+    );
+  };
+
+  it('a kanji whose words have all started is not mastered from its meaning alone', () => {
+    // None of its words waits any more, but they still count.
+    expect(mastery('learning').mastered).toBe(false);
+    expect(mastery('young').mastered).toBe(false);
+    expect(mastery(null).mastered).toBe(false);
+    expect(mastery('mature').mastered).toBe(true);
+  });
+
+  it('a reading counts if a word of the list shows it', () => {
+    const shown = new Set(
+      rows.wordKanji.flatMap(({ wordEntSeq, readingId }) =>
+        listed.some((w) => w.itemId === String(wordEntSeq)) ? [readingId] : [],
+      ),
+    );
+    const some = rows.kanji.filter((_, i) => i % 20 === 0);
+    const readings = some.flatMap((k) => kanjiMastery(k.literal, [], ix, rule).readings);
+    for (const { readingId, required } of readings)
+      expect(required, readingId).toBe(shown.has(readingId));
+    expect(new Set(readings.map((r) => r.required)).size).toBe(2);
   });
 });

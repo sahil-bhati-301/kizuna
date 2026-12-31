@@ -1,90 +1,63 @@
 /**
  * Simulation curriculum snapshot (W04-6): builds `content/sim/curriculum-<semver>.json.gz` from a
  * built release. The order and the look-alikes are those of the app's own track (`defaultTrack` in
- * drills, W10-1); each core reading gets up to WORDS_PER_READING curriculum words, the most
- * frequent first.
+ * drills, W10-1), and the words are its `curriculumWords`, in the same order (W10-2); each core
+ * reading names its first WORDS_PER_READING.
  * Pure: the same release gives the same bytes.
  */
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { SIM_SNAPSHOT_FORMAT, buildReleaseIndex, parseSimSnapshot } from '@kizuna/content';
-import type { ReleaseRows, SimCoreReading, SimKanji, SimSnapshot, SimWord } from '@kizuna/content';
-import { defaultTrack } from '@kizuna/drills';
-import { ALIGNED_WITHOUT_READING } from '../domain/validate/index.ts';
+import type {
+  ReleaseIndex,
+  ReleaseRows,
+  SimCoreReading,
+  SimKanji,
+  SimSnapshot,
+  SimWord,
+} from '@kizuna/content';
+import { curriculumWords, defaultTrack } from '@kizuna/drills';
 import type { Release } from './build.ts';
 import type { Row } from './tables.ts';
 
 export const WORDS_PER_READING = 2;
 
 const rows = (r: Release, name: string): readonly Row[] => r.tables[name] ?? [];
-/** Ascending; null or missing sorts last. */
-const nullsLast = (a: unknown, b: unknown): number => {
-  const x = typeof a === 'number' ? a : Infinity;
-  const y = typeof b === 'number' ? b : Infinity;
-  return x === y ? 0 : x < y ? -1 : 1;
-};
 
-/**
- * The app's track for a built release: it needs only the kanji, their parts and the look-alikes.
- * Throws if the parts form a loop, with which the app could plan no session.
- */
-export function trackOf(release: Release): ReturnType<typeof defaultTrack> {
+/** What the app's curriculum reads of a built release, as the app sees it. */
+function indexOf(release: Release): ReleaseIndex {
   const table = <T extends keyof ReleaseRows>(name: string) =>
     // Copies, because the index freezes its rows.
     rows(release, name).map((r) => ({ ...r })) as unknown as ReleaseRows[T];
-  const index = buildReleaseIndex(
+  return buildReleaseIndex(
     { semver: release.manifest.semver, contentSha256: '' },
     {
       radical: [],
       kanji: table<'kanji'>('kanji'),
       component: table<'component'>('component'),
       kanjiComponent: table<'kanjiComponent'>('kanji_component'),
-      reading: [],
-      word: [],
-      wordKanji: [],
+      reading: table<'reading'>('reading'),
+      word: table<'word'>('word'),
+      wordKanji: table<'wordKanji'>('word_kanji'),
       relation: table<'relation'>('relation'),
       featureTag: [],
       itemKeyword: [],
       idRedirect: [],
     },
   );
-  return defaultTrack(index);
 }
 
-export function buildSimSnapshot(release: Release, fingerprintSha256: string): SimSnapshot {
-  const track = trackOf(release);
-  const joyo = new Set(track.map((k) => k.literal));
+/** The app's track. Throws if the parts form a loop, with which the app could plan no session. */
+export const trackOf = (release: Release): ReturnType<typeof defaultTrack> =>
+  defaultTrack(indexOf(release));
 
-  // Curriculum words: common, and every kanji Jōyō so each is in the snapshot (stricter than
-  // validate's `some` Jōyō kanji rule, AC 2), every position
-  // aligned to a reading (or a span with none).
-  const byWord = new Map<number, Row[]>();
-  for (const r of rows(release, 'word_kanji')) {
-    const id = Number(r.wordEntSeq);
-    const list = byWord.get(id);
-    if (list) list.push(r);
-    else byWord.set(id, [r]);
-  }
-  const wordRow = new Map(rows(release, 'word').map((w) => [Number(w.entSeq), w]));
-  const candidates = new Map<string, { entSeq: number; freq: number }[]>(); // reading ID -> words
-  const wordKanji = new Map<number, Row[]>();
-  for (const [entSeq, wk] of [...byWord].sort((a, b) => a[0] - b[0])) {
-    const w = wordRow.get(entSeq);
-    if (w?.isCommon !== true || !wk.every((r) => joyo.has(String(r.kanjiLiteral)))) continue;
-    const aligned = wk.every(
-      (r) =>
-        (r.readingId !== null && r.readingId !== undefined) ||
-        ALIGNED_WITHOUT_READING.has(String(r.phenomenon)),
-    );
-    if (!aligned) continue;
-    wk.sort((a, b) => Number(a.position) - Number(b.position));
-    wordKanji.set(entSeq, wk);
-    const freq = typeof w.freqRank === 'number' ? w.freqRank : Infinity;
-    for (const id of new Set(wk.map((r) => r.readingId).filter((x) => typeof x === 'string'))) {
-      const list = candidates.get(id as string);
-      if (list) list.push({ entSeq, freq });
-      else candidates.set(id as string, [{ entSeq, freq }]);
-    }
-  }
+export function buildSimSnapshot(release: Release, fingerprintSha256: string): SimSnapshot {
+  const index = indexOf(release);
+  const track = defaultTrack(index);
+  const curriculum = curriculumWords(index);
+  /** The kanji of each of these words, by position. */
+  const wordKanji = new Map<number, Row[]>(curriculum.map((w) => [Number(w.itemId), []]));
+  for (const r of rows(release, 'word_kanji')) wordKanji.get(Number(r.wordEntSeq))?.push(r);
+  for (const own of wordKanji.values()) own.sort((a, b) => Number(a.position) - Number(b.position));
 
   const coreByKanji = new Map<string, Row[]>();
   for (const r of rows(release, 'reading'))
@@ -94,7 +67,12 @@ export function buildSimSnapshot(release: Release, fingerprintSha256: string): S
       else coreByKanji.set(String(r.kanjiLiteral), [r]);
     }
 
-  const used = new Set<number>();
+  /** By reading, the most frequent first. */
+  const wordsByReading = new Map<unknown, number[]>();
+  for (const [id, own] of wordKanji)
+    for (const reading of new Set(own.map((r) => r.readingId)))
+      wordsByReading.set(reading, [...(wordsByReading.get(reading) ?? []), id]);
+
   const kanji: SimKanji[] = track.map((k, i) => {
     const core = (coreByKanji.get(k.literal) ?? []).sort(
       (a, b) =>
@@ -102,11 +80,7 @@ export function buildSimSnapshot(release: Release, fingerprintSha256: string): S
         (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0),
     );
     const coreReadings: SimCoreReading[] = core.map((r) => {
-      const words = (candidates.get(String(r.id)) ?? [])
-        .sort((a, b) => nullsLast(a.freq, b.freq) || a.entSeq - b.entSeq)
-        .slice(0, WORDS_PER_READING)
-        .map((c) => c.entSeq);
-      for (const w of words) used.add(w);
+      const words = (wordsByReading.get(r.id) ?? []).slice(0, WORDS_PER_READING);
       return {
         id: String(r.id),
         kind: r.kind as 'on' | 'kun',
@@ -125,16 +99,11 @@ export function buildSimSnapshot(release: Release, fingerprintSha256: string): S
     };
   });
 
-  const words: SimWord[] = [...used]
-    .sort((a, b) => a - b)
-    .map((id) => {
-      const wk = wordKanji.get(id)!;
-      return {
-        id,
-        kanji: wk.map((r) => String(r.kanjiLiteral)),
-        readings: wk.map((r) => (typeof r.readingId === 'string' ? r.readingId : null)),
-      };
-    });
+  const words = [...wordKanji].map(([id, own]): SimWord => ({
+    id,
+    kanji: own.map((r) => String(r.kanjiLiteral)),
+    readings: own.map((r) => (typeof r.readingId === 'string' ? r.readingId : null)),
+  }));
   return {
     format: SIM_SNAPSHOT_FORMAT,
     release: { semver: release.manifest.semver, fingerprintSha256 },

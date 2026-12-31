@@ -31,6 +31,7 @@ const SUMMARY = {
   exercisesAnswered: 2,
   firstTryCorrect: 1,
   kanjiStarted: 1,
+  wordsStarted: 3,
   kanjiGraduated: 1,
   items: [
     { itemType: 'kanji', itemId: '日', facet: 'meaning', reviewAt: '2099-01-02T08:00:00.000Z' },
@@ -120,6 +121,9 @@ describe('SessionView', () => {
     expect(screen.getByText('1 of 2')).toBeTruthy();
     expect(screen.getByText(/2 January 2099/)).toBeTruthy();
     expect(screen.queryByText('一')).toBeNull();
+    // New words have a count of their own (W10-2).
+    expect(screen.getByText(/new kanji/i).nextSibling?.textContent).toBe('1');
+    expect(screen.getByText(/new words/i).nextSibling?.textContent).toBe('3');
     expect(server.calls).toEqual([
       'GET /:id',
       'POST /:id/answers',

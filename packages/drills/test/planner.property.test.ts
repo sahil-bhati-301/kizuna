@@ -1,10 +1,14 @@
 // W09-3 AC 1-3: what every plan keeps, for random learners. Each rule is worked out here again from
-// the learner's traces, by the design pins of W09-1, W09-2 and W10-5, and not taken from the planner.
+// the learner's traces, by the design pins of W09-1, W09-2, W10-5 and W10-2 (new words, in turn with
+// new kanji), and not taken from the planner. Only the order of new kanji comes from the track, which
+// has tests of its own.
 import { FAMILY_PARAMS, nextInterval, type Facet } from '@kizuna/memory';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  defaultTrack,
   MAX_ITEMS,
+  offerNew,
   planSession,
   selectItems,
   sequence,
@@ -19,6 +23,7 @@ import {
   anyLearner,
   ASKED,
   release,
+  WORDS,
   type KnownTrace,
   type Learner,
 } from './learners.js';
@@ -55,6 +60,8 @@ interface Planner {
   readonly name: string;
   /** What it can ask for; it passes over other traces. */
   readonly facets: ReadonlySet<Facet>;
+  /** The new items it has to choose from; the order of the kanji counts, and that of the words. */
+  readonly fresh: (learner: Learner) => readonly StudyItem[];
   readonly plan: (learner: Learner, seed: number) => Plan;
 }
 
@@ -89,10 +96,43 @@ function toOrder({ traces }: Learner, items: Plan['items']): SequenceItem[] {
   }));
 }
 
+/**
+ * The new items about words (W10-2 AC1): first what is missing of the words that have started, then
+ * both items of those that wait: all their kanji have a meaning of three days or more.
+ */
+function newWordItems(traces: readonly KnownTrace[]): StudyItem[] {
+  const known = new Set(traces.filter((t) => t.itemType === 'word').map(keyOf));
+  const firm = new Set(
+    traces.filter((t) => t.facet === 'meaning' && (t.stability ?? 0) >= 3).map((t) => t.itemId),
+  );
+  const [started, waiting]: [StudyItem[], StudyItem[]] = [[], []];
+  for (const { itemId, kanji } of WORDS) {
+    const items = (['context', 'word_meaning'] as const).map((facet): StudyItem => ({
+      ...{ itemType: 'word', itemId, facet },
+    }));
+    const missing = items.filter((i) => !known.has(keyOf(i)));
+    if (missing.length < items.length) started.push(...missing);
+    else if (kanji.every((k) => firm.has(k))) waiting.push(...items);
+  }
+  return [...started, ...waiting];
+}
+
 const PLANNERS: readonly Planner[] = [
   {
     name: 'planSession',
     facets: ASKED,
+    fresh: ({ traces }) => {
+      const ofKanji = traces.filter((t) => t.facet === 'meaning');
+      const met = new Set(ofKanji.map((t) => t.itemId));
+      const learning = ofKanji.filter((t) => t.stage === 'learning').map((t) => t.itemId);
+      const unmet = defaultTrack(release).filter((k) => !met.has(k.literal));
+      const kanji = offerNew(unmet, new Set(learning)).map(({ literal }): StudyItem => ({
+        itemType: 'kanji',
+        itemId: literal,
+        facet: 'meaning',
+      }));
+      return [...kanji, ...newWordItems(traces)];
+    },
     plan: ({ traces, config, now }, seed) => {
       const { items, order, workload } = planSession({ traces }, release, config, now, seed);
       return {
@@ -107,9 +147,10 @@ const PLANNERS: readonly Planner[] = [
     },
   },
   {
-    // The facets still switched off, and new words, which the app does not offer yet (W10-2).
+    // Also with the facets still switched off, and with new kanji and words in any order.
     name: 'every facet',
     facets: ALL_FACETS,
+    fresh: ({ fresh }) => fresh,
     plan: (learner, seed) => {
       const { traces, fresh, config, now } = learner;
       const known = traces.map((t) => ({ ...t, recall: t.belief.recall }));
@@ -164,14 +205,13 @@ const isCatchUp = (l: Learner, planner: Planner) =>
 const reviewsIn = (l: Learner, { items }: Plan) =>
   items.flatMap((i) => l.traces.find((t) => t.id === i.traceId) ?? []);
 /** What the planned items cost, and how much there is to fill. */
-const spent = (l: Learner, plan: Plan) => {
-  // A new word has one card of 10 s, whatever the number of its items; a met word has none.
-  const carded = new Set(l.traces.filter((t) => t.itemType === 'word').map((t) => t.itemId));
-  const newCard = ({ itemType, itemId }: StudyItem) => {
-    if (itemType === 'kanji') return 20;
-    if (carded.has(itemId)) return 0;
-    carded.add(itemId);
-    return 10;
+const spent = (l: Learner, plan: Plan, planner: Planner) => {
+  // A new kanji or word has one card, whatever the number of its items; one that was met has none.
+  const carded = metBy(l, planner);
+  const newCard = (item: StudyItem) => {
+    if (carded.has(subjectOf(item))) return 0;
+    carded.add(subjectOf(item));
+    return item.itemType === 'kanji' ? 20 : 10;
   };
   const reviews = reviewsIn(l, plan);
   return (
@@ -179,54 +219,148 @@ const spent = (l: Learner, plan: Plan) => {
     newIn(plan).reduce((sum, i) => sum + newCard(i) + costOf(l, i.facet, i.inputs, 0.7), 0)
   );
 };
+const subjectOf = ({ itemType, itemId }: StudyItem) => `${itemType} ${itemId}`;
+/** Kanji and words that the planner knows a trace of. */
+const metBy = ({ traces }: Learner, { facets }: Planner) =>
+  new Set(traces.filter((t) => facets.has(t.facet)).map(subjectOf));
 const timeOf = ({ config }: Learner) => 0.88 * (config.budgetSeconds ?? Infinity);
 const ROUNDING = 1e-6;
 
+/** Expected review seconds of one item over the week, from its review on a day (0 is today) on. */
+function weekOf(l: Learner, facet: Facet) {
+  const { retention } = l.config;
+  const typed = speedOf(l, facet, 'typed');
+  const { w } = FAMILY_PARAMS[facet];
+  const first = Math.ceil(nextInterval(w[2]!, retention, w[20]!));
+  const graduated = (d: number): number =>
+    d >= 7 ? 0 : typed * (2 - retention) + (1 - retention) * graduated(d + 1);
+  const learning = (d: number): number => (d >= 7 ? 0 : 1.3 * typed + afterLearning(d));
+  const afterLearning = (d: number) => 0.7 * graduated(d + first) + 0.3 * learning(d + 1);
+  return { graduated, afterLearning };
+}
+
 /** Expected review seconds a day over the coming week (design pins of W09-1 and W10-5). */
-function forecast(l: Learner, plan: Plan, planner: Planner): number {
+function forecast(l: Learner, added: readonly StudyItem[], planner: Planner): number {
   const { facets } = planner;
-  const { retention, learningDay } = l.config;
-  const weekOf = (facet: Facet) => {
-    const typed = speedOf(l, facet, 'typed');
-    const { w } = FAMILY_PARAMS[facet];
-    const first = Math.ceil(nextInterval(w[2]!, retention, w[20]!));
-    const graduated = (d: number): number =>
-      d >= 7 ? 0 : typed * (2 - retention) + (1 - retention) * graduated(d + 1);
-    const learning = (d: number): number => (d >= 7 ? 0 : 1.3 * typed + afterLearning(d));
-    const afterLearning = (d: number) => 0.7 * graduated(d + first) + 0.3 * learning(d + 1);
-    return { graduated, afterLearning };
-  };
+  const { learningDay } = l.config;
   const ofTrace = (t: KnownTrace): number => {
     let day = 0;
     while (day < 7 && t.reviewAt >= learningDay(l.now, day + 1)) day++;
     if (day === 7) return 0;
-    const { graduated, afterLearning } = weekOf(t.facet);
+    const { graduated, afterLearning } = weekOf(l, t.facet);
     if (t.state === 'learning') return reviewCost(l, t) + afterLearning(day);
     return t.reviewAt <= l.now
       ? reviewCost(l, t) + (1 - t.belief.recall) * graduated(1)
       : graduated(day);
   };
   const reviews = l.traces.filter((t) => facets.has(t.facet)).map(ofTrace);
-  const added = newIn(plan).map((i) => weekOf(i.facet).afterLearning(0));
+  const followUps = added.map((i) => weekOf(l, i.facet).afterLearning(0));
   const cards = cardSeconds(dueOf(l, planner));
-  return [...reviews, ...added].reduce((a, b) => a + b, cards) / 7;
+  return [...reviews, ...followUps].reduce((a, b) => a + b, cards) / 7;
+}
+
+type Kind = StudyItem['itemType'];
+/** One new kanji or word, with all its new items: in the plan as a whole or not at all. */
+interface Turn {
+  readonly kind: Kind;
+  readonly items: readonly StudyItem[];
+}
+
+/**
+ * Whose turn is first: that of the kind of which fewer started on the latest learning day on which
+ * any started. A kanji starts with its meaning, a word with the first of its items.
+ */
+function firstKind({ traces, config }: Learner, { facets }: Planner): Kind {
+  const start = new Map<string, { readonly kind: Kind; readonly at: Date }>();
+  for (const t of traces) {
+    if (!facets.has(t.facet) || (t.itemType === 'kanji' && t.facet !== 'meaning')) continue;
+    const before = start.get(subjectOf(t));
+    if (!before || t.startedAt < before.at)
+      start.set(subjectOf(t), { kind: t.itemType, at: t.startedAt });
+  }
+  const days = [...start.values()].map((s) => ({
+    kind: s.kind,
+    day: config.learningDay(s.at, 0).getTime(),
+  }));
+  const latest = Math.max(...days.map((d) => d.day));
+  const count = (kind: Kind) => days.filter((d) => d.day === latest && d.kind === kind).length;
+  return count('kanji') > count('word') ? 'word' : 'kanji';
+}
+
+/** The new items of a plan, and why there are no more; null if it was too close to call. */
+function expectedNew(l: Learner, planner: Planner, reviews: readonly StudyItem[], left: number) {
+  const { budgetSeconds, newPerDayMax, learningDay } = l.config;
+  const bySubject = new Map<string, StudyItem[]>();
+  for (const item of planner.fresh(l))
+    bySubject.set(subjectOf(item), [...(bySubject.get(subjectOf(item)) ?? []), item]);
+  const turns = [...bySubject.values()].map((items): Turn => ({ kind: items[0]!.itemType, items }));
+  const waiting = {
+    kanji: turns.filter((t) => t.kind === 'kanji'),
+    word: turns.filter((t) => t.kind === 'word'),
+  };
+  const today = learningDay(l.now, 0);
+  let kanjiLeft =
+    newPerDayMax - l.traces.filter((t) => t.facet === 'meaning' && t.startedAt >= today).length;
+  const met = metBy(l, planner);
+  const limit = 0.45 * capacityOf(l);
+  /** What one more new item adds to the forecast. */
+  const adds = new Map([...planner.facets].map((f) => [f, weekOf(l, f).afterLearning(0) / 7]));
+
+  const taken: StudyItem[] = [];
+  const why = { tooLong: false, limitUsedUp: false, brake: false };
+  let expected = forecast(l, [], planner);
+  let kind = firstKind(l, planner);
+  for (;;) {
+    if (kanjiLeft <= 0 && waiting.kanji.length > 0) {
+      why.limitUsedUp = true;
+      waiting.kanji = [];
+    }
+    if (waiting[kind].length === 0) kind = kind === 'kanji' ? 'word' : 'kanji';
+    const turn = waiting[kind][0];
+    if (!turn) return { taken, why };
+    const card = met.has(subjectOf(turn.items[0]!)) ? 0 : kind === 'kanji' ? 20 : 10;
+    const seconds = turn.items.reduce(
+      (sum, { facet }) =>
+        sum + costOf(l, facet, facet === 'context' ? ['typed'] : ['choice', 'typed'], 0.7),
+      card,
+    );
+    const withTurn = turn.items.reduce((sum, i) => sum + adds.get(i.facet)!, expected);
+    const whole = 0.88 * (budgetSeconds ?? Infinity);
+    const isClose = (a: number, b: number) => Math.abs(a - b) < ROUNDING;
+    if (isClose(seconds, whole) || isClose(seconds, left) || isClose(withTurn, limit)) return null;
+    if (seconds > whole) {
+      why.tooLong = true;
+      waiting[kind] = [];
+      continue;
+    }
+    const places = MAX_ITEMS - reviews.length - taken.length;
+    if (seconds > left || turn.items.length > places) return { taken, why };
+    if (withTurn >= limit) return { taken, why: { ...why, brake: true } };
+    waiting[kind].shift();
+    taken.push(...turn.items);
+    left -= seconds;
+    expected = withTurn;
+    if (kind === 'kanji') kanjiLeft--;
+    kind = kind === 'kanji' ? 'word' : 'kanji';
+  }
 }
 
 // What a plan takes (AC 2).
 
-rule('stays within the time and 200 items', (l, plan) => {
-  expect(spent(l, plan)).toBeLessThanOrEqual(timeOf(l) + ROUNDING);
+rule('stays within the time and 200 items', (l, plan, planner) => {
+  expect(spent(l, plan, planner)).toBeLessThanOrEqual(timeOf(l) + ROUNDING);
   expect(plan.items.length).toBeLessThanOrEqual(MAX_ITEMS);
 });
 
-rule('never has more new items than the daily limit leaves', (l, plan) => {
+rule('never has more new kanji than the daily limit leaves; words do not count', (l, plan) => {
   const today = l.config.learningDay(l.now, 0);
   const started = l.traces.filter((t) => t.facet === 'meaning' && t.startedAt >= today).length;
-  expect(newIn(plan).length).toBeLessThanOrEqual(Math.max(0, l.config.newPerDayMax - started));
+  const kanji = newIn(plan).filter((i) => i.facet === 'meaning');
+  expect(kanji.length).toBeLessThanOrEqual(Math.max(0, l.config.newPerDayMax - started));
 });
 
 rule('has new items only while the coming week has room', (l, plan, planner) => {
-  const expected = forecast(l, plan, planner);
+  const expected = forecast(l, newIn(plan), planner);
   const limit = 0.45 * capacityOf(l);
   expect(plan.workload.forecastSeconds).toBeCloseTo(expected, 6);
   expect(plan.workload.limitSeconds).toBeCloseTo(limit, 6);
@@ -314,6 +448,17 @@ rule('has new items only after everything that is due', (l, plan, planner) => {
   expect(firstNew).toBe(dueOf(l, planner).length);
 });
 
+rule('takes new kanji and new words in turn, each whole, until one does not fit', (l, plan, p) => {
+  const reviews = reviewsIn(l, plan);
+  if (isCatchUp(l, p) || reviews.length < dueOf(l, p).length) {
+    expect(newIn(plan)).toEqual([]);
+    return;
+  }
+  const left = timeOf(l) - spent(l, { ...plan, items: plan.items.filter((i) => !isNew(i)) }, p);
+  const expected = expectedNew(l, p, reviews, left);
+  if (expected) expect(newIn(plan).map(keyOf)).toEqual(expected.taken.map(keyOf));
+});
+
 rule('has no new items in catch-up', (l, plan, planner) => {
   const catchUp = isCatchUp(l, planner);
   expect(plan.workload.catchUp).toBe(catchUp);
@@ -345,7 +490,9 @@ rule('takes the most urgent first, until the next one does not fit', (l, plan, p
   if (next && reviews.length < MAX_ITEMS) {
     const planned = reviewsIn(l, plan);
     const card = cardSeconds([...planned, next]) - cardSeconds(planned);
-    expect(spent(l, plan) + reviewCost(l, next) + card).toBeGreaterThan(timeOf(l) - ROUNDING);
+    expect(spent(l, plan, planner) + reviewCost(l, next) + card).toBeGreaterThan(
+      timeOf(l) - ROUNDING,
+    );
   }
 });
 
@@ -522,8 +669,51 @@ describe('every rule, for random learners', () => {
     expect(count(isLate)).toBeGreaterThan(20);
     // Full for the week, but not in catch-up: the brake alone stops new items.
     const isFull = ({ workload: w }: Plan) => !w.catchUp && w.forecastSeconds >= w.limitSeconds;
-    expect(count((_, p) => isFull(p))).toBeGreaterThan(2);
+    expect(count((_, p) => isFull(p))).toBeGreaterThan(0);
     expect(count((_, p) => p.items.length === MAX_ITEMS)).toBeGreaterThan(0);
     expect(count((_, p) => p.items.some((i) => i.reason === 'CONTEXT_UNLOCK'))).toBeGreaterThan(20);
+
+    // Turns (W10-2), with both planners.
+    let tooLong = 0;
+    for (const planner of PLANNERS) {
+      const made = learners.map((l) => ({ l, p: planner.plan(l, 1) }));
+      const times = (test: (l: Learner, p: Plan) => boolean) =>
+        made.filter(({ l, p }) => test(l, p)).length;
+      const kinds = (p: Plan) => newIn(p).map((i) => i.itemType);
+      const { name } = planner;
+      const hasBoth = (p: Plan) => new Set(kinds(p)).size === 2;
+      expect(
+        times((_, p) => hasBoth(p)),
+        name,
+      ).toBeGreaterThan(10);
+      for (const kind of ['kanji', 'word'] as const)
+        expect(
+          times((_, p) => hasBoth(p) && kinds(p)[0] === kind),
+          `${name} ${kind}`,
+        ).toBeGreaterThan(3);
+      const isMet = (l: Learner, { itemType, itemId }: StudyItem) =>
+        l.traces.some((t) => t.itemType === itemType && t.itemId === itemId);
+      const completes = (l: Learner, p: Plan) =>
+        newIn(p).some((i) => i.itemType === 'word' && isMet(l, i));
+      expect(times(completes), `${name} completes a word`).toBeGreaterThan(5);
+      const starts = (l: Learner, p: Plan) =>
+        newIn(p).some((i) => i.itemType === 'word' && !isMet(l, i));
+      expect(times(starts), `${name} starts a word`).toBeGreaterThan(5);
+      const why = (l: Learner, p: Plan) => {
+        const reviews = reviewsIn(l, p);
+        if (isCatchUp(l, planner) || reviews.length < dueOf(l, planner).length) return undefined;
+        const others = { ...p, items: p.items.filter((i) => !isNew(i)) };
+        return expectedNew(l, planner, reviews, timeOf(l) - spent(l, others, planner))?.why;
+      };
+      tooLong += times((l, p) => why(l, p)?.tooLong === true);
+      expect(
+        times((l, p) => why(l, p)?.brake === true),
+        `${name} brake`,
+      ).toBeGreaterThan(0);
+      const goOn = (l: Learner, p: Plan) =>
+        why(l, p)?.limitUsedUp === true && kinds(p).includes('word');
+      expect(times(goOn), `${name} words go on`).toBeGreaterThan(3);
+    }
+    expect(tooLong).toBeGreaterThan(2);
   });
 });

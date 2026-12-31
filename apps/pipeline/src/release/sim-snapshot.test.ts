@@ -1,10 +1,11 @@
-/** W04-6: order and word selection on the fixture release, schema check, golden, committed file. */
+/** W04-6, W10-2: order and word selection on the fixture release, schema check, golden, committed file. */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { parseSimSnapshot } from '@kizuna/content';
+import { buildReleaseIndex, parseSimSnapshot, type ReleaseRows } from '@kizuna/content';
+import { curriculumWords } from '@kizuna/drills';
 import { CURRENT_RELEASE_SEMVER, buildRelease } from './build.ts';
 import type { Release } from './build.ts';
 import { fixtureIo } from './fixture.ts';
@@ -96,6 +97,33 @@ describe('sim snapshot', () => {
     expect(ids.has(14)).toBe(false); // has a kanji outside the snapshot
   });
 
+  it("has the words of the app's curriculum, in its order (W10-2)", async () => {
+    const base = await syntheticRelease();
+    // Another 日本, in which 本 has no reading of its own, as 語 in 物語.
+    const word = { ...base.tables.word![0]!, entSeq: 15, headword: '日本', freqRank: 5 };
+    const use = (position: number, kanjiLiteral: string, readingId: string | null) => ({
+      ...{ wordEntSeq: 15, position, kanjiLiteral, readingId },
+      ...{ surfaceKana: null, phenomenon: 'regular' },
+    });
+    const r = withRows(withRows(base, 'word', [{ ...word, isCommon: true }]), 'word_kanji', [
+      use(1, '本', null),
+      use(0, '日', READING_ID),
+    ]);
+    const table = (name: string) => r.tables[name]!.map((row) => ({ ...row }));
+    const index = buildReleaseIndex({ semver: '0.1.0', contentSha256: '' }, {
+      ...{ radical: [], component: [], kanjiComponent: [], relation: [], featureTag: [] },
+      ...{ itemKeyword: [], idRedirect: [], kanji: table('kanji'), reading: table('reading') },
+      ...{ word: table('word'), wordKanji: table('word_kanji') },
+    } as unknown as ReleaseRows);
+    const { words, kanji } = buildSimSnapshot(r, FP);
+    expect(words.map((w) => w.id)).toEqual([1, 15, 11]);
+    expect(words.map((w) => String(w.id))).toEqual(curriculumWords(index).map((w) => w.itemId));
+    expect(words.map((w) => [...new Set(w.kanji)].sort())).toEqual(
+      curriculumWords(index).map((w) => [...w.kanji].sort()),
+    );
+    expect(kanji.find((k) => k.literal === '日')!.coreReadings[0]!.words).toEqual([15, 11]);
+  });
+
   it('rejects a snapshot with a word whose kanji are missing', async () => {
     const s = buildSimSnapshot(await fixtureRelease(), FP);
     const bad = JSON.parse(simSnapshotJson(s)) as { words: unknown[] };
@@ -141,5 +169,10 @@ describe('committed snapshot', () => {
       expect(k.hasCoreOn).toBe(k.coreReadings.some((c) => c.kind === 'on'));
       for (const c of k.coreReadings) expect(c.words.length).toBeLessThanOrEqual(2);
     }
+    // 物語 (`ent_seq` 1502480 in JMdict): 語 has no reading of its own there (W10-2).
+    const story = s.words.find((w) => w.id === 1502480);
+    expect(story?.kanji).toEqual(['物', '語']);
+    // By frequency, and not by number: 子供, 七, 足, 百.
+    expect(s.words.slice(0, 4).map((w) => w.id)).toEqual([1307850, 1319210, 1404630, 1488000]);
   });
 });

@@ -193,6 +193,8 @@ export const sessionSummarySchema = z
     firstTryCorrect: z.number().int(),
     /** New kanji with at least one answer. */
     kanjiStarted: z.number().int(),
+    /** New words with at least one answer. */
+    wordsStarted: z.number().int(),
     /** Kanji whose learning phase ended in this session: a typed answer was right. */
     kanjiGraduated: z.number().int(),
     /** In plan order. */
