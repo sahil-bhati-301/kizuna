@@ -26,73 +26,73 @@
     },
     "recall": {
       "passed": true,
-      "share": 0.8640321500334897,
+      "share": 0.8592297476759628,
       "minShare": 0.8
     },
     "progress": {
       "passed": true,
-      "medianKanji": 124,
+      "medianKanji": 116,
       "minKanji": 33.333333333333336
     }
   },
   "learnersPassed": 3,
   "passRate": 1,
-  "p50DailyMinutes": 3.36,
-  "p90DailyMinutes": 5.41,
-  "p50TotalMinutes": 8.61,
-  "p90TotalMinutes": 9.47,
+  "p50DailyMinutes": 3.19,
+  "p90DailyMinutes": 5.82,
+  "p50TotalMinutes": 8.4,
+  "p90TotalMinutes": 9.3,
   "recall": {
     "due": {
-      "answered": 1493,
-      "correct": 1290,
-      "share": 0.8640321500334897
+      "answered": 1506,
+      "correct": 1294,
+      "share": 0.8592297476759628
     },
     "all": {
-      "answered": 1587,
-      "correct": 1353,
-      "share": 0.8525519848771267
+      "answered": 1596,
+      "correct": 1360,
+      "share": 0.8521303258145363
     },
     "dueWithoutStuck": {
-      "answered": 1493,
-      "correct": 1290,
-      "share": 0.8640321500334897
+      "answered": 1506,
+      "correct": 1294,
+      "share": 0.8592297476759628
     },
     "byFacet": {
       "meaning": {
-        "answered": 579,
-        "correct": 502,
-        "share": 0.8670120898100173
+        "answered": 548,
+        "correct": 484,
+        "share": 0.8832116788321168
       },
       "word_meaning": {
-        "answered": 437,
-        "correct": 387,
-        "share": 0.88558352402746
+        "answered": 487,
+        "correct": 411,
+        "share": 0.8439425051334702
       },
       "context": {
-        "answered": 477,
-        "correct": 401,
-        "share": 0.8406708595387841
+        "answered": 471,
+        "correct": 399,
+        "share": 0.8471337579617835
       }
     },
     "byReview": {
       "first": {
-        "answered": 776,
-        "correct": 669,
-        "share": 0.8621134020618557
+        "answered": 794,
+        "correct": 676,
+        "share": 0.8513853904282116
       },
       "second": {
-        "answered": 418,
-        "correct": 359,
-        "share": 0.8588516746411483
+        "answered": 422,
+        "correct": 353,
+        "share": 0.8364928909952607
       },
       "later": {
-        "answered": 299,
-        "correct": 262,
-        "share": 0.8762541806020067
+        "answered": 290,
+        "correct": 265,
+        "share": 0.9137931034482759
       }
     },
     "stuck": {
-      "items": 948,
+      "items": 958,
       "stuck": 0,
       "share": 0
     }
@@ -102,7 +102,7 @@
     "daysWithinGoal": 30,
     "catchUpDays": 0,
     "passed": true,
-    "kanjiIntroduced": 150
+    "kanjiIntroduced": 135
   },
   "learners": [
     {
@@ -110,21 +110,21 @@
       "daysWithinGoal": 25,
       "catchUpDays": 0,
       "passed": true,
-      "kanjiIntroduced": 124
+      "kanjiIntroduced": 116
     },
     {
       "daysStudied": 29,
       "daysWithinGoal": 29,
       "catchUpDays": 0,
       "passed": true,
-      "kanjiIntroduced": 145
+      "kanjiIntroduced": 129
     },
     {
       "daysStudied": 23,
       "daysWithinGoal": 22,
       "catchUpDays": 0,
       "passed": true,
-      "kanjiIntroduced": 107
+      "kanjiIntroduced": 101
     }
   ]
 }

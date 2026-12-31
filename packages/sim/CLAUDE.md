@@ -13,13 +13,13 @@ Synthetic learners for simulation and benchmarks (arch §8.2, §8.6). **Dev and 
 
 ## The simulated day (W09-4)
 - One session per study day, all by the app's rules: `selectItems`, `sequence` and `isPractice` from `drills`; `applyAnswer` and `reviewAt` from `memory`. Never write a second copy of a choosing rule here.
-- Two rules have no shared code and must be changed here too: a missed question's return (`domain/session.ts`, from apps/web `session-machine.ts`) and the learner's own speed (`domain/speed.ts`, from `getAnswerSpeeds`).
-- The simulation's own rules until W10-2: words unlock at meaning S ≥ 3 days, wait behind new kanji, and do not count towards `newLimit`.
+- Two rules have no shared code and must be changed here too: a missed question's return, with its distance from related ones (`domain/session.ts`, from apps/web `session-machine.ts`; both tests hold the same lists) and the learner's own speed (`domain/speed.ts`, from `getAnswerSpeeds`).
+- Words come from the snapshot, which has the app's `curriculumWords`, and unlock by `offerWords` (W10-2). `newLimit` counts kanji only.
 - New kanji come in the order of the snapshot, which is the app's track, and `offerNew` from `drills` holds look-alikes back (W10-1).
 - Teaching again (W10-5): the app's rule decides; `missedDays` from `memory` counts. What the card does to the hidden memory is `memory.reteachStrength` (0.5; ADR-0003, an assumption). `pnpm sim:workload --reteach 0` shows the gate without it: report both.
 - The choice after a card shown again has the kind `reteach`: review time, but not in the recall report.
 - `brakeShare` tries another brake than the planner's. `hardStop` ends a session at the time limit, which the app does not do.
-- The gate (`judgeGate`) has three parts: time, recall (≥ 80% of due reviews) and progress (≥ 200 kanji in 180 days for the middle learner). It fails on recall today: docs/plan/wp/W09-4.md, Handoff. Do not change the learners to make it pass.
+- The gate (`judgeGate`) has three parts: time, recall (≥ 80% of due reviews) and progress (≥ 200 kanji in 180 days for the middle learner). It fails on time today, through catch-up after a week off: docs/plan/wp/W10-2.md, Handoff. Do not change the learners to make it pass.
 - `pnpm sim:workload` runs three seeds, `pnpm sim:facets` 30 settings, on all processor cores (`cli/run-gates.ts`); the result does not depend on how many. About 0.5 s per learner on four cores.
 
 ## Ground-truth model (W04-2 Q1a, Q5; W09-6 Q1a; deliberately not FSRS)

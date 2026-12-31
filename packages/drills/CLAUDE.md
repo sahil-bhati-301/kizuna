@@ -1,6 +1,6 @@
 # drills: rules for Claude
 
-Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5), the order of a session (W09-2), rules checked with random learners (W09-3), the card of a new word (W10-7), teaching an item again (W10-5), the order of new kanji (W10-1).
+Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5), the order of a session (W09-2), rules checked with random learners (W09-3), the card of a new word (W10-7), teaching an item again (W10-5), the order of new kanji (W10-1), words in turn with kanji (W10-2).
 
 ## Public API
 
@@ -14,7 +14,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `planSession(snapshot, content, config, now, seed)` is pure: `selectItems`, then the generators, then `sequence`. `SessionPlan.workload` (forecast, limit, speeds, `catchUp`) is absent in `planner-0` plans and not in the API. `PLANNER_VERSION`: change it with any change that can alter a plan.
 - For `sim` only: `BRAKE_SHARE`, `EXERCISE_TYPE`, `LEARNING_RECALL`, `LESSON_CARD_SECONDS`, `isPractice`. `WORD_CARD_SECONDS` and `RETEACH_AFTER_DAYS` are exported too.
 - `defaultTrack(ix)`: the order of new kanji, with lesson places and look-alikes; pure, made once per index, throws on a loop in the parts. `offerNew(unmet, notYetYoung)`: which may start now. The pipeline (snapshot) and `sim` use them too.
-- `PlannerConfig.newWords`: new words for `planSession` to offer after the new kanji. None in the app until W10-2.
+- `curriculumWords(ix)`: the words of a release, the most frequent first; `isCurriculumWord(ix, word)` is the rule to pass to `kanjiMastery`. `waitingWords`: which may start now; `offerWords`: their new items, after what is missing of started words. The pipeline (snapshot) and `sim` use them too.
 - `sequence(items, seed)` returns the exercise IDs in the order to show them. Pure; it knows nothing of the release or the traces.
 - `startSession(tx, deps, learner, { idempotencyKey, mode, budgetMinutes? })` returns `{ session, nextReviewAt }`; `getSession(tx, now, id)`. Server only, on the caller's `UserTx`. `learner` comes from `account.getStudySettings`: `apps/server` passes it in.
 - `submitAnswers(tx, deps, learner, sessionId, answers)` returns `{ outcomes, events }`; `completeSession(tx, deps, learner, sessionId)` returns `{ completedAt, summary, event }` (`event` null on a repeat). The caller emits the events in the same transaction. `judge` is the pure verdict on one answer.
@@ -26,6 +26,14 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `src/grading/` imports only its own folder and `wanakana` (rule `drills-grading-wanakana-only`; tests are exempt).
 - `src/domain/exercises/`: `content.ts` (what is read from the release index), `keys.ts` (answer keys), `options.ts` (choices), `generate.ts`, `lesson-card.ts`, `word-card.ts`, `canonical-json.ts`.
 - `src/infra/exercise-spec-repo.ts` (raw SQL), `src/schema/tables.ts` (drizzle-kit only). The store's test is `packages/persistence/test/exercise-spec.test.ts`.
+
+## Decisions (W10-2)
+
+- `planner-7`: new items come in turns of one kanji or one word, with all its items or none. A word goes first if more kanji than words started on the latest day on which something started, so days with room for one new thing alternate.
+- The first turn that does not fit ends the new items. Skipping it would let the cheaper kind (a kanji adds one item to the coming week, a word two) take the room every day. Only a turn that costs more than the whole session takes its kind out.
+- `newPerDayMax` counts new kanji only. A word needs a stability of 3 days (`SnapshotTrace.stability`) for the meaning of each kanji, once: later it stays.
+- A word that lacks one of its two questions in the release is not offered.
+- `wordsStarted` in the summary needs the word's card in the plan, so completing a half-started word does not count. The event `SessionCompleted` has no such number.
 
 ## Decisions (W10-1)
 
@@ -45,7 +53,6 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 
 - `planner-4`: plans without words are the same as before.
 - A new word is one with no trace in the `known` of `selectItems`, facet and due date aside. Its card costs 10 s once, on the first item taken. `PlannedItem.wordCard` goes on one item, the one asked first in `order`, so it is chosen after `sequence`; the key is absent elsewhere.
-- How words count towards `newPerDayMax`, and the order, are unchanged (W10-2).
 - Kana forms marked `ik` or `sk` are neither `accept` nor `altValid`; `ok`, `rk` and `gikun` are, and the main form always is. `GRADER_VERSION` stays: grading is the same.
 - An E5 prompt has a `reading` when another entry has the same spelling, common or not. "Common only" would miss the owner's example 生物: なまもの is not marked common. In release 0.1.1 this adds only 22 words to 452.
 - The reading is optional, so `EXERCISE_SPEC_VERSION` stays 1 and stored specs stay valid.
