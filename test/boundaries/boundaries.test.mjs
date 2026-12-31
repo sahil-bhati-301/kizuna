@@ -45,6 +45,7 @@ const expected = {
   ],
   'domain-not-to-app': ['packages/account/src/identity/domain/impure.ts'],
   'sub-module-domain-kernel-only': ['packages/account/src/identity/domain/impure.ts'],
+  'drills-grading-wanakana-only': ['packages/drills/src/grading/impure.ts'],
   'contracts-imports-no-domain-module': ['packages/contracts/src/index.ts'],
   'sim-dev-and-ci-only': ['packages/memory/src/index.ts'],
   'no-app-to-app': ['apps/server/src/main.ts'],
@@ -95,6 +96,26 @@ test('a sub-folder domain (account identity/domain) imports nothing but kernel a
   assert.deepEqual(deps.sort(), [
     'packages/account/src/identity/domain/zone.ts',
     'packages/kernel/src/index.ts',
+  ]);
+});
+
+test('drills/grading imports nothing but its own folder and wanakana; tests are exempt (W08-1 AC1)', () => {
+  const from = (file) =>
+    result.summary.violations.filter((v) => v.from === `packages/drills/src/grading/${file}`);
+  assert.deepEqual(
+    from('impure.ts')
+      .map((v) => [v.rule.name, v.to])
+      .sort(),
+    ['drizzle-orm', 'fs', 'packages/drills/src/planner.ts', 'packages/memory/src/index.ts'].map(
+      (to) => ['drills-grading-wanakana-only', to],
+    ),
+  );
+  assert.deepEqual(from('index.ts'), []);
+  assert.deepEqual(from('grade.test.ts'), []);
+  const clean = result.modules.find((m) => m.source === 'packages/drills/src/grading/index.ts');
+  assert.deepEqual(clean.dependencies.map((d) => d.resolved).sort(), [
+    'packages/drills/src/grading/normalise.ts',
+    'wanakana',
   ]);
 });
 
