@@ -17,7 +17,7 @@
     "db:up": "docker compose up -d --wait --wait-timeout 60 && echo Postgres is ready.",
     "db:down": "docker compose down",
     "db:migrate": "drizzle-kit migrate && turbo run build --filter=@kizuna/server --output-logs=errors-only && node scripts/with-local-env.mjs pnpm --filter @kizuna/server migrate:jobs",
-    "content:load": "turbo run build --filter=@kizuna/content --output-logs=errors-only && pnpm --filter @kizuna/pipeline release:build && pnpm --filter @kizuna/pipeline release:load",
+    "content:load": "turbo run build --filter=@kizuna/drills --output-logs=errors-only && pnpm --filter @kizuna/pipeline release:build && pnpm --filter @kizuna/pipeline release:load",
     "db:roles": "turbo run build --filter=@kizuna/persistence --output-logs=errors-only && node packages/persistence/dist/roles-cli.js",
     "smoke:staging": "pnpm --filter @kizuna/smoke smoke",
     "sim:snapshot": "turbo run build --filter=@kizuna/drills --output-logs=errors-only && pnpm --filter @kizuna/pipeline sim:snapshot",

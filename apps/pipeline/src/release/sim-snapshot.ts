@@ -23,8 +23,11 @@ const nullsLast = (a: unknown, b: unknown): number => {
   return x === y ? 0 : x < y ? -1 : 1;
 };
 
-/** The track needs only the kanji, their parts and the look-alikes. */
-function trackOf(release: Release): ReturnType<typeof defaultTrack> {
+/**
+ * The app's track for a built release: it needs only the kanji, their parts and the look-alikes.
+ * Throws if the parts form a loop, with which the app could plan no session.
+ */
+export function trackOf(release: Release): ReturnType<typeof defaultTrack> {
   const table = <T extends keyof ReleaseRows>(name: string) =>
     // Copies, because the index freezes its rows.
     rows(release, name).map((r) => ({ ...r })) as unknown as ReleaseRows[T];

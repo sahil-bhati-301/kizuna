@@ -113,8 +113,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build the content package
-        run: pnpm --filter @kizuna/content build
+      - name: Build the packages the pipeline uses
+        run: pnpm turbo run build --filter=@kizuna/drills --output-logs=errors-only
 
       # Two full builds from the committed sources; the sha256 of release.json.gz must match.
       # Each build also validates the release (W03-4 Q4 a) and exits 1 when the verdict fails:

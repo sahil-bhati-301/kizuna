@@ -1,6 +1,8 @@
 // W10-1 AC 1-5: the track of new kanji, its lessons, and what the planner offers of it. The rules
 // are worked out here again from the rows, and not taken from the curriculum.
-import type { ReleaseRows } from '@kizuna/content';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { parseSimSnapshot, type ReleaseRows } from '@kizuna/content';
 import { sessionItemSchema } from '@kizuna/contracts';
 import type { SnapshotTrace } from '@kizuna/memory';
 import fc from 'fast-check';
@@ -318,6 +320,14 @@ describe('the track of the real release (AC1-2)', () => {
     const common = new Set(byRank.slice(0, 600).map((k) => k.literal));
     const early = defaultTrack(ix).slice(0, 600);
     expect(early.filter((k) => common.has(k.literal)).length).toBeGreaterThanOrEqual(500);
+  });
+
+  it('the simulation has the same track: rerun `pnpm sim:snapshot` after a change (AC6)', () => {
+    const file = new URL(`../../../content/sim/curriculum-${ix.semver}.json.gz`, import.meta.url);
+    const { kanji } = parseSimSnapshot(JSON.parse(gunzipSync(readFileSync(file)).toString()));
+    expect(kanji.map((k) => [k.literal, k.lookAlikes ?? []])).toEqual(
+      defaultTrack(ix).map((k) => [k.literal, k.lookAlikes]),
+    );
   });
 
   it('golden: the first 20 lessons', async () => {
