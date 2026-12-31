@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { isAbsolute } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -24,6 +25,12 @@ test('fills in the local database, and keeps a DATABASE_URL that is already set'
     ).stdout.trim(),
     'postgres://other',
   );
+});
+
+test('names the folder of the kanji files, wherever the command runs', () => {
+  const dir = run({}, 'node', '-p', 'process.env.CONTENT_FILES_DIR').stdout.trim();
+  assert.match(dir, /apps[\\/]pipeline[\\/]dist[\\/]release$/);
+  assert.ok(isAbsolute(dir));
 });
 
 test('passes on the exit code of the command', () => {

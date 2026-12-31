@@ -61,6 +61,13 @@ export const configSchema = z.object({
   /** Resend (W06-1 AC2): required in production; dev and test use the in-memory outbox. */
   RESEND_API_KEY: z.string().min(1).optional(),
   MAIL_FROM: z.string().min(3).optional(),
+  /**
+   * The content network that holds `releases/<semver>/` (W10-4), e.g. https://cdn.kizuna.app.
+   * Without it, and without local files, the browser gets no kanji details; studying still works.
+   */
+  CONTENT_BASE_URL: z.url({ protocol: /^https?$/, message: 'must be an http(s) URL' }).optional(),
+  /** Development only: the folder with `<semver>/web-index.json`, served by the API itself. */
+  CONTENT_FILES_DIR: z.string().min(1).optional(),
 });
 export type Config = z.infer<typeof configSchema>;
 

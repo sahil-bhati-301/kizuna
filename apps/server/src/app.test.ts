@@ -312,7 +312,7 @@ describe('request context and logs', () => {
 });
 
 describe('route table contract', () => {
-  it('real table: health, ready, the /v1/me and the /v1/sessions routes are registered, nothing else', async () => {
+  it('real table: only the routes of the contracts are registered', async () => {
     const stream = new PassThrough();
     const clock = createFakeClock(NOW);
     const { app, registered } = buildApp({
@@ -327,6 +327,7 @@ describe('route table contract', () => {
     expect([...registered].sort()).toEqual([
       'get /health',
       'get /ready',
+      'get /v1/content/release',
       'get /v1/me',
       'get /v1/sessions/:id',
       'patch /v1/me/settings',

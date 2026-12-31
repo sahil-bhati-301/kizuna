@@ -14,6 +14,7 @@ import type { AuthService } from './auth/index.js';
 import { createOriginCheck } from './auth/origin.js';
 import { normalisePath } from './auth/path.js';
 import type { Config } from './config.js';
+import { contentIndexUrl, DEV_CONTENT, serveContentFiles } from './content-files.js';
 import { createRequestCtx, resolveRequestId, setRequestUser } from './ctx.js';
 import { errorHandler, notFoundHandler } from './errors.js';
 import { createCryptoRng } from './ids.js';
@@ -32,7 +33,12 @@ export interface AppDeps {
    * absent, so every mutation is refused. `TRUST_PROXY`: client IP from X-Forwarded-For (AC6).
    */
   readonly config: Pick<Config, 'LOG_HASH_KEY'> &
-    Partial<Pick<Config, 'WEB_ORIGINS' | 'TRUST_PROXY' | 'NODE_ENV'>>;
+    Partial<
+      Pick<
+        Config,
+        'WEB_ORIGINS' | 'TRUST_PROXY' | 'NODE_ENV' | 'CONTENT_BASE_URL' | 'CONTENT_FILES_DIR'
+      >
+    >;
   readonly clock: Clock;
   readonly newId: () => string;
   /** Seeds of new sessions (unsigned 32-bit). Default: node:crypto; tests inject their own. */
@@ -79,6 +85,7 @@ export function buildApp(deps: AppDeps): BuiltApp {
       pool: deps.pool,
       logger: deps.logger,
       content: deps.content ?? (() => undefined),
+      contentIndexUrl: (semver) => contentIndexUrl(deps.config, semver),
       clock: deps.clock,
       newId: deps.newId,
       newSeed: deps.newSeed ?? createCryptoRng().nextUint32,
@@ -110,7 +117,7 @@ export function buildApp(deps: AppDeps): BuiltApp {
   const registered = new Set<string>();
   app.addHook('onRoute', (opts) => {
     // The /auth/* mount is Better Auth's, not a table route (W06-1 AC2).
-    if (opts.url === AUTH_MOUNT || opts.url === DEV_MAILBOX) return;
+    if ([AUTH_MOUNT, DEV_MAILBOX, DEV_CONTENT].includes(opts.url)) return;
     for (const method of [opts.method].flat()) registered.add(routeKey(method, opts.url));
   });
 
@@ -147,6 +154,8 @@ export function buildApp(deps: AppDeps): BuiltApp {
       return { messages: devMailbox().filter((m) => to === undefined || m.to === to) };
     });
   }
+
+  serveContentFiles(app, deps.config);
 
   app.addHook('onResponse', async (request, reply) => {
     request.log.info(

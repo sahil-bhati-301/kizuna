@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { RELEASE_TABLES } from '../release/tables.ts';
 import type { Row } from '../release/tables.ts';
@@ -15,13 +15,16 @@ import { fixtureIo } from '../release/fixture.ts';
 import { validationHook } from '../release/report.ts';
 import type { ValidationReport } from '../domain/validate/index.ts';
 import { buildAttribution } from './attribution.ts';
-import { buildChunks, CHUNK_SIZE } from './chunks.ts';
+import { buildChunks, CHUNK_SIZE, jsonBytes, sha256Hex } from './chunks.ts';
 import { DATASET_TABLES, datasetTables } from './dataset.ts';
 import { PublishRefusedError, publish } from './publish.ts';
 import { tarBytes, tarGz } from './tar.ts';
 import { kanjivgBodies, strokeSvg } from './svg.ts';
+import { buildWebIndex, webFilePaths } from './web-index.ts';
 
 const GOLDEN = join(dirname(fileURLToPath(import.meta.url)), '__golden__/publish-fixture.txt');
+
+const KANJIDIC = { source: 'kanjidic2', sourceVersion: 'v', license: 'CC BY-SA 4.0' };
 
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
 <kanjivg xmlns:kvg='http://kanjivg.tagaini.net'>
@@ -85,6 +88,42 @@ describe('publish', () => {
     for (const s of svgs)
       expect(s.bytes.toString()).toContain('Creative Commons Attribution-Share Alike 3.0');
     expect(manifest.missingStrokeSvgs).toEqual(['生']);
+  });
+
+  it('writes a browser index of the school kanji, their files and the credits (W10-4)', async () => {
+    const { release, report } = await fixture();
+    const { files, manifest, webIndex } = publish({ release, report, kanjivgXml: XML });
+    const paths = new Set(files.map((f) => f.path));
+    const written = files.find((f) => f.path === manifest.index.web)!;
+    expect(JSON.parse(written.bytes.toString())).toEqual(webIndex);
+    const school = release.tables.kanji!.filter((k) => k.isJoyo).map((k) => k.literal);
+    expect(Object.keys(webIndex.kanji)).toEqual(school);
+    expect(webIndex.kanji['生']).toEqual({ detail: manifest.index.kanji['生'], strokes: null });
+    const wanted = webFilePaths(webIndex);
+    expect(wanted.filter((p) => !paths.has(p))).toEqual([]);
+    expect(wanted).toHaveLength(3 + 2 + 1);
+    expect(wanted.at(-1)).toBe('web-index.json');
+    const names = webIndex.credits.map((c) => c.name);
+    expect(names).toEqual(expect.arrayContaining(['JMdict', 'KANJIDIC2', 'KanjiVG']));
+    expect(names).not.toContain('Tatoeba');
+    expect(names.some((n) => n.startsWith('kizuna'))).toBe(false);
+  });
+
+  it('keeps the browser index of all 2,136 school kanji under 100 KB compressed (W10-4)', () => {
+    // Hashes do not compress, so made-up ones cost as much as real ones.
+    const hash = (text: string) => sha256Hex(Buffer.from(text)).slice(0, 16);
+    const literals = Array.from({ length: 2136 }, (_, i) => String.fromCodePoint(0x4e00 + i * 9));
+    const hex = (l: string) => l.codePointAt(0)!.toString(16);
+    const index = buildWebIndex(
+      '0.1.1',
+      { kanji: literals.map((literal) => ({ literal, isJoyo: true, ...KANJIDIC })) },
+      Object.fromEntries(literals.map((l) => [l, `kanji/${hex(l)}.${hash(l)}.json`])),
+      (l) => `strokes/${hex(l)}.${hash(`s${l}`)}.svg`,
+    );
+    expect(Object.keys(index.kanji)).toHaveLength(2136);
+    const size = gzipSync(jsonBytes(index)).length;
+    expect(size).toBeGreaterThan(50_000);
+    expect(size).toBeLessThan(100_000);
   });
 
   it('extracts bodies and keeps the attribution in the SVG', () => {

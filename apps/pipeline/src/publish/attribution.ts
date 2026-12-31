@@ -60,6 +60,13 @@ export function licenceUrl(licence: string): string | null {
   return LICENCE_URLS.find(([re]) => re.test(licence))?.[1] ?? null;
 }
 
+/** The notice for KanjiVG's drawings, which are files, not rows (svg.ts states the same licence). */
+export function strokeNotice() {
+  const { name, url, text } = SOURCES.kanjivg!;
+  const license = 'CC BY-SA 3.0';
+  return { name, license, licenseUrl: licenceUrl(license), url, attribution: text };
+}
+
 export interface SourceAttribution {
   readonly source: string;
   readonly name: string;

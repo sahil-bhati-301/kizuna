@@ -1,6 +1,7 @@
 import { getMe, getStudySettings, updateSettings, type SettingsRecord } from '@kizuna/account';
 import {
   completeSessionRoute,
+  getContentReleaseRoute,
   getMeRoute,
   getSessionRoute,
   healthRoute,
@@ -36,6 +37,8 @@ export interface HandlerDeps {
   readonly logger: AppLogger;
   /** The loaded content index, or undefined until start-up has loaded it (W05-5). */
   readonly content: () => ReleaseIndex | undefined;
+  /** The address of a release's file index, or null when its files are not published (W10-4). */
+  readonly contentIndexUrl: (semver: string) => Promise<string | null>;
   readonly clock: Clock;
   readonly newId: () => string;
   /** An unsigned 32-bit random number: the seed of a new session's plan. */
@@ -182,6 +185,14 @@ export function createHandlers(deps: HandlerDeps): Record<string, RouteHandler> 
         return r;
       });
       return { completedAt: completedAt.toISOString(), summary };
+    },
+    [getContentReleaseRoute.operationId]: async (request) => {
+      requireUser(request.ctx);
+      const { semver } = loadedContent();
+      const indexUrl = await deps.contentIndexUrl(semver);
+      if (indexUrl === null)
+        throw new UnavailableError('The files of the content release are not published.');
+      return { semver, indexUrl };
     },
     [readyRoute.operationId]: async (request) => {
       try {
