@@ -1,6 +1,6 @@
 # drills: rules for Claude
 
-Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6).
+Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1).
 
 ## Public API
 - `@kizuna/drills/grading` (`src/grading/index.ts`): the only entry `apps/web` may import. `@kizuna/drills` (`src/index.ts`) re-exports it.
@@ -9,7 +9,8 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `GRADER_VERSION`: change it with any change that can alter a result, WanaKana updates included (`wanakana` is pinned exactly).
 - `generateExercise(ix, { type, input, itemId }, rng)` returns an `ExerciseSpec` (schema in `contracts`); `buildLessonCard(ix, kanji)` a `LessonCard`. Both pure. `ExerciseUnavailableError`: the release lacks the item, its meanings or enough wrong choices.
 - `putSpecs(tx, specs)` stores specs once each and returns their hashes in the order given; `hashSpec(spec)` is SHA-256 over canonical JSON. Server only. Call `putSpecs` once per transaction (lock order).
-- `planSession(snapshot, content, config, now, seed)` is pure. `PLANNER_VERSION`: change it with any change that can alter a plan.
+- `selectItems({ known, fresh }, config, now)` returns `{ items, workload }`: which items a session takes, with reason, inputs and planned seconds. Pure, for all six facets, without a content release. `known` holds every trace, due or not; `fresh` the new items in order, without known ones.
+- `planSession(snapshot, content, config, now, seed)` is pure: `selectItems`, then the generators. `SessionPlan.workload` (forecast, limit, speeds, `catchUp`) is absent in `planner-0` plans and not in the API. `PLANNER_VERSION`: change it with any change that can alter a plan.
 - `startSession(tx, deps, learner, { idempotencyKey, mode, budgetMinutes? })` returns `{ session, nextReviewAt }`; `getSession(tx, now, id)`. Server only, on the caller's `UserTx`. `learner` comes from `account.getStudySettings`: `apps/server` passes it in.
 - `submitAnswers(tx, deps, learner, sessionId, answers)` returns `{ outcomes, events }`; `completeSession(tx, deps, learner, sessionId)` returns `{ completedAt, summary, event }` (`event` null on a repeat). The caller emits the events in the same transaction. `judge` is the pure verdict on one answer.
 - `sessionRepo` (every method in `isolationRegistry`).
@@ -19,6 +20,13 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `src/grading/` imports only its own folder and `wanakana` (rule `drills-grading-wanakana-only`; tests are exempt).
 - `src/domain/exercises/`: `content.ts` (what is read from the release index), `keys.ts` (answer keys), `options.ts` (choices), `generate.ts`, `lesson-card.ts`, `canonical-json.ts`.
 - `src/infra/exercise-spec-repo.ts` (raw SQL), `src/schema/tables.ts` (drizzle-kit only). The store's test is `packages/persistence/test/exercise-spec.test.ts`.
+
+## Decisions (W09-1)
+- Cost: the answer times × (2 − chance of a right answer), plus 20 s for a lesson card. The chance is the recall, or 70% in Learning and for new items (Q3a). Speeds are the learner's own, else typed 7 s and choice 4 s. A plan fills at most 88% of the session's time.
+- Daily capacity: the daily goal, or 200 typed E1 answers for "clear all due"; never the time of this one session.
+- Brake (Q1a): new items stop before the expected review time a day over 7 learning days, today included, reaches 45% of the capacity (`BRAKE_SHARE`; W09-4 confirms it). The forecast comes from one small table per facet (`weekOf`), so it is O(traces).
+- Catch-up: due work above twice the capacity means no new items, and graduated items with recall of 50% or more go first.
+- What the release lacks is taken out before choosing. If a chosen item turns out to have no exercise (no meanings), `planSession` chooses again without it, with a fresh RNG from the same seed. A kanji started today still uses up the daily limit.
 
 ## Decisions (W08-6)
 - `attempt` is the try within one showing. An exercise shown again later in the session starts at 1 again, so a new kanji missed once can still graduate (Q1a); 2 or more always counts as missed.
@@ -32,11 +40,11 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 
 ## Decisions (W08-3)
 - Due means `reviewAt <= now` (Q1a). `OVERDUE`: the second learning day after `reviewAt` has begun.
-- Costs: typed 7 s, choice 4 s, lesson card 20 s. Items are taken in order until one does not fit; later ones never fill the gap, so new kanji appear only when everything due is in the plan.
-- Backlog: due work above twice the budget (for "clear all due": above 400 items) means no new kanji, and graduated items with recall of 50% or more go first. A session holds at most 200 items.
+- Items are taken in order until one does not fit; later ones never fill the gap, so new kanji appear only when everything due is in the plan.
+- A session holds at most 200 items.
 - The daily limit counts kanji `meaning` traces created since the current learning day began.
 - A new kanji has `traceId: null`: its trace starts with the first answer (Q2a, W08-6). Trace IDs stay on the server.
-- Facets without an exercise (readings, recognition) and items the release lacks are left out.
+- `planSession` leaves out facets without an exercise (readings, recognition).
 - `expired` is not stored: it is an active session older than 7 days (`domain/windows.ts`). Its key still returns it.
 - Two requests with one key: the second waits on the unique key, then reads the first one's session. `putSpecs` runs before the session insert in both, so they cannot deadlock.
 

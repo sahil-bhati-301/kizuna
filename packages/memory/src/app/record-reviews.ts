@@ -266,7 +266,12 @@ export async function recordReviews(
       graduated: graduated.has(entry),
       stage: traceStage(trace),
       dueAt: trace.dueAt,
-      reviewAt: reviewAt(trace, row.facet, learner.retention ?? DEFAULT_RETENTION),
+      reviewAt: reviewAt(
+        trace,
+        row.facet,
+        learner.retention ?? DEFAULT_RETENTION,
+        learner.learningDay,
+      ),
     };
   });
   return { outcomes, events };
@@ -335,6 +340,7 @@ async function applyToTrace(
     sessionId: meta.sessionId,
     occurredAt,
     exerciseType: answer.exerciseType,
+    mode: answer.mode,
     exerciseSpecHash: answer.exerciseSpecHash,
     responseRaw: answer.responseRaw,
     responseNorm: answer.responseNorm,

@@ -1,7 +1,14 @@
 import { kanjiById, wordById, type ReleaseIndex, type WordRow } from '@kizuna/content';
 import { EXERCISE_SPEC_VERSION, type ExerciseSpec } from '@kizuna/contracts';
 import type { Rng } from '@kizuna/kernel';
-import { commonWords, englishGlosses, kanjiItem, schoolKanji, wordItem } from './content.js';
+import {
+  commonWords,
+  englishGlosses,
+  kanjiItem,
+  oncePerIndex,
+  schoolKanji,
+  wordItem,
+} from './content.js';
 import type { Catalogue, MeaningItem } from './content.js';
 import { meaningKey, nearMeaningsOf, readingKey, type NearMeanings } from './keys.js';
 import { buildOptions } from './options.js';
@@ -24,8 +31,31 @@ const version = EXERCISE_SPEC_VERSION;
 const nearKanjiMeanings = nearMeaningsOf(schoolKanji);
 const nearWordMeanings = nearMeaningsOf(commonWords);
 
+const wordOf = (ix: ReleaseIndex, itemId: string): WordRow | undefined =>
+  /^\d+$/.test(itemId) ? wordById(ix, Number(itemId)) : undefined;
+
+const askable = oncePerIndex(() => new Map<string, boolean>());
+
+/**
+ * Whether the release has the item, with a meaning if that is asked for. Cheap, unlike generating
+ * the exercise; only a choice can still fail, when a release has too few other items.
+ */
+export function canAsk(ix: ReleaseIndex, type: ExerciseRequest['type'], itemId: string): boolean {
+  const known = askable(ix);
+  const key = `${type} ${itemId}`;
+  let can = known.get(key);
+  if (can === undefined) {
+    const kanji = type === 'E1' ? kanjiById(ix, itemId) : undefined;
+    const word = type === 'E1' ? undefined : wordOf(ix, itemId);
+    const item = kanji ? kanjiItem(ix, kanji) : word && wordItem(ix, word);
+    can = item !== undefined && (type === 'E4' || item.meanings.length > 0);
+    known.set(key, can);
+  }
+  return can;
+}
+
 function findWord(ix: ReleaseIndex, itemId: string): WordRow {
-  const word = /^\d+$/.test(itemId) ? wordById(ix, Number(itemId)) : undefined;
+  const word = wordOf(ix, itemId);
   if (!word) throw new ExerciseUnavailableError(`no word ${itemId} in release ${ix.semver}`);
   return word;
 }

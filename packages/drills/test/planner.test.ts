@@ -1,4 +1,6 @@
-// W08-3 AC 2-4: the pure planner over the fixture release.
+// W08-3 AC 2-4, W09-1: the pure planner over the fixture release. The choice itself (costs, forecast,
+// brake) is in select.test.ts.
+import type { ReleaseIndex } from '@kizuna/content';
 import { sessionItemSchema } from '@kizuna/contracts';
 import type { MemorySnapshot, SnapshotTrace } from '@kizuna/memory';
 import fc from 'fast-check';
@@ -17,7 +19,10 @@ const learningDay = (from: Date, n: number) =>
   new Date((Math.floor(from.getTime() / DAY) + n) * DAY);
 const config = (over: Partial<PlannerConfig> = {}): PlannerConfig => ({
   budgetSeconds: 600,
+  dailyGoalSeconds: 600,
   newPerDayMax: 5,
+  speeds: [],
+  retention: 0.9,
   learningDay,
   ...over,
 });
@@ -37,17 +42,17 @@ const trace = (over: Partial<SnapshotTrace> & Pick<SnapshotTrace, 'itemId'>): Sn
   ...over,
 });
 const belief = (recall: number) => ({ recall, alpha: 1, beta: 1, low: 0, high: 1, sd: 0.1 });
+const planOver = (
+  release: ReleaseIndex,
+  traces: readonly SnapshotTrace[],
+  over: Partial<PlannerConfig> = {},
+  seed = 1,
+) => planSession({ traces } satisfies MemorySnapshot, release, config(over), NOW, seed);
 const plan = (traces: readonly SnapshotTrace[], over: Partial<PlannerConfig> = {}, seed = 1) =>
-  planSession({ traces } satisfies MemorySnapshot, ix, config(over), NOW, seed).items;
+  planOver(ix, traces, over, seed).items;
+/** The goal "clear all due". */
+const CLEAR_ALL = { budgetSeconds: null, dailyGoalSeconds: null };
 
-const seconds = (items: readonly PlannedItem[]) =>
-  items.reduce(
-    (sum, item) =>
-      sum +
-      (item.reason === 'NEW' ? 20 : 0) +
-      item.exercises.reduce((s, e) => s + (e.spec.input === 'typed' ? 7 : 4), 0),
-    0,
-  );
 const ids = (items: readonly PlannedItem[]) => items.map((i) => i.itemId);
 const inputs = (item: PlannedItem) => item.exercises.map((e) => `${e.spec.type} ${e.spec.input}`);
 
@@ -75,11 +80,11 @@ describe('order and reasons (AC2)', () => {
     const lost = kanji.slice(0, 100).map((itemId) => trace({ itemId, belief: belief(0.3) }));
     const mid = trace({ itemId: '海', belief: belief(0.5) });
     const good = trace({ itemId: '森', belief: belief(0.8) });
-    // 102 items of 7 s are more than twice the 300 s.
-    expect(ids(plan([...lost, good, mid], { budgetSeconds: 300 })).slice(0, 2)).toEqual([
-      '海',
-      '森',
-    ]);
+    // 100 × 11.9 + 10.5 + 8.4 = 1,208.9 s: more than twice a goal of 300 s, not of 605 s. The
+    // session's own time does not matter.
+    const first = (over: Partial<PlannerConfig>) => ids(plan([...lost, good, mid], over));
+    expect(first({ dailyGoalSeconds: 300 }).slice(0, 2)).toEqual(['海', '森']);
+    expect(first({ dailyGoalSeconds: 605, budgetSeconds: 60 })[0]).toBe(lost[0]!.itemId);
     expect(ids(plan([lost[0]!, good, mid]))[0]).toBe(lost[0]!.itemId);
   });
 
@@ -97,7 +102,7 @@ describe('order and reasons (AC2)', () => {
     const golden = {
       firstDay: plan([], { budgetSeconds: 300 }),
       normal: plan(normal, { budgetSeconds: 300, newPerDayMax: 1 }),
-      catchUp: ids(plan(backlog, { budgetSeconds: 60 })),
+      catchUp: ids(plan(backlog, { budgetSeconds: 60, dailyGoalSeconds: 60 })),
     };
     await expect(JSON.stringify(golden, null, 2)).toMatchFileSnapshot('__golden__/plans.json');
   });
@@ -111,9 +116,10 @@ describe('order and reasons (AC2)', () => {
 });
 
 describe('budget and limits (AC3)', () => {
-  it('a new kanji costs 31 seconds', () => {
-    expect(plan([], { budgetSeconds: 61, newPerDayMax: 50 })).toHaveLength(1);
-    expect(plan([], { budgetSeconds: 62, newPerDayMax: 50 })).toHaveLength(2);
+  it('a new kanji costs 34.3 seconds, of 88% of the time', () => {
+    const count = (budgetSeconds: number) => plan([], { budgetSeconds, newPerDayMax: 50 }).length;
+    // 33.44, 34.32, 67.76 and 68.64 s to fill.
+    expect([38, 39, 77, 78].map(count)).toEqual([0, 1, 1, 2]);
   });
 
   it('the daily limit counts what was started in this learning day, not before', () => {
@@ -126,25 +132,24 @@ describe('budget and limits (AC3)', () => {
     expect(plan(today, { newPerDayMax: 2 })).toEqual([]);
   });
 
-  it('no new kanji while due work exceeds twice the budget', () => {
+  it('no new kanji while due work exceeds twice the daily goal', () => {
     const due = (n: number) => kanji.slice(1000, 1000 + n).map((itemId) => trace({ itemId }));
-    // 7 s each: 1 item of the 2 × 7 s is left over; 3 items are too many.
-    expect(plan(due(3), { budgetSeconds: 7 })).toHaveLength(1);
-    const reasons = (n: number) => plan(due(n), { budgetSeconds: 70 }).map((i) => i.reason);
-    expect(reasons(5)).toContain('NEW');
-    expect(reasons(21)).not.toContain('NEW');
+    // 8.05 s each: 17 make 136.85 s, 18 make 144.9 s, against 2 × 70 s.
+    const reasons = (n: number) => plan(due(n), { dailyGoalSeconds: 70 }).map((i) => i.reason);
+    expect(reasons(17)).toContain('NEW');
+    expect(reasons(18)).toEqual(Array(18).fill('DUE'));
   });
 
   it('"clear all due" plans every due item up to 200, then new kanji', () => {
     const due = (n: number) => kanji.slice(1000, 1000 + n).map((itemId) => trace({ itemId }));
-    const all = (n: number) => plan(due(n), { budgetSeconds: null });
+    const all = (n: number) => plan(due(n), CLEAR_ALL);
     expect(all(150)).toHaveLength(155);
     expect(all(250)).toHaveLength(MAX_ITEMS);
     expect(all(250).every((i) => i.reason === 'DUE')).toBe(true);
     expect(all(500)).toHaveLength(MAX_ITEMS);
   });
 
-  it('never exceeds the budget or the limit, repeats an item, or puts new before due', () => {
+  it('never exceeds the daily limit, repeats an item, or puts new before due', () => {
     const arbitraryTrace = fc.record({
       kanji: fc.integer({ min: 0, max: 300 }),
       learning: fc.boolean(),
@@ -171,7 +176,6 @@ describe('budget and limits (AC3)', () => {
             }),
           );
           const items = plan(traces, { budgetSeconds, newPerDayMax }, seed);
-          expect(seconds(items)).toBeLessThanOrEqual(budgetSeconds);
           expect(new Set(ids(items)).size).toBe(items.length);
           const exercises = items.flatMap((i) => i.exercises.map((e) => e.id));
           expect(new Set(exercises).size).toBe(exercises.length);
@@ -228,5 +232,33 @@ describe('exercises (AC4)', () => {
     ]);
     expect(ids(items)[0]).toBe('森');
     expect(items.filter((i) => i.reason !== 'NEW')).toHaveLength(1);
+  });
+
+  it('what the release lacks costs no time, counts towards nothing and ends nothing (W09-1)', () => {
+    const real = [trace({ itemId: '森' }), trace({ itemId: '海' })];
+    // First in the order, 1,820 s of work, and far too much for the coming week.
+    const gone = Array.from({ length: 200 }, (_, i) =>
+      trace({ itemId: `gone-${i}`, state: 'learning', reviewAt: ago(1) }),
+    );
+    const without = planOver(ix, real);
+    const withGone = planOver(ix, [...gone, ...real]);
+    expect(ids(without.items)).toHaveLength(7);
+    expect(ids(withGone.items)).toEqual(ids(without.items));
+    expect(withGone.workload).toEqual(without.workload);
+    expect(without.workload).toMatchObject({ catchUp: false, limitSeconds: 270 });
+
+    // A new kanji that cannot be asked for: the next one takes its place in the daily limit.
+    const noMeaning = indexOf({
+      ...rows,
+      kanji: rows.kanji.map((k) => (k.literal === '日' ? { ...k, meanings: [] } : k)),
+      itemKeyword: rows.itemKeyword.filter((k) => k.itemId !== '日'),
+    });
+    expect(ids(planOver(noMeaning, [], { newPerDayMax: 1 }).items)).toEqual(['一']);
+
+    // A due one comes first and costs 14 s, more than the 8.8 s: 森 (8.05 s) is still planned.
+    const due = [trace({ itemId: '日', belief: belief(0) }), trace({ itemId: '森' })];
+    const short = planOver(noMeaning, due, { budgetSeconds: 10 });
+    expect(ids(short.items)).toEqual(['森']);
+    expect(short).toEqual(planOver(noMeaning, due.slice(1), { budgetSeconds: 10 }));
   });
 });

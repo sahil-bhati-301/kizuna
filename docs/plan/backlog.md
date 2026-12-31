@@ -98,8 +98,9 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W08-2) drills: every kana form of an entry is accepted (AC 3), also the forms JMdict marks as irregular (`ik`) or search-only (`sk`), such as おみあげ for お土産. Decide before words appear (W10-2) whether those stay out.
 - (W08-2) drills: E5 shows only the written form, so for 生物 (せいぶつ) the meaning of its other entry, "raw food", is wrong. Decide before words appear (W10-2) whether the prompt adds the reading.
 - (W08-3) drills: with nothing due and the daily limit reached, `nextReviewAt` names the next review and not the next day with new kanji. Decide with the real Home (W13-1).
-- (W08-3 review) drills: a due item that the content release no longer has still counts towards the backlog. Look again when releases can remove items (W10-4).
 - (W08-6 review) drills: if two open sessions both introduce the same kanji, both summaries count it as started.
 - (W09 planning) drills: answer times stop when the answer is given, so reading the feedback is not part of the time budget. Compare with the clock in O-14 and the beta, then decide whether the budget adds it.
 - (W09 planning) drills: session modes `reviews` and `lessons` (§7.3) are not built; add them with the first screen that offers them.
 - (W09 planning) drills: keep look-alike kanji at least 5 questions apart (§6.6) once the pairs are in use (W10-1, W12-2).
+- (W09-1 review) drills: with `budgetMinutes: 1` and slow answers, the first item may not fit, and the learner gets no session as if nothing were due. No screen sends `budgetMinutes` yet; before one does, raise its minimum or report this case.
+- (W09-1) account: `nthLearningDayStart` takes about 0.15 ms a call, more after changes of time zone. Make it faster if planning or the snapshot gets slow.

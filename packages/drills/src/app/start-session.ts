@@ -1,13 +1,9 @@
 import type { ReleaseIndex } from '@kizuna/content';
 import { NotFoundError, type Clock } from '@kizuna/kernel';
 import type { UserTx } from '@kizuna/kernel/db';
-import { getSnapshot } from '@kizuna/memory';
-import {
-  PLANNER_VERSION,
-  planSession,
-  type PlannerConfig,
-  type PlannedItem,
-} from '../domain/planner.js';
+import { getAnswerSpeeds, getSnapshot } from '@kizuna/memory';
+import { PLANNER_VERSION, planSession, type PlannedItem } from '../domain/planner.js';
+import type { PlannerConfig } from '../domain/select.js';
 import { canResume } from '../domain/windows.js';
 import { putSpecs } from '../infra/exercise-spec-repo.js';
 import type { SessionProgress } from '../domain/progress.js';
@@ -22,8 +18,10 @@ export interface StartSessionDeps {
 }
 
 /** What the plan needs to know about the learner; `apps/server` gets it from `account`. */
-export interface StudyLearner extends Pick<PlannerConfig, 'newPerDayMax' | 'learningDay'> {
-  readonly retention: number;
+export interface StudyLearner extends Pick<
+  PlannerConfig,
+  'newPerDayMax' | 'learningDay' | 'retention'
+> {
   /** Minutes a day, or every due item. */
   readonly dailyGoal: number | 'clear-all-due';
 }
@@ -82,11 +80,17 @@ export async function startSession(
   const earlier = await sessionRepo.getByKey(tx, idempotencyKey);
   if (earlier) return { session: viewOf(earlier, now), nextReviewAt: null };
 
-  const minutes = budgetMinutes ?? learner.dailyGoal;
-  const budgetSeconds = minutes === 'clear-all-due' ? null : minutes * 60;
+  const secondsOf = (goal: StudyLearner['dailyGoal']) =>
+    goal === 'clear-all-due' ? null : goal * 60;
+  const budgetSeconds = secondsOf(budgetMinutes ?? learner.dailyGoal);
   const seed = deps.newSeed();
-  const snapshot = await getSnapshot(tx, now, { retention: learner.retention });
-  const config = { ...learner, budgetSeconds };
+  const snapshot = await getSnapshot(tx, now, learner);
+  const config: PlannerConfig = {
+    ...learner,
+    budgetSeconds,
+    dailyGoalSeconds: secondsOf(learner.dailyGoal),
+    speeds: await getAnswerSpeeds(tx),
+  };
   const plan = planSession(snapshot, deps.content, config, now, seed);
   if (plan.items.length === 0) {
     const later = snapshot.traces.map((t) => t.reviewAt.getTime()).filter((t) => t > now.getTime());

@@ -89,6 +89,8 @@ export const reviewEvent = memorySchema.table(
     sessionId: uuid('session_id').notNull(),
     occurredAt: tstz('occurred_at').notNull(),
     exerciseType: text('exercise_type').notNull(),
+    /** The input of the answer (W09-1). No default: a writer must name it. */
+    mode: text('mode').notNull(),
     exerciseSpecHash: bytea('exercise_spec_hash').notNull(),
     responseRaw: text('response_raw'),
     responseNorm: text('response_norm'),
@@ -116,6 +118,7 @@ export const reviewEvent = memorySchema.table(
     index('review_event_user_occurred_idx').on(t.userId, t.occurredAt),
     index('review_event_trace_occurred_idx').on(t.traceId, t.occurredAt),
     check('review_event_grade_check', sql`${t.grade} IN ('again', 'good')`),
+    check('review_event_mode_check', sql`${t.mode} IN ('typed', 'mc')`),
   ],
 );
 

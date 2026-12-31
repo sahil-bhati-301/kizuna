@@ -47,6 +47,10 @@ export type {
 // W07-4: the planner's view of a learner. Server only.
 export { getSnapshot } from './app/get-snapshot.js';
 export type { MemorySnapshot, SnapshotTrace } from './app/get-snapshot.js';
+// W09-1: the learner's own answer times. The median is pure; the query is server only.
+export { getAnswerSpeeds } from './app/get-answer-speeds.js';
+export { medianSeconds } from './domain/answer-speed.js';
+export type { AnswerSpeed } from './domain/answer-speed.js';
 // W07-2: commands. Server only; they run on the caller's `UserTx`.
 export { startTraces } from './app/start-traces.js';
 export type { Learner, LessonItem, StartedTrace, StartTracesResult } from './app/start-traces.js';
@@ -66,7 +70,7 @@ export { traceRepo } from './infra/trace-repo.js';
 export type { TraceRecord, TraceProgress, TraceSource } from './infra/trace-repo.js';
 export type { TraceRecordState } from './domain/row-mapping.js';
 export { reviewEventRepo } from './infra/review-event-repo.js';
-export type { ReviewEventRecord } from './infra/review-event-repo.js';
+export type { RecentLatencies, ReviewEventRecord } from './infra/review-event-repo.js';
 export { reviewIdempotencyRepo } from './infra/review-idempotency-repo.js';
 export type { IdempotencyClaim, ClaimResult } from './infra/review-idempotency-repo.js';
 export { exposureRepo } from './infra/exposure-repo.js';

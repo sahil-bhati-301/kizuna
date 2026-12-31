@@ -1,15 +1,19 @@
 export * from './grading/index.js';
 export * from './domain/exercises/index.js';
 export { hashSpec, putSpecs } from './infra/exercise-spec-repo.js';
-export { MAX_ITEMS, PLANNER_VERSION, planSession } from './domain/planner.js';
+export { MAX_ITEMS, selectItems } from './domain/select.js';
 export type {
-  PlannedExercise,
-  PlannedItem,
+  Candidates,
+  KnownItem,
   PlannerConfig,
   ReasonCode,
-  SessionFacet,
-  SessionPlan,
-} from './domain/planner.js';
+  SelectedItem,
+  Selection,
+  StudyItem,
+  Workload,
+} from './domain/select.js';
+export { PLANNER_VERSION, planSession } from './domain/planner.js';
+export type { PlannedExercise, PlannedItem, SessionFacet, SessionPlan } from './domain/planner.js';
 export { getSession, startSession } from './app/start-session.js';
 export type {
   SessionView,

@@ -21,6 +21,7 @@ import {
 import { buildReleaseIndex } from '@kizuna/content';
 import {
   exposureRepo,
+  getAnswerSpeeds,
   getSnapshot,
   recordReviews,
   reviewEventRepo,
@@ -152,6 +153,7 @@ const reviewEvent = (mark: string, traceId: string): ReviewEventRecord => ({
   sessionId: randomUUID(),
   occurredAt: at,
   exerciseType: `${mark}-exercise`,
+  mode: 'typed',
   exerciseSpecHash: new Uint8Array([1, 2, 3]),
   responseRaw: `${mark}-raw`,
   responseNorm: `${mark}-norm`,
@@ -191,6 +193,13 @@ const seedReview: Setup<ReviewEventRecord> = async (tx) => {
   await reviewEventRepo.insert(tx, e);
   return e;
 };
+/** Enough answers of one kind for a speed of their own (W09-1 Q4a). */
+const seedSpeeds: Setup<undefined> = async (tx) => {
+  for (let i = 0; i < 20; i++)
+    await reviewEventRepo.insert(tx, reviewEvent('a-private', randomUUID()));
+  if ((await getAnswerSpeeds(tx)).length !== 1) throw new Error('not readable by A');
+  return undefined;
+};
 const seedClaim: Setup<ReviewEventRecord> = async (tx) => {
   const e = reviewEvent(`a-${randomUUID()}`, randomUUID());
   await reviewIdempotencyRepo.claim(tx, {
@@ -213,11 +222,12 @@ const memoryDeps: MemoryDeps = {
   newId: () => randomUUID(),
   engineVersions: { grader: 'isolation' },
 };
+const learningDay = (from: Date, n: number) => new Date(from.getTime() + n * 86_400_000);
 /** The transaction's user, as the caller's request context would give it. */
 const learnerOf = async (tx: UserTx) => ({
   userId: (await tx.query<{ id: string }>(`SELECT current_setting('app.user_id') AS id`)).rows[0]!
     .id,
-  learningDay: (from: Date, n: number) => new Date(from.getTime() + n * 86_400_000),
+  learningDay,
 });
 const start = async (tx: UserTx, item: LessonItem) =>
   (await startTraces(tx, memoryDeps, await learnerOf(tx), [item])).created;
@@ -313,6 +323,17 @@ const memoryEntries: readonly IsolationEntry[] = [
     method: (tx, s) => reviewEventRepo.listSchedulingEvents(tx, s.traceId, at),
   }),
   entry({
+    name: 'memory.review_event.recentLatencies',
+    setup: seedReview,
+    method: (tx) =>
+      reviewEventRepo.recentLatencies(tx, { maxMs: 60_000, perKind: 100, scan: 2000 }),
+  }),
+  entry({
+    name: 'memory.getAnswerSpeeds',
+    setup: seedSpeeds,
+    method: (tx) => getAnswerSpeeds(tx),
+  }),
+  entry({
     name: 'memory.review_idempotency.claim',
     setup: seedClaim,
     // A's key: B must get its own claim, never A's reference.
@@ -361,11 +382,11 @@ const memoryEntries: readonly IsolationEntry[] = [
     name: 'memory.getSnapshot',
     setup: async (tx) => {
       const seeded = await seedStarted(tx);
-      const { traces } = await getSnapshot(tx, at);
+      const { traces } = await getSnapshot(tx, at, { learningDay });
       if (!traces.some((t) => t.id === seeded.traceId)) throw new Error('not readable by A');
       return seeded;
     },
-    method: (tx) => getSnapshot(tx, at),
+    method: (tx) => getSnapshot(tx, at, { learningDay }),
   }),
 ];
 

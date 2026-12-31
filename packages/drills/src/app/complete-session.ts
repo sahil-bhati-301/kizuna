@@ -7,7 +7,7 @@ import {
 } from '@kizuna/kernel';
 import type { UserTx } from '@kizuna/kernel/db';
 import { getSnapshot, type Learner } from '@kizuna/memory';
-import { itemKey } from '../domain/answers.js';
+import { itemKey } from '../domain/select.js';
 import { summarise, type SessionSummary } from '../domain/summary.js';
 import { canResume } from '../domain/windows.js';
 import { sessionRepo } from '../infra/session-repo.js';
@@ -47,7 +47,7 @@ export async function completeSession(
   if (!canResume(session.startedAt, now))
     throw new ConflictError('This session has expired and can no longer be completed.');
 
-  const { traces } = await getSnapshot(tx, now, { retention: learner.retention });
+  const { traces } = await getSnapshot(tx, now, learner);
   const reviewAt = new Map(traces.map((t) => [itemKey(t), t.reviewAt]));
   const summary = summarise(
     session.plan,

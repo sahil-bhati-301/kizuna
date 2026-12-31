@@ -91,6 +91,8 @@ export async function startTestDatabase(): Promise<TestDatabase> {
     },
     workerConnectionString: workerUri.toString(),
     async stop() {
+      // `end()` returns before the sockets close: a stopping server may still report on them.
+      for (const p of [pool, ...appPools]) p.on('error', () => {});
       await Promise.all(appPools.filter((p) => !p.ended).map((p) => p.end()));
       await pool.end();
       await container.stop();
