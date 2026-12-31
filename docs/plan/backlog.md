@@ -91,7 +91,6 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W07-4 review) memory: `kanjiMastery` scans all of the learner's traces on every call. Index them once for group mastery (W13).
 - (W07-5 review) scripts: the 60-line cap in `verify-summary.mjs` can cut the repeat command of a second failing property. Print the first line of every failure before the details.
 - (W08 planning) memory: a card missed and then typed right on the same day gets a stored `due_at` 3 days out while its S is about 0.2 days (recall then about 66%), because ts-fsrs keeps Good at least one day above Hard and Hard above Again. The planner follows recall (W08-3 Q1 a); decide in W09-1 whether `due_at` should hold that date too. Planned: W09-1 Q2, Q5.
-- (W08 planning) drills: decide in W09-2 whether a repeated typed answer in one session (relearn) counts for scheduling. The simulation leaves relearn steps out of FSRS; `recordReviews` counts every typed answer, and each extra miss shrinks S sharply (13.8 → 1.7 → 0.4 → 0.1 days). Planned: W09-5.
 - (W08-1 review) boundaries: the global `exclude` of `dist/` hides npm packages whose entry is under `dist/` from every npm-based rule. Limit the exclude to workspace `dist/` folders.
 - (W08-1) drills: decide in W11-2 whether romaji `honn` and `matcha` are converted as a Japanese keyboard would.
 - (W08-2) drills: `rejects` also holds spelling variants and plurals from other items, so for 中 (center) a typed "centre" is wrong, and for 原 (plain) "plains". Decide in W11-1 whether British and American spellings and plurals of an accepted meaning count as right.
@@ -104,3 +103,4 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W09 planning) drills: keep look-alike kanji at least 5 questions apart (§6.6) once the pairs are in use (W10-1, W12-2).
 - (W09-1 review) drills: with `budgetMinutes: 1` and slow answers, the first item may not fit, and the learner gets no session as if nothing were due. No screen sends `budgetMinutes` yet; before one does, raise its minimum or report this case.
 - (W09-1) account: `nthLearningDayStart` takes about 0.15 ms a call, more after changes of time zone. Make it faster if planning or the snapshot gets slow.
+- (W09-5 review) web: after a reload before a miss is saved, the question is asked again without `repeat`, so for a known kanji both answers count. Solve it with the saved outbox (W11-3).

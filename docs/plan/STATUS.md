@@ -1,9 +1,10 @@
 # STATUS
 
-Phase 1 · Week W09 (Planner v1) in progress, 2 of 6 WPs done · Updated: W09-1 (2026-12-31)
+Phase 1 · Week W09 (Planner v1) in progress, 3 of 6 WPs done · Updated: W09-5 (2026-12-31)
 
 ## Next step
-- Next: W09-5, in its own session. Plan: docs/plan/weeks/W09.md. Order: W09-5, 2, 3, 4.
+- Next: W09-2, in its own session. Plan: docs/plan/weeks/W09.md. Order: W09-2, 3, 4.
+- W09-5 done: a known kanji missed and asked again in the same session counts once; the repeat is saved as practice (`counts_for_scheduling = false`). Read typed or choice from `mode`, never from that flag.
 - W09-1 done: due dates start at the next learning day, plans use the learner's own speed, and new kanji stop when the coming week is full (45% of the daily goal).
 - The owner lets every W09 WP merge without asking once its checks pass (2026-12-31).
 - W09-6 done: the simulated learners now recall 86.1% of due reviews (before: 29.5%). Their values are fixed; a change needs an ADR.
@@ -54,7 +55,8 @@ Phase 1 · Week W09 (Planner v1) in progress, 2 of 6 WPs done · Updated: W09-1 
 - Local DB: `pnpm db:up`, `pnpm db:migrate`, `pnpm db:down`. In a cloud session, start Docker with `dockerd &` before the harness test.
 
 ## Flaky tests
-- Load timeouts under CI: sim `workload.test.ts` and pipeline `sources.test.ts` have 30 s timeouts (PRs #51, #52); turbo concurrency is capped at 2 (W06-4). None open.
+- Load timeouts under CI: sim `workload.test.ts` and pipeline `sources.test.ts` have 30 s timeouts (PRs #51, #52); turbo concurrency is capped at 2 (W06-4).
+- `sim`: once a Vitest worker timeout (`onTaskUpdate`) without a failed test, on a busy machine (W09-5). Watch it.
 
 ## Merged earlier
 - W08 (6 WPs, PRs #75–#80): grading, exercises, planner v0, answers, session screen, browser test.
