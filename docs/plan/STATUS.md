@@ -1,23 +1,25 @@
 # STATUS
 
-Phase 1 · Week W09 (Planner v1) in progress, 1 of 6 WPs done · Updated: W09-6 (2026-12-31)
+Phase 1 · Week W09 (Planner v1) in progress, 2 of 6 WPs done · Updated: W09-1 (2026-12-31)
 
 ## Next step
-- Next: W09-1, in its own session. Plan: docs/plan/weeks/W09.md. Order: W09-1, 5, 2, 3, 4.
+- Next: W09-5, in its own session. Plan: docs/plan/weeks/W09.md. Order: W09-5, 2, 3, 4.
+- W09-1 done: due dates start at the next learning day, plans use the learner's own speed, and new kanji stop when the coming week is full (45% of the daily goal).
+- The owner lets every W09 WP merge without asking once its checks pass (2026-12-31).
 - W09-6 done: the simulated learners now recall 86.1% of due reviews (before: 29.5%). Their values are fixed; a change needs an ADR.
 - W08 done: all 6 WPs merged (PRs #75–#80). Retro in docs/plan/weeks/W08.md.
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
-- The workload gate still fails with the stub planner (0 of 200 learners; p50 12.40, p90 16.15 min), because nothing slows new kanji down (W09-1). W09-4 reruns it; the CI gate stays report-only until then.
+- The workload gate still fails with the stub planner (0 of 200 learners; p50 12.40, p90 16.15 min), because the simulation does not use the real planner yet. W09-4 reruns it; the CI gate stays report-only until then.
 
 ## Active WPs
 - (none)
 
 ## Handoff notes for W09
 - Commands: `runCommand(deps, ctx, (tx, emit) => …)`; module functions take `UserTx` and return events for the caller to `emit` (pattern: `updateSettings` in packages/account). Events go in the `contracts` registry. Handlers: `defineHandler`, registered in `apps/server/src/compose.ts`.
-- User-owned tables: create in a migration, call `kernel.enable_user_rls('<schema>.<table>')`, grant `kizuna_app` explicitly, take `UserTx`, add every method to `isolationRegistry`. Next migration number: 0014.
+- User-owned tables: create in a migration, call `kernel.enable_user_rls('<schema>.<table>')`, grant `kizuna_app` explicitly, take `UserTx`, add every method to `isolationRegistry`. Next migration number: 0015.
 - Routes: add to the `contracts` table, run its `openapi` script, then add the handler in `createHandlers`.
-- `memory`: `startTraces`, `recordReviews`, `getSnapshot`. Lock order in `recordReviews`: engine version set, traces by ID, keys ascending. Check IDs and dates before calling; a trace ID that is not a UUID fails the whole batch.
-- `drills`: `planSession` (pure, `domain/planner.ts`), `startSession`, `getSession`, `submitAnswers`, `completeSession`; `grade` in `drills/grading`. Session screen: apps/web `features/session`; the reducer puts a miss back. Browser test: apps/web/e2e/session.spec.ts.
+- `memory`: `startTraces`, `recordReviews`, `getSnapshot`, `getAnswerSpeeds`. Lock order in `recordReviews`: engine version set, traces by ID, keys ascending. Check IDs and dates before calling; a trace ID that is not a UUID fails the whole batch.
+- `drills`: `selectItems` (pure, `domain/select.ts`), `planSession` (pure, `domain/planner.ts`), `startSession`, `getSession`, `submitAnswers`, `completeSession`; `grade` in `drills/grading`. Session screen: apps/web `features/session`; the reducer puts a miss back. Browser test: apps/web/e2e/session.spec.ts.
 - `drills` may import `memory`, `content` and `kernel`, not `account`; `apps/server` passes in retention, goal, daily limit and learning days.
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`.
 
