@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises';
 import {
   BRAKE_SHARE,
   isPractice,
@@ -17,7 +18,7 @@ import {
   type Trace,
 } from '@kizuna/memory';
 import fc from 'fast-check';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dayTime, type DayItem } from './day.js';
 import { reviewGroundTruth, startGroundTruth } from './memory.js';
 import {
@@ -41,6 +42,11 @@ import {
 // gate judges time, recall and progress.
 // W10-5 AC5: an item missed on three days in a row is taught again, as in the app.
 // W10-2 AC4 and AC5: words unlock and take turns with kanji by the app's own rules.
+
+// The simulations never pause by themselves, and a test process that is blocked for 60 s fails the run.
+beforeEach(async () => {
+  await setImmediate();
+});
 
 const ALL_FACETS: readonly FacetFamily[] = [
   'meaning',
