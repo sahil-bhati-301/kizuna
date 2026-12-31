@@ -79,6 +79,7 @@ describe('sim:workload CLI', () => {
     ['--brake', 'much'],
     ['--seeds', '1,x'],
     ['--seed', '-1'],
+    ['--seed', '1,2'],
     ['--speed', '3'],
   ])('exits 2 on bad input: %s %s', async (flag, value) => {
     const { code, out } = await run([...TINY, flag, value]);

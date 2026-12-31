@@ -19,6 +19,8 @@ export const DEFAULT_SNAPSHOT = resolve(ROOT, 'content/sim/curriculum-0.1.1.json
 export const DEFAULT_SEED = 20260302;
 export const DEFAULT_SEEDS: readonly number[] = [DEFAULT_SEED, 20260303, 20260304];
 
+const MAX_SEED = 0xffff_ffff;
+
 export interface CliIo {
   readonly stdout: (text: string) => void;
   readonly stderr?: (text: string) => void;
@@ -65,9 +67,11 @@ function parseArgs(argv: readonly string[]) {
   };
   if (opts.seed !== undefined && opts.seeds !== undefined)
     throw new UsageError('give --seed or --seeds, not both');
-  const seeds = (opts.seeds ?? opts.seed)
-    ?.split(',')
-    .map((raw) => parse('seeds', raw, 0, 0xffff_ffff, true));
+  const seed = number('seed', 0, MAX_SEED);
+  const seeds =
+    seed === undefined
+      ? opts.seeds?.split(',').map((raw) => parse('seeds', raw, 0, MAX_SEED, true))
+      : [seed];
   let facets: FacetFamily[] | undefined;
   if (opts.facets !== undefined) {
     facets = opts.facets.split(',').map((f) => {

@@ -107,3 +107,7 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W09-2 review) web: a reload keeps the planned order but not the distance after a missed choice: with the five questions in between answered, the choice comes back and its typed question right after it. Solve it with the saved session state (W11-3).
 - (W09-2) web: a missed question returns after five others without a look at related ones, so it can stand next to a word with that kanji. Decide when words appear (W10-2).
 - (W09-2) drills: `selectItems` counts 20 s for a lesson card for new words too, which have none. Decide in W10-2.
+- (W09-4) drills: an item missed several days in a row comes back every day as a typed question and rarely recovers; in the simulation this fails the workload gate on recall. Add a small rule (after a few misses show the lesson card and the choice again) before W23's full "leech" help, with an ADR on what it does for simulated learners. Then rerun `pnpm sim:workload` and make the CI step blocking.
+- (W09-4) sim: once the gate passes, find another overloaded setting for it to fail; all facets with 30 new kanji a day now stays within the time.
+- (W09-4) drills: `selectItems` counts new words towards `newPerDayMax`, and puts what comes first in `fresh` first. Decide in W10-2 how words and kanji share the time; with either one always first, the other is crowded out.
+- (W09-4) drills: `recognition` (E3) has only choice questions, but `selectItems` plans a typed one too. Fix before it is switched on (W30).

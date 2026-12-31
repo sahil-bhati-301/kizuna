@@ -1,6 +1,6 @@
 # sim: rules for Claude
 
-Synthetic learners for simulation and benchmarks (arch §8.2, §8.6). **Dev and CI only**: no app or module may import it (dependency-cruiser rule `sim-dev-and-ci-only`). May depend on `kernel` and `memory` only (rule `sim-imports-kernel-and-memory-only`). W04-3 drives it; W04-4 sweeps its config.
+Synthetic learners for simulation and benchmarks (arch §8.2, §8.6). **Dev and CI only**: no app or module may import it (dependency-cruiser rule `sim-dev-and-ci-only`). May depend on `kernel`, `memory` and, for the planner, `drills` only (rule `sim-imports-kernel-memory-and-drills-only`).
 
 ## Public API (import from `@kizuna/sim` only; `src/index.ts` is the single entry)
 
@@ -8,8 +8,16 @@ Synthetic learners for simulation and benchmarks (arch §8.2, §8.6). **Dev and 
 - Population: `drawLearner(rng, config)` → `{ ability }`, `drawItemDifficulty(rng, facet, config)`.
 - Memory: `GroundTruthTrace`, `forgettingCurve(t, s)`, `growStability(s, r, { a, b, c })`, `startGroundTruth(at, memory)`, `recallProbability(trace, at, { difficulty })`, `reviewGroundTruth(trace, { correct, at, difficulty }, { ...memory, a })`.
 - Answers: `simulateAnswer(rng, { mode: 'typed', recall } | { mode: 'mc', recall, k }, { dontKnowRate })`.
-- Recall report: types `RecallSummary`, `Share` (`WorkloadSummary.recall`). `src/domain/recall.ts` tallies due reviews and stuck items one learner at a time; `src/recall-gate.test.ts` holds 85% to 92% right on due reviews (200 learners, 180 days, about 1 min).
+- Recall report: types `RecallSummary`, `Share` (`WorkloadSummary.recall`). `src/domain/recall.ts` counts due reviews and stuck items one learner at a time; `src/recall-gate.test.ts` holds 85% to 92% right on due reviews without stuck items (20 learners, 180 days).
 - Latency: `drawLatencyMs(rng, mode, latency)`. Adherence: `simulateAdherence(rng, days, adherence)` → `'study' | 'break' | 'long_break'` per day.
+
+## The simulated day (W09-4)
+- One session per study day, all by the app's rules: `selectItems`, `sequence` and `isPractice` from `drills`; `applyAnswer` and `reviewAt` from `memory`. Never write a second copy of a choosing rule here.
+- Two rules have no shared code and must be changed here too: a missed question's return (`domain/session.ts`, from apps/web `session-machine.ts`) and the learner's own speed (`domain/speed.ts`, from `getAnswerSpeeds`).
+- The simulation's own rules until W10-2: words unlock at meaning S ≥ 3 days, wait behind new kanji, and do not count towards `newLimit`.
+- `brakeShare` tries another brake than the planner's. `hardStop` ends a session at the time limit, which the app does not do.
+- The gate (`judgeGate`) has three parts: time, recall (≥ 80% of due reviews) and progress (≥ 200 kanji in 180 days for the middle learner). It fails on recall today: docs/plan/wp/W09-4.md, Handoff. Do not change the learners to make it pass.
+- `pnpm sim:workload` runs three seeds, `pnpm sim:facets` 30 settings, on all processor cores (`cli/run-gates.ts`); the result does not depend on how many. About 0.5 s per learner on four cores.
 
 ## Ground-truth model (W04-2 Q1a, Q5; W09-6 Q1a; deliberately not FSRS)
 
@@ -40,7 +48,7 @@ The learners from before W09-6 (`R = exp(−t / (s · e^(−d)))`, c 2) can be r
 
 ## Rules
 
-- Import-graph rules (nothing imports sim; sim imports only kernel and memory) are enforced by dependency-cruiser and proven by `test/boundaries` (W05-6). `src/boundaries.test.ts` keeps only what it cannot express: package.json shape and dependencies, own CLAUDE.md, npm imports in sim sources, `node:` builtins only in `src/cli/`.
+- Import-graph rules (nothing imports sim; sim imports only kernel, memory and drills) are enforced by dependency-cruiser and proven by `test/boundaries` (W05-6). `src/boundaries.test.ts` keeps only what it cannot express: package.json shape and dependencies, own CLAUDE.md, npm imports in sim sources, `node:` builtins only in `src/cli/`.
 - Everything lives in `src/domain/` and is pure: the kernel `Rng` and all times are injected. No `Date.now()`, no `Math.random()`, no `new Date()` without arguments, no I/O.
 - Never mutate an input trace; return new objects.
 - Same seed and inputs give identical output. Changing the order or number of `rng` draws changes every downstream result: treat it as a behaviour change.

@@ -945,9 +945,20 @@ describe('runWorkloadGate (AC4)', { timeout: 60_000 }, () => {
 });
 
 describe('what the gate must fail (W04-3 AC6, W09-4 AC3)', { timeout: 180_000 }, () => {
+  // The planner keeps even this within the time, so it fails on recall, like the launch set.
   it('all facets on and 30 new kanji a day', () => {
     const overloaded = config({ facets: ALL_FACETS, newLimit: 30, learners: 10, days: 180 });
-    const { verdict } = runWorkloadGate(createSeededRng(2026), overloaded, LARGE);
+    const { verdict, summary } = runWorkloadGate(createSeededRng(2026), overloaded, LARGE);
+    expect(verdict).toBe('fail');
+    expect(summary.gate.recall.passed).toBe(false);
+  });
+
+  it('answers that take far longer than planned, by their time', () => {
+    // Over 60 s each, so they never count towards the learner's own speed.
+    const sim = steady(3, { typed: { medianMs: 61_000, sigma: 0 } });
+    const slow = config({ sim, learners: 3, days: 60 });
+    const { gate, verdict } = runWorkloadGate(createSeededRng(7), slow, SMALL).summary;
+    expect(gate.time.passed).toBe(false);
     expect(verdict).toBe('fail');
   });
 
