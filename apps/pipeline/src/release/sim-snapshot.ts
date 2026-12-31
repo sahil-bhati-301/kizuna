@@ -1,13 +1,14 @@
 /**
  * Simulation curriculum snapshot (W04-6): builds `content/sim/curriculum-<semver>.json.gz` from a
- * built release. Q1 a: the stand-in order is the KANJIDIC2 frequency rank (kanji without one
- * after, by school grade then stroke count, then code point); each core reading gets up to
- * WORDS_PER_READING curriculum words, the most frequent first. The real track is W10.
+ * built release. The order and the look-alikes are those of the app's own track (`defaultTrack` in
+ * drills, W10-1); each core reading gets up to WORDS_PER_READING curriculum words, the most
+ * frequent first.
  * Pure: the same release gives the same bytes.
  */
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { SIM_SNAPSHOT_FORMAT, parseSimSnapshot } from '@kizuna/content';
-import type { SimCoreReading, SimKanji, SimSnapshot, SimWord } from '@kizuna/content';
+import { SIM_SNAPSHOT_FORMAT, buildReleaseIndex, parseSimSnapshot } from '@kizuna/content';
+import type { ReleaseRows, SimCoreReading, SimKanji, SimSnapshot, SimWord } from '@kizuna/content';
+import { defaultTrack } from '@kizuna/drills';
 import { ALIGNED_WITHOUT_READING } from '../domain/validate/index.ts';
 import type { Release } from './build.ts';
 import type { Row } from './tables.ts';
@@ -15,7 +16,6 @@ import type { Row } from './tables.ts';
 export const WORDS_PER_READING = 2;
 
 const rows = (r: Release, name: string): readonly Row[] => r.tables[name] ?? [];
-const cp = (s: string): number => s.codePointAt(0) ?? 0;
 /** Ascending; null or missing sorts last. */
 const nullsLast = (a: unknown, b: unknown): number => {
   const x = typeof a === 'number' ? a : Infinity;
@@ -23,17 +23,36 @@ const nullsLast = (a: unknown, b: unknown): number => {
   return x === y ? 0 : x < y ? -1 : 1;
 };
 
+/**
+ * The app's track for a built release: it needs only the kanji, their parts and the look-alikes.
+ * Throws if the parts form a loop, with which the app could plan no session.
+ */
+export function trackOf(release: Release): ReturnType<typeof defaultTrack> {
+  const table = <T extends keyof ReleaseRows>(name: string) =>
+    // Copies, because the index freezes its rows.
+    rows(release, name).map((r) => ({ ...r })) as unknown as ReleaseRows[T];
+  const index = buildReleaseIndex(
+    { semver: release.manifest.semver, contentSha256: '' },
+    {
+      radical: [],
+      kanji: table<'kanji'>('kanji'),
+      component: table<'component'>('component'),
+      kanjiComponent: table<'kanjiComponent'>('kanji_component'),
+      reading: [],
+      word: [],
+      wordKanji: [],
+      relation: table<'relation'>('relation'),
+      featureTag: [],
+      itemKeyword: [],
+      idRedirect: [],
+    },
+  );
+  return defaultTrack(index);
+}
+
 export function buildSimSnapshot(release: Release, fingerprintSha256: string): SimSnapshot {
-  const joyoRows = rows(release, 'kanji')
-    .filter((k) => k.isJoyo === true)
-    .sort(
-      (a, b) =>
-        nullsLast(a.freqRank, b.freqRank) ||
-        nullsLast(a.grade, b.grade) ||
-        nullsLast(a.strokes, b.strokes) ||
-        cp(String(a.literal)) - cp(String(b.literal)),
-    );
-  const joyo = new Set(joyoRows.map((k) => String(k.literal)));
+  const track = trackOf(release);
+  const joyo = new Set(track.map((k) => k.literal));
 
   // Curriculum words: common, and every kanji Jōyō so each is in the snapshot (stricter than
   // validate's `some` Jōyō kanji rule, AC 2), every position
@@ -76,8 +95,8 @@ export function buildSimSnapshot(release: Release, fingerprintSha256: string): S
     }
 
   const used = new Set<number>();
-  const kanji: SimKanji[] = joyoRows.map((k, i) => {
-    const core = (coreByKanji.get(String(k.literal)) ?? []).sort(
+  const kanji: SimKanji[] = track.map((k, i) => {
+    const core = (coreByKanji.get(k.literal) ?? []).sort(
       (a, b) =>
         (a.kind === b.kind ? 0 : a.kind === 'on' ? -1 : 1) ||
         (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0),
@@ -97,8 +116,9 @@ export function buildSimSnapshot(release: Release, fingerprintSha256: string): S
       };
     });
     return {
-      literal: String(k.literal),
+      literal: k.literal,
       order: i + 1,
+      ...(k.lookAlikes.length > 0 && { lookAlikes: k.lookAlikes }),
       hasCoreOn: coreReadings.some((r) => r.kind === 'on'),
       hasCoreKun: coreReadings.some((r) => r.kind === 'kun'),
       coreReadings,

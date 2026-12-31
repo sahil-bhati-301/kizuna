@@ -23,6 +23,8 @@ export type {
 } from './domain/select.js';
 export { PLANNER_VERSION, planSession } from './domain/planner.js';
 export type { PlannedExercise, PlannedItem, SessionFacet, SessionPlan } from './domain/planner.js';
+export { defaultTrack, LOOK_ALIKE_SCORE, offerNew } from './domain/curriculum.js';
+export type { LessonPlace, TrackKanji } from './domain/curriculum.js';
 export { sequence } from './domain/sequence.js';
 export type { SequenceItem } from './domain/sequence.js';
 export { getSession, startSession } from './app/start-session.js';

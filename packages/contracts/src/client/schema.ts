@@ -293,6 +293,11 @@ export interface components {
                 text: string;
             }[];
         };
+        LessonPlace: {
+            number: number;
+            position: number;
+            size: number;
+        };
         Me: {
             entitlements: string[];
             onboarded: boolean;
@@ -357,6 +362,7 @@ export interface components {
             itemId: string;
             /** @enum {string} */
             itemType: "kanji" | "word";
+            lesson?: components["schemas"]["LessonPlace"];
             lessonCard: components["schemas"]["LessonCard"] | null;
             /** @enum {string} */
             reason: "DUE" | "OVERDUE" | "RETEACH" | "NEW" | "CONTEXT_UNLOCK";

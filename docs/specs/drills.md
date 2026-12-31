@@ -108,6 +108,7 @@ The planner is a pure function, `plan(snapshot, content, config, now, seed)`. Th
 
 - **Default track.** Frequency-weighted and component-first, in topological order: 木 before 林 and 森, and a component's keyword before the first kanji that uses it. Lessons hold 5–8 items with a coherent theme or shared component. → arch §6.5
 - **Stagger, then contrast.** Two highly confusable kanji are never introduced in the same lesson. The second arrives once the first is Young or better, along with a contrast card. → arch §6.5
+- **The rules built (W10-1).** Common means the newspaper frequency rank. A lesson has 5 to 8 kanji and is a chapter: it may take several days, because the daily limit and the brake decide how many kanji a session holds. A highly confusable pair is a `visual_similar` relation with a score of at least 0.9. The learner's place in the track follows from their traces, so no cursor is stored. → arch §6.5
 - **Alternative tracks:** JLPT (approximate) and school grade (Kyōiku). A track is ordering configuration, not code. → arch §6.5
 - **Vocabulary.** Once a kanji's meaning reaches S ≥ 3 days, the learner gets 1–3 common words per core reading (frequency-ranked), which creates context traces. A word unlocks only when all of its kanji qualify (§4.1). → arch §6.5
 

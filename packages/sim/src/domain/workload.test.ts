@@ -1216,3 +1216,25 @@ describe('what the gate must fail (W04-3 AC6, W09-4 AC3)', { timeout: 180_000 },
     expect(verdict).toBe('fail');
   });
 });
+
+describe('look-alikes (W10-1 AC6)', () => {
+  it('the second of a pair waits until the first is Young, as in the app', () => {
+    const [first, second, third] = SMALL.kanji.map((k) => k.literal) as [string, string, string];
+    const pair = (literal: string) => (literal === first ? [second] : [first]);
+    const curriculum = {
+      ...SMALL,
+      kanji: SMALL.kanji.map((k, i) => (i < 2 ? { ...k, lookAlikes: pair(k.literal) } : k)),
+    };
+    const run = (over: typeof SMALL | typeof curriculum) =>
+      simulateLearner(createSeededRng(5), config({ days: 20 }), over, { adherent: true });
+    expect(run(SMALL).days[0]!.newKanji.slice(0, 2)).toEqual([first, second]);
+    const { days } = run(curriculum);
+    expect(days[0]!.newKanji.slice(0, 2)).toEqual([first, third]);
+    const started = days.findIndex((d) => d.newKanji.includes(second));
+    const right = days.findIndex((d) =>
+      d.items.some((i) => i.traceId === `${first}:meaning` && i.mode === 'typed' && i.correct),
+    );
+    expect(right).toBeGreaterThanOrEqual(0);
+    expect(started).toBeGreaterThan(right);
+  });
+});

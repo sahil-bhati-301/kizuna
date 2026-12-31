@@ -76,7 +76,7 @@ describe('order and reasons (AC2)', () => {
       trace({ itemId: '職', state: 'learning', reviewAt: ago(1.5) }),
       trace({ itemId: '空', reviewAt: new Date(NOW.getTime() + 1) }),
     ]);
-    expect(ids(items)).toEqual(['職', '犬', '森', '海', '日', '一', '人', '年', '大']);
+    expect(ids(items)).toEqual(['職', '犬', '森', '海', '日', '一', '三', '王', '玉']);
     expect(items.map((i) => i.reason).slice(3)).toEqual(['DUE', ...Array(5).fill('NEW')]);
   });
 
@@ -213,10 +213,10 @@ describe('budget and limits (AC3)', () => {
   it('the daily limit counts what was started in this learning day, not before', () => {
     const at = (startedAt: Date) => (itemId: string) =>
       trace({ itemId, startedAt, reviewAt: new Date(NOW.getTime() + DAY) });
-    const today = ['日', '一', '人'].map(at(new Date('2026-12-31T00:00:00Z')));
-    const yesterday = ['年', '大'].map(at(new Date('2026-12-30T23:59:59Z')));
+    const today = ['日', '一', '三'].map(at(new Date('2026-12-31T00:00:00Z')));
+    const yesterday = ['王', '玉'].map(at(new Date('2026-12-30T23:59:59Z')));
     const items = plan([...today, ...yesterday]);
-    expect(ids(items)).toEqual(['十', '二']);
+    expect(ids(items)).toEqual(['国', '人']);
     expect(plan(today, { newPerDayMax: 2 })).toEqual([]);
   });
 
@@ -319,7 +319,7 @@ describe('exercises (AC4)', () => {
       ['海', 'DUE', true],
       ['日', 'NEW', false],
     ]);
-    expect(PLANNER_VERSION).toBe('planner-5');
+    expect(PLANNER_VERSION).toBe('planner-6');
   });
 
   it('leaves out what the release or the catalogue does not have', () => {

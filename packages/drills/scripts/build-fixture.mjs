@@ -26,6 +26,8 @@ const picked = tables.word.filter(
 const spellings = new Set(picked.map((w) => w.headword));
 const words = tables.word.filter((w) => forms(w).some((f) => spellings.has(f)));
 const wordIds = new Set(words.map((w) => w.entSeq));
+const parts = tables.kanji_component.filter((c) => school.has(c.kanjiLiteral));
+const slugs = new Set(parts.map((c) => c.componentSlug));
 
 const fixture = {
   // Sources and licences: KANJIDIC2 and JMdict (EDRDG, CC BY-SA 4.0), our own keywords.
@@ -62,8 +64,16 @@ const fixture = {
     isCommon,
   })),
   wordKanji: tables.word_kanji
-    .filter((k) => wordIds.has(k.wordEntSeq) && school.has(k.kanjiLiteral))
+    .filter((k) => wordIds.has(k.wordEntSeq))
     .map((k) => [k.wordEntSeq, k.position, k.kanjiLiteral]),
+  // KanjiVG (CC BY-SA 3.0): the parts of each school kanji, and the kanji that a part is.
+  kanjiComponent: parts.map((c) => [c.kanjiLiteral, c.componentSlug, c.depth]),
+  component: tables.component
+    .filter((c) => c.kanjiLiteral !== null && slugs.has(c.slug))
+    .map((c) => [c.slug, c.kanjiLiteral]),
+  lookAlike: tables.relation
+    .filter((r) => r.kind === 'visual_similar' && school.has(r.fromId) && school.has(r.toId))
+    .map((r) => [r.fromId, r.toId, r.weight]),
 };
 const out = here('../test/fixtures/release.json.gz');
 writeFileSync(out, gzipSync(JSON.stringify(fixture), { level: 9 }));

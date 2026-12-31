@@ -20,6 +20,7 @@ import {
 } from './report.ts';
 import type { ValidationRun } from './report.ts';
 import { releaseGz, sha256, summaryText } from './serialise.ts';
+import { trackOf } from './sim-snapshot.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../../..');
 const releasesDir = join(root, 'content/releases');
@@ -63,6 +64,8 @@ try {
     },
   );
   if (!run) throw new Error('the validation hook did not run');
+  // Stops here if the parts form a loop: the app could plan no session with such a release (W10-1).
+  trackOf(release);
   const dir = join(
     resolve(outArg ?? join(root, 'apps/pipeline/dist/release')),
     release.manifest.semver,

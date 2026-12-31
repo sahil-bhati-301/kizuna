@@ -17,8 +17,10 @@ export interface SimCoreReading {
 
 export interface SimKanji {
   readonly literal: string;
-  /** Stand-in order, 1-based (W04-6 Q1 a: frequency rank, then grade, then strokes). */
+  /** The place in the app's track, from 1 (W10-1). */
   readonly order: number;
+  /** The kanji it is easily confused with; absent when there are none. */
+  readonly lookAlikes?: readonly string[];
   readonly hasCoreOn: boolean;
   readonly hasCoreKun: boolean;
   readonly coreReadings: readonly SimCoreReading[];
@@ -94,6 +96,12 @@ export function parseSimSnapshot(value: unknown): SimSnapshot {
   });
   const literals = new Set(kanji.map((k) => k.literal));
   if (literals.size !== kanji.length) fail('duplicate kanji');
+  for (const k of kanji)
+    for (const other of k.lookAlikes === undefined
+      ? []
+      : arr(k.lookAlikes, `${k.literal}.lookAlikes`))
+      if (!literals.has(other as string))
+        fail(`${k.literal} has unknown look-alike ${String(other)}`);
   for (const w of words)
     for (const k of w.kanji)
       if (!literals.has(k)) fail(`word ${w.id} has kanji ${k} not in the snapshot`);

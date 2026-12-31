@@ -1,6 +1,6 @@
 # drills: rules for Claude
 
-Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5), the order of a session (W09-2), rules checked with random learners (W09-3), the card of a new word (W10-7), teaching an item again (W10-5).
+Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5), the order of a session (W09-2), rules checked with random learners (W09-3), the card of a new word (W10-7), teaching an item again (W10-5), the order of new kanji (W10-1).
 
 ## Public API
 
@@ -13,6 +13,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `selectItems({ known, fresh }, config, now)` returns `{ items, workload }`: which items a session takes, with reason, inputs and planned seconds. Pure, for all six facets, without a content release. `known` holds every trace, due or not; `fresh` the new items in order, without known ones.
 - `planSession(snapshot, content, config, now, seed)` is pure: `selectItems`, then the generators, then `sequence`. `SessionPlan.workload` (forecast, limit, speeds, `catchUp`) is absent in `planner-0` plans and not in the API. `PLANNER_VERSION`: change it with any change that can alter a plan.
 - For `sim` only: `BRAKE_SHARE`, `EXERCISE_TYPE`, `LEARNING_RECALL`, `LESSON_CARD_SECONDS`, `isPractice`. `WORD_CARD_SECONDS` and `RETEACH_AFTER_DAYS` are exported too.
+- `defaultTrack(ix)`: the order of new kanji, with lesson places and look-alikes; pure, made once per index, throws on a loop in the parts. `offerNew(unmet, notYetYoung)`: which may start now. The pipeline (snapshot) and `sim` use them too.
 - `PlannerConfig.newWords`: new words for `planSession` to offer after the new kanji. None in the app until W10-2.
 - `sequence(items, seed)` returns the exercise IDs in the order to show them. Pure; it knows nothing of the release or the traces.
 - `startSession(tx, deps, learner, { idempotencyKey, mode, budgetMinutes? })` returns `{ session, nextReviewAt }`; `getSession(tx, now, id)`. Server only, on the caller's `UserTx`. `learner` comes from `account.getStudySettings`: `apps/server` passes it in.
@@ -26,9 +27,16 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `src/domain/exercises/`: `content.ts` (what is read from the release index), `keys.ts` (answer keys), `options.ts` (choices), `generate.ts`, `lesson-card.ts`, `word-card.ts`, `canonical-json.ts`.
 - `src/infra/exercise-spec-repo.ts` (raw SQL), `src/schema/tables.ts` (drizzle-kit only). The store's test is `packages/persistence/test/exercise-spec.test.ts`.
 
+## Decisions (W10-1)
+
+- `PLANNER_VERSION` is `planner-6`. `domain/curriculum.ts` has the rules: frequency rank, each kanji after its parts of every depth, lessons of 5 to 8 around one part, looking at most 30 kanji ahead.
+- `LOOK_ALIKE_SCORE` is 0.9: 13 pairs in release 0.1.1. Below it come nine pairs with 斗 (0.70 to 0.75), then about 2,800 with exactly 2/3, "one part of two the same", which mixes 持/待 with 仮/伝. More pairs: add them by hand to `content/relations/visual-curated.yaml`, not by lowering the limit.
+- In a session, a kanji waits if a look-alike is known with stage `learning`, or comes before it among the unmet ones. A kanji that waits does not hold back those built from it.
+- `PlannedItem.lesson` is on `NEW` items only. The answer key for a typed meaning is made once per index (it took most of the time of a plan).
+
 ## Decisions (W10-5)
 
-- `PLANNER_VERSION` is `planner-5`. A due item with `missedDays` of 3 or more (`RETEACH_AFTER_DAYS`) is taught again: reason `RETEACH`, the card, the choice, then the typed question (`context`: no choice). Its place among the due items, its schedule and `isPractice` are as for any review.
+- `planner-5`: a due item with `missedDays` of 3 or more (`RETEACH_AFTER_DAYS`) is taught again: reason `RETEACH`, the card, the choice, then the typed question (`context`: no choice). Its place among the due items, its schedule and `isPractice` are as for any review.
 - One card for each kanji or word, paid by the first of its items taken; it also counts in the catch-up sum and the forecast. A word taught again has `wordCard` on the first `RETEACH` item in `order`, not on an ordinary review asked earlier, where it would give the answer away.
 - No choice in the release: `planSession` plans the item as an ordinary review.
 - `submitAnswers` writes one `lesson` exposure for each kanji or word taught again, with the first saved answer to one of its `RETEACH` items, at the session's `startedAt`. The session lock makes it once.
@@ -112,7 +120,8 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 
 ## How to test
 
-- `pnpm verify:affected` from the repo root. Tests are `src/**/*.test.ts` and `test/` (Vitest, fast-check for properties). `test/fixtures/release.json.gz` holds every school kanji and about 2,500 words; rewrite it with `node packages/drills/scripts/build-fixture.mjs` after a `release:build`, then update `test/__golden__/exercises.json` with `vitest run -u` and the golden plans as below; the import rule is tested in test/boundaries/.
+- `pnpm verify:affected` from the repo root. Tests are `src/**/*.test.ts` and `test/` (Vitest, fast-check for properties). `test/fixtures/release.json.gz` holds every school kanji with its parts and look-alikes, and about 2,500 words; rewrite it with `node packages/drills/scripts/build-fixture.mjs` after a `release:build`, then update `test/__golden__/exercises.json` with `vitest run -u` and the golden plans as below; the import rule is tested in test/boundaries/.
 - `test/planner.property.test.ts` (W09-3) checks every rule of a plan with random learners, once through `planSession` and once through `selectItems` and `sequence` with every facet and new words. It works the rules out again, so a changed rule must be changed there too. A failure starts with the command that repeats it; run that directly, because turbo strips the variables. `DRILLS_PROPERTY_RUNS=1000` searches longer.
 - `test/learners.ts` makes the learners: every trace is a history of answers run through `memory`. New kinds of learners go there.
+- `test/__golden__/track.json` holds the first 20 lessons; after a wanted change, `vitest run -u` and read them.
 - Golden plans (`test/__golden__/plans.json`, six named learners) cannot be updated while `PLANNER_VERSION` and the release stay the same. After a version change: `UPDATE_GOLDEN=1 pnpm --filter @kizuna/drills exec vitest run test/planner.test.ts -t golden`.

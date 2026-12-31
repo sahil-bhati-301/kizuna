@@ -5,7 +5,7 @@ import { normaliseReading } from '../../grading/reading.js';
 import { byText, kanaForms, oncePerIndex, sameSpelling } from './content.js';
 import type { Catalogue, Meaning, MeaningItem } from './content.js';
 
-type MeaningKey = Extract<ExerciseAnswerKey, { kind: 'meaning' }>;
+export type MeaningKey = Extract<ExerciseAnswerKey, { kind: 'meaning' }>;
 type ReadingKey = Extract<ExerciseAnswerKey, { kind: 'reading' }>;
 
 /** Which letters a text holds at least once, and at least twice (some letters share a bit). */

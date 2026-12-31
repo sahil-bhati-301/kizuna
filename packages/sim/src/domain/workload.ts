@@ -4,6 +4,7 @@ import {
   isPractice,
   LEARNING_RECALL,
   LESSON_CARD_SECONDS,
+  offerNew,
   selectItems,
   sequence,
   WORD_CARD_SECONDS,
@@ -20,6 +21,7 @@ import {
   reviewAt,
   scheduleTyped,
   startTrace,
+  traceStage,
   type Answer,
   type CountingAnswer,
   type FacetFamily,
@@ -250,6 +252,7 @@ export function simulateLearner(
   let kanjiLessons = curriculum.kanji
     .map((k) => ({
       literal: k.literal,
+      lookAlikes: k.lookAlikes ?? [],
       items: kanjiFacetsAtLesson(facets, k).map((facet) => kanjiItem(k.literal, facet)),
     }))
     .filter((k) => k.items.length > 0);
@@ -313,7 +316,12 @@ export function simulateLearner(
       st.missedDays = missedDays(st.counting, st.taughtAgain, learningDay);
     }
 
-    const offeredKanji = kanjiLessons.slice(0, config.newLimit);
+    const notYetYoung = new Set(
+      known
+        .filter((st) => st.facet === 'meaning' && traceStage(st.trace) === 'learning')
+        .map((st) => st.itemId),
+    );
+    const offeredKanji = offerNew(kanjiLessons, notYetYoung).slice(0, config.newLimit);
     const offered = new Set(offeredKanji.map((k) => k.literal));
     const fresh = [...openFacets, ...offeredKanji.flatMap((k) => k.items), ...openWords];
     const { items: selected, workload } = selectItems(

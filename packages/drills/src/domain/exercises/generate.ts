@@ -11,7 +11,7 @@ import {
   wordItem,
 } from './content.js';
 import type { Catalogue, MeaningItem } from './content.js';
-import { meaningKey, nearMeaningsOf, readingKey, type NearMeanings } from './keys.js';
+import { meaningKey, nearMeaningsOf, readingKey, type MeaningKey } from './keys.js';
 import { buildOptions } from './options.js';
 
 /** `itemId` is a content ID: the kanji for E1, `ent_seq` as text for E4 and E5. */
@@ -29,8 +29,20 @@ export class ExerciseUnavailableError extends Error {
 }
 
 const version = EXERCISE_SPEC_VERSION;
-const nearKanjiMeanings = nearMeaningsOf(schoolKanji);
-const nearWordMeanings = nearMeaningsOf(commonWords);
+/** Looking for near meanings takes most of the time of a plan, so each key is made once. */
+const meaningKeysOf = (catalogueOf: (ix: ReleaseIndex) => Catalogue) => {
+  const nearOf = nearMeaningsOf(catalogueOf);
+  return oncePerIndex((ix) => {
+    const made = new Map<string, MeaningKey>();
+    return (item: MeaningItem): MeaningKey => {
+      const key = made.get(item.id) ?? meaningKey(item, nearOf(ix));
+      made.set(item.id, key);
+      return key;
+    };
+  });
+};
+const kanjiKeys = meaningKeysOf(schoolKanji);
+const wordKeys = meaningKeysOf(commonWords);
 
 const wordOf = (ix: ReleaseIndex, itemId: string): WordRow | undefined =>
   /^\d+$/.test(itemId) ? wordById(ix, Number(itemId)) : undefined;
@@ -85,11 +97,11 @@ function meaning(
   prompt: { readonly text: string; readonly reading?: string },
   item: MeaningItem,
   catalogue: Catalogue,
-  near: () => NearMeanings,
+  keyOf: (item: MeaningItem) => MeaningKey,
   rng: Rng,
 ): ExerciseSpec {
   if (item.meanings.length === 0) throw new ExerciseUnavailableError(`${item.id} has no meaning`);
-  if (input === 'typed') return { version, type, input, prompt, key: meaningKey(item, near()) };
+  if (input === 'typed') return { version, type, input, prompt, key: keyOf(item) };
   const options = buildOptions(item, catalogue, rng);
   if (!options) throw new ExerciseUnavailableError(`too few wrong choices for ${item.id}`);
   return {
@@ -115,14 +127,7 @@ export function generateExercise(
     case 'E1': {
       const kanji = findKanji(ix, request.itemId);
       const item = kanjiItem(ix, kanji);
-      return meaning(
-        request,
-        { text: kanji.literal },
-        item,
-        schoolKanji(ix),
-        () => nearKanjiMeanings(ix),
-        rng,
-      );
+      return meaning(request, { text: kanji.literal }, item, schoolKanji(ix), kanjiKeys(ix), rng);
     }
     case 'E4':
       return wordReading(ix, findWord(ix, request.itemId));
@@ -135,7 +140,7 @@ export function generateExercise(
         text: word.headword,
         ...(sameSpelling(ix, word).length > 0 && { reading: word.kana }),
       };
-      return meaning(request, prompt, item, commonWords(ix), () => nearWordMeanings(ix), rng);
+      return meaning(request, prompt, item, commonWords(ix), wordKeys(ix), rng);
     }
   }
 }

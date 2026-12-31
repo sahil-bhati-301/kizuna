@@ -1141,6 +1141,9 @@
               }
             ]
           },
+          "lesson": {
+            "$ref": "#/components/schemas/LessonPlace"
+          },
           "wordCard": {
             "$ref": "#/components/schemas/WordCard"
           },
@@ -1245,6 +1248,32 @@
           "meanings",
           "readings",
           "words"
+        ],
+        "additionalProperties": false
+      },
+      "LessonPlace": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "number",
+          "position",
+          "size"
         ],
         "additionalProperties": false
       },
