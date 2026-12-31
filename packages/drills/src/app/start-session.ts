@@ -41,6 +41,8 @@ export interface SessionView {
   readonly completedAt: Date | null;
   /** Empty once expired. */
   readonly items: readonly PlannedItem[];
+  /** Exercise IDs in the order to show them; absent for a session planned without one. */
+  readonly order?: readonly string[];
   readonly progress: SessionProgress;
 }
 
@@ -61,6 +63,7 @@ function viewOf(record: SessionRecord, now: Date): SessionView {
     startedAt,
     completedAt,
     items: expired ? [] : plan.items,
+    ...(plan.order && { order: expired ? [] : plan.order }),
     progress,
   };
 }

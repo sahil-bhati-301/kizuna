@@ -17,6 +17,10 @@ export type Step =
     };
 export type ExerciseStep = Extract<Step, { kind: 'exercise' }>;
 
+/** Why a step is there. `RELEARN`, a repeat in this session, is not in the plan. */
+export const reasonOf = (step: Step): SessionItem['reason'] | 'RELEARN' =>
+  step.kind === 'exercise' && step.repeat ? 'RELEARN' : step.item.reason;
+
 export interface Feedback {
   /** The idempotency key of the answer: the server's reply names it. */
   readonly answerKey: string;
@@ -56,25 +60,32 @@ export type SessionAction =
 
 export const initialState: SessionState = { phase: 'loading' };
 
-/** A missed exercise returns after this many others (drills.md 6.6). */
+/** A missed exercise returns after this many others, whatever the planned order (drills.md 6.6). */
 export const REPEAT_AFTER = 5;
 
-/** What is still to do. After a reload that leaves out what was answered before. */
-function stepsOf({ items, progress }: StudySession): Step[] {
-  return items.flatMap((item): Step[] => {
-    const open = item.exercises.filter(({ id, spec }) => {
-      const done = progress[id];
-      return !done || (spec.input === 'choice' && !done.correct);
-    });
-    if (open.length === 0) return [];
-    const steps = open.map((exercise): Step => ({
-      kind: 'exercise',
-      item,
-      exercise,
-      repeat: progress[exercise.id] !== undefined,
-    }));
-    const isNew = open.length === item.exercises.length;
-    return item.lessonCard && isNew ? [{ kind: 'lesson', item }, ...steps] : steps;
+/**
+ * What is still to do, in the planned order, or item by item in a session planned without one.
+ * After a reload that leaves out what was answered before.
+ */
+function stepsOf({ items, order, progress }: StudySession): Step[] {
+  const isOpen = ({ id, spec }: SessionExercise) =>
+    !progress[id] || (spec.input === 'choice' && !progress[id].correct);
+  const all = items.flatMap((item) => item.exercises.map((exercise) => ({ item, exercise })));
+  const byId = new Map(all.map((e) => [e.exercise.id, e]));
+  const planned = order ? order.flatMap((id) => byId.get(id) ?? []) : all;
+  // With an order, a card is only for an item without any answer. Without one, it also comes back
+  // with a missed choice, as it did when those sessions were planned.
+  const needsCard = ({ lessonCard, exercises }: SessionItem) =>
+    lessonCard !== null && exercises.every((e) => (order ? !progress[e.id] : isOpen(e)));
+
+  const seen = new Set<SessionItem>();
+  return planned.flatMap(({ item, exercise }): Step[] => {
+    if (!isOpen(exercise)) return [];
+    const repeat = progress[exercise.id] !== undefined;
+    const step: Step = { kind: 'exercise', item, exercise, repeat };
+    const isFirst = !seen.has(item);
+    seen.add(item);
+    return isFirst && needsCard(item) ? [{ kind: 'lesson', item }, step] : [step];
   });
 }
 
@@ -86,21 +97,30 @@ function advance(steps: readonly Step[]): SessionState {
     : { phase: 'answering', step, rest };
 }
 
+/** Puts a step behind the `count`-th exercise from `start` on, or at the end if there are fewer. */
+function insertAfter(steps: readonly Step[], start: number, count: number, step: Step): Step[] {
+  let at = start;
+  // Right behind an exercise, so never between a lesson card and its question.
+  for (let left = count; left > 0 && at < steps.length; at++)
+    if (steps[at]!.kind === 'exercise') left--;
+  return [...steps.slice(0, at), step, ...steps.slice(at)];
+}
+
 /**
- * Puts a missed exercise back, after five other exercises or at the end. What follows it for the
- * same item waits too: nobody types a meaning before choosing it right.
+ * Puts a missed exercise back, after five other exercises or at the end. The typed exercise that
+ * follows a missed choice waits too, with as many others in between as before: nobody types a
+ * meaning before choosing it right.
  */
 function putBack(missed: ExerciseStep, rest: readonly Step[]): Step[] {
   const isSame = (step: Step) => step.kind === 'exercise' && step.item === missed.item;
+  const returning: Step = { ...missed, repeat: true };
   const others = rest.filter((step) => !isSame(step));
-  const returning: Step[] = [{ ...missed, repeat: true }, ...rest.filter(isSame)];
-  let exercises = 0;
-  // Right after an exercise, so never between a lesson card and its question.
-  const after = others.findIndex(
-    (step) => step.kind === 'exercise' && ++exercises === REPEAT_AFTER,
-  );
-  const at = after === -1 ? others.length : after + 1;
-  return [...others.slice(0, at), ...returning, ...others.slice(at)];
+  const steps = insertAfter(others, 0, REPEAT_AFTER, returning);
+
+  const typedAt = rest.findIndex(isSame);
+  if (typedAt === -1) return steps;
+  const between = rest.slice(0, typedAt).filter((step) => step.kind === 'exercise').length;
+  return insertAfter(steps, steps.indexOf(returning) + 1, between, rest[typedAt]!);
 }
 
 /** The feedback on an answer, and whether its question returns. */

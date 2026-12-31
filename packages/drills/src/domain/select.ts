@@ -14,7 +14,7 @@ export const MAX_ITEMS = 200;
 const DEFAULT_SPEED: Speed = { typed: 7, choice: 4 };
 const LESSON_CARD_SECONDS = 20;
 /** The chance of a right answer in Learning and for a new item (Q3a). */
-const LEARNING_RECALL = 0.7;
+export const LEARNING_RECALL = 0.7;
 /** The rest of the time stays free: slow answers take longer than the median suggests (Q3a). */
 const FILL_SHARE = 0.88;
 /** New items stop when expected reviews reach this share of the daily capacity (Q1a). */
@@ -36,7 +36,8 @@ export const EXERCISE_TYPE = {
 } as const satisfies Record<Facet, string>;
 type ExerciseType = (typeof EXERCISE_TYPE)[Facet];
 
-export type ReasonCode = 'DUE' | 'OVERDUE' | 'NEW';
+/** `CONTEXT_UNLOCK`: a new word whose kanji the learner knows. None is offered before W10-2. */
+export type ReasonCode = 'DUE' | 'OVERDUE' | 'NEW' | 'CONTEXT_UNLOCK';
 export type ExerciseInput = 'choice' | 'typed';
 /** Seconds for one answer. */
 export type Speed = Readonly<Record<ExerciseInput, number>>;
@@ -240,7 +241,8 @@ export function selectItems(
       if (newLeft <= 0 || withItem / FORECAST_DAYS >= limitSeconds) break;
       const inputs = inputsFor(item.facet, true);
       const seconds = LESSON_CARD_SECONDS + costOf(item.facet, inputs, LEARNING_RECALL);
-      if (!add({ ...item, reason: 'NEW', traceId: null, inputs, seconds })) break;
+      const reason = item.itemType === 'word' ? 'CONTEXT_UNLOCK' : 'NEW';
+      if (!add({ ...item, reason, traceId: null, inputs, seconds })) break;
       weekSeconds = withItem;
       newLeft--;
     }
