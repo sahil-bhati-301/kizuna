@@ -329,6 +329,11 @@ const memoryEntries: readonly IsolationEntry[] = [
     method: (tx) => exposureRepo.insert(tx, exposure('b-own')),
   }),
   entry({
+    name: 'memory.review_idempotency.listUsed',
+    setup: seedRecorded,
+    method: async (tx, s) => [...(await reviewIdempotencyRepo.listUsed(tx, [s.key]))],
+  }),
+  entry({
     name: 'memory.startTraces',
     setup: seedStarted,
     // A's item: B must get a trace of their own.

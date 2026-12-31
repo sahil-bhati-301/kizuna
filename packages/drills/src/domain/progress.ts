@@ -33,10 +33,12 @@ export function addToProgress(
     const at = occurredAt.toISOString();
     const before = next[exerciseId];
     const isFirst = before === undefined || at < before.firstAt;
+    // At the same instant a miss wins, so that the order still does not matter.
+    const isTie = before?.firstAt === at;
     next[exerciseId] = {
       answers: (before?.answers ?? 0) + 1,
       firstAt: isFirst ? at : before.firstAt,
-      firstTryCorrect: isFirst ? clean : before.firstTryCorrect,
+      firstTryCorrect: isFirst ? clean : before.firstTryCorrect && (clean || !isTie),
       correct: correct || (before?.correct ?? false),
       graduated: graduated || (before?.graduated ?? false),
     };

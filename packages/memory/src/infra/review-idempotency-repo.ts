@@ -39,4 +39,14 @@ export const reviewIdempotencyRepo = {
     if (!earlier) throw new Error('review_idempotency: key conflicts but its row is not visible');
     return { claimed: false, ...earlier };
   },
+
+  /** Which of these keys the user has already used. */
+  async listUsed(tx: UserTx, keys: readonly string[]): Promise<ReadonlySet<string>> {
+    const { rows } = await tx.query<{ key: string }>(
+      `SELECT idempotency_key AS key FROM memory.review_idempotency
+        WHERE user_id = ${CURRENT_USER} AND idempotency_key = ANY($1::text[])`,
+      [keys],
+    );
+    return new Set(rows.map((r) => r.key));
+  },
 };

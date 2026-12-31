@@ -112,6 +112,12 @@ describe('addToProgress', () => {
     expect(oneByOne).toEqual(expected);
   });
 
+  it('of two answers at the same instant a miss is the first try', () => {
+    const pair = [saved(1, true), saved(1, false)];
+    for (const order of [pair, pair.toReversed()])
+      expect(addToProgress({}, order).x1).toMatchObject({ firstTryCorrect: false, correct: true });
+  });
+
   it('a right answer with help is right, but not on the first try', () => {
     expect(addToProgress({}, [saved(1, true, { clean: false })]).x1).toMatchObject({
       correct: true,

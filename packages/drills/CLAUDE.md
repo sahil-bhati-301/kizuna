@@ -26,6 +26,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - Answers are accepted for 28 days (`GoneError`), also after completion: then progress moves but the summary does not (Q2a). Completing works for 7 days (`ConflictError`), also with no answers.
 - `alt_valid` is saved as wrong with the class `R_ALT_VALID` until W11-1. NUL characters are dropped before storing.
 - A key that belongs to an answer about another item is `rejected` (`key_reused`). The same key for another exercise of the same item is a `duplicate`.
+- A rejected answer saves nothing, not even the start of a new kanji.
 - "Graduated" means the answer moved the item out of Learning, whatever its stage: after a miss the stage can still be `learning`.
 - Locks: the session row, new traces, then the order of `recordReviews`.
 

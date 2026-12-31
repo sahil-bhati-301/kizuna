@@ -3,7 +3,9 @@ import type { UserTx } from '@kizuna/kernel/db';
 import {
   clampOccurredAt,
   recordReviews,
+  reviewIdempotencyRepo,
   startTraces,
+  traceRepo,
   type Learner,
   type ReviewAnswer,
   type Stage,
@@ -55,6 +57,39 @@ export interface SubmitAnswersResult {
 }
 
 /**
+ * The trace IDs of the new items in a batch, by `itemKey`. An item starts only for an answer whose
+ * key is unused, so a refused answer never counts as a kanji learned today.
+ */
+async function startNewItems(
+  tx: UserTx,
+  deps: EventDeps,
+  learner: Learner,
+  sessionId: string,
+  answers: readonly (PlacedExercise & { readonly answer: SubmittedAnswer })[],
+): Promise<ReadonlyMap<string, string>> {
+  const fresh = answers.filter(({ item }) => item.traceId === null);
+  if (fresh.length === 0) return new Map();
+  const used = await reviewIdempotencyRepo.listUsed(
+    tx,
+    fresh.map(({ answer }) => answer.idempotencyKey),
+  );
+  const toStart = fresh.filter(({ answer }) => !used.has(answer.idempotencyKey));
+  if (toStart.length > 0)
+    await startTraces(
+      tx,
+      deps,
+      learner,
+      toStart.map(({ item }) => item),
+      { sessionId },
+    );
+  const traces = await traceRepo.getByItems(
+    tx,
+    fresh.map(({ item }) => item),
+  );
+  return new Map(traces.map((t) => [itemKey(t), t.id]));
+}
+
+/**
  * Grades a batch of answers against the session's stored exercises and saves each exactly once, on
  * the caller's transaction (W08-6). The first answer to a new item starts its trace. Answers are
  * also accepted after completion; the summary then stays as it was (Q2a). READ COMMITTED only.
@@ -76,28 +111,46 @@ export async function submitAnswers(
     throw new GoneError('This session is too old: its answers can no longer be saved.');
 
   const placed = exercisesById(session.plan);
-  const known = answers.flatMap((answer) => {
-    const place = placed.get(answer.exerciseId);
-    return place ? [{ answer, ...place }] : [];
-  });
-
-  const newItems = known.flatMap(({ item }) => (item.traceId === null ? [item] : []));
-  const started =
-    newItems.length > 0 ? await startTraces(tx, deps, learner, newItems, { sessionId }) : null;
-  const newTraceIds = new Map(
-    [...(started?.created ?? []), ...(started?.existing ?? [])].map((t) => [itemKey(t), t.id]),
-  );
-  const traceIdOf = ({ item }: PlacedExercise): string => {
-    const id = item.traceId ?? newTraceIds.get(itemKey(item));
-    if (id === undefined) throw new Error('memory_trace: a started trace is missing');
-    return id;
+  const outcomeOf = new Map<SubmittedAnswer, AnswerOutcome>();
+  const reject = (answer: SubmittedAnswer, reason: 'unknown_exercise' | 'key_reused') => {
+    const { idempotencyKey, exerciseId } = answer;
+    outcomeOf.set(answer, { idempotencyKey, exerciseId, status: 'rejected', reason });
   };
 
-  const reviews = known.map(({ answer, item, exercise }): ReviewAnswer => {
+  /** Within the batch a key belongs to the item it is first sent with. */
+  const itemOfKey = new Map<string, string>();
+  const placedAnswers = answers.flatMap((answer) => {
+    const place = placed.get(answer.exerciseId);
+    if (!place) {
+      reject(answer, 'unknown_exercise');
+      return [];
+    }
+    const key = itemKey(place.item);
+    const owner = itemOfKey.get(answer.idempotencyKey) ?? key;
+    itemOfKey.set(answer.idempotencyKey, owner);
+    if (owner !== key) {
+      reject(answer, 'key_reused');
+      return [];
+    }
+    return [{ answer, ...place }];
+  });
+
+  const newTraceIds = await startNewItems(tx, deps, learner, session.id, placedAnswers);
+  const known = placedAnswers.flatMap(({ answer, item, exercise }) => {
+    const traceId = item.traceId ?? newTraceIds.get(itemKey(item));
+    // No trace and nothing started: every answer to this item had a key from elsewhere.
+    if (traceId === undefined) {
+      reject(answer, 'key_reused');
+      return [];
+    }
+    return [{ answer, exercise, traceId }];
+  });
+
+  const reviews = known.map(({ answer, exercise, traceId }): ReviewAnswer => {
     const { spec } = exercise;
     return {
       idempotencyKey: answer.idempotencyKey,
-      traceId: traceIdOf({ item, exercise }),
+      traceId,
       mode: spec.input === 'choice' ? 'mc' : 'typed',
       occurredAt: answer.occurredAt,
       exerciseType: spec.type,
@@ -115,24 +168,18 @@ export async function submitAnswers(
     tx,
     { clock: deps.clock, newId: deps.newId, engineVersions },
     learner,
-    { sessionId, sessionStartedAt: startedAt, answers: reviews },
+    { sessionId: session.id, sessionStartedAt: startedAt, answers: reviews },
   );
 
   const saved: SavedAnswer[] = [];
-  const outcomeOf = new Map<SubmittedAnswer, AnswerOutcome>();
-  known.forEach(({ answer, exercise }, i) => {
+  known.forEach(({ answer, exercise, traceId }, i) => {
     const { idempotencyKey, exerciseId } = answer;
     const outcome = recorded[i]!;
     if (outcome.status === 'unknown_trace')
       throw new Error('memory_trace: a planned trace is missing');
     const { status, correct, stage, reviewAt } = outcome;
-    if (outcome.traceId !== reviews[i]!.traceId) {
-      outcomeOf.set(answer, {
-        idempotencyKey,
-        exerciseId,
-        status: 'rejected',
-        reason: 'key_reused',
-      });
+    if (outcome.traceId !== traceId) {
+      reject(answer, 'key_reused');
       return;
     }
     if (status === 'recorded')
@@ -155,16 +202,7 @@ export async function submitAnswers(
     });
   });
   if (saved.length > 0)
-    await sessionRepo.setProgress(tx, sessionId, addToProgress(session.progress, saved));
+    await sessionRepo.setProgress(tx, session.id, addToProgress(session.progress, saved));
 
-  const outcomes = answers.map(
-    (answer): AnswerOutcome =>
-      outcomeOf.get(answer) ?? {
-        idempotencyKey: answer.idempotencyKey,
-        exerciseId: answer.exerciseId,
-        status: 'rejected',
-        reason: 'unknown_exercise',
-      },
-  );
-  return { outcomes, events };
+  return { outcomes: answers.map((answer) => outcomeOf.get(answer)!), events };
 }

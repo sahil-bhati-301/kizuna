@@ -465,12 +465,21 @@ describe.skipIf(!run)('/v1/sessions', () => {
       const [one, two] = session.items;
       const used = answer(one!.exercises[0]!);
       await submit(A, session.id, [used]);
-      const { reviews } = await stateOf(A);
+      const before = await stateOf(A);
       const { idempotencyKey } = used;
       expect(
         await submit(A, session.id, [answer(two!.exercises[0]!, { idempotencyKey })]),
       ).toMatchObject([{ status: 'rejected', reason: 'key_reused' }]);
-      expect((await stateOf(A)).reviews).toEqual(reviews);
+      expect(await stateOf(A)).toEqual(before);
+      // Also when both come in one batch: the second kanji is not started.
+      const key = { idempotencyKey: randomUUID() };
+      expect(
+        await submit(A, session.id, [
+          answer(one!.exercises[0]!, key),
+          answer(two!.exercises[0]!, { ...key, occurredAt: at(-1000).toISOString() }),
+        ]),
+      ).toMatchObject([{ status: 'recorded' }, { status: 'rejected', reason: 'key_reused' }]);
+      expect((await stateOf(A)).traces).toHaveLength(1);
     });
 
     it('a real reading that was not asked for is saved as wrong with its own class', async () => {
@@ -688,7 +697,6 @@ describe.skipIf(!run)('/v1/sessions', () => {
       ]);
       const completions = async () =>
         (await outbox(A)).filter((e) => e.type === 'SessionCompleted');
-      const { items: _items, ...counts } = summary;
       const event = await completions();
       expect(event).toMatchObject([
         {
@@ -699,7 +707,11 @@ describe.skipIf(!run)('/v1/sessions', () => {
             mode: 'daily',
             startedAt: T0.toISOString(),
             completedAt,
-            ...counts,
+            answers: 1,
+            exercisesAnswered: 1,
+            firstTryCorrect: 1,
+            kanjiStarted: 1,
+            kanjiGraduated: 0,
           },
         },
       ]);

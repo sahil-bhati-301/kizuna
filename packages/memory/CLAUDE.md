@@ -31,6 +31,7 @@ Every method takes a `UserTx`, scopes by `app.user_id` and is in `isolationRegis
 - `traceRepo`: `insertNew(tx, record)` (false if the item and facet already have a trace), `lockByIds(tx, ids)` (`FOR UPDATE`, ascending ID order), `getByIds(tx, ids)` (same order, no lock), `getByItems(tx, items)` (by item and facet, no order, no lock), `listForUser(tx)`, `update(tx, id, progress)` (false if none). Types `TraceRecord`, `TraceProgress`, `TraceRecordState`, `TraceSource`, `ItemType`, `Facet`.
 - `reviewEventRepo` (append-only): `insert`, `getByRef(tx, { reviewEventId, receivedAt })`, `listSchedulingEvents(tx, traceId, receivedSince)` (scheduling events only, bound inclusive, by `occurred_at`, `received_at`, id). `pre*`/`post*` are `real`, so they come back rounded.
 - `reviewIdempotencyRepo.claim(tx, { idempotencyKey, reviewEventId, receivedAt })`: `{ claimed: true }`, or the earlier `reviewEventId` and `receivedAt`. Keys are per user. READ COMMITTED only.
+- `reviewIdempotencyRepo.listUsed(tx, keys)`: the keys this user has used before, without a lock (W08-6).
 - `exposureRepo.insert`.
 - `scheduler_params` has no repository: `FAMILY_PARAMS` in code is the only parameter set in use.
 

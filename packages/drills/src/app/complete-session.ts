@@ -54,16 +54,19 @@ export async function completeSession(
     session.progress,
     (item) => reviewAt.get(itemKey(item)) ?? null,
   );
-  await sessionRepo.complete(tx, sessionId, now, summary);
+  await sessionRepo.complete(tx, session.id, now, summary);
 
-  const { items: _items, ...counts } = summary;
   const event = createEvent(deps, 'SessionCompleted', {
     userId: learner.userId,
     sessionId: session.id,
     mode: session.mode,
     startedAt: session.startedAt.toISOString(),
     completedAt: now.toISOString(),
-    ...counts,
+    answers: summary.answers,
+    exercisesAnswered: summary.exercisesAnswered,
+    firstTryCorrect: summary.firstTryCorrect,
+    kanjiStarted: summary.kanjiStarted,
+    kanjiGraduated: summary.kanjiGraduated,
   } satisfies SessionCompletedPayload);
   return { completedAt: now, summary, event };
 }
