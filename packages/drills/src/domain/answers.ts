@@ -64,8 +64,10 @@ export interface PlacedExercise {
  * graduated when the session was planned (W09-5 Q1a). It looks at nothing else, so the order in
  * which answers arrive does not matter.
  */
-export const isPractice = (item: PlannedItem, { repeat }: SubmittedAnswer): boolean =>
-  repeat === true && item.graduated === true;
+export const isPractice = (
+  item: Pick<PlannedItem, 'graduated'>,
+  { repeat }: Pick<SubmittedAnswer, 'repeat'>,
+): boolean => repeat === true && item.graduated === true;
 
 /** The plan's exercises by their ID. */
 export const exercisesById = (plan: SessionPlan): ReadonlyMap<string, PlacedExercise> =>

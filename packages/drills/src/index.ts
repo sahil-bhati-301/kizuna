@@ -1,7 +1,14 @@
 export * from './grading/index.js';
 export * from './domain/exercises/index.js';
 export { hashSpec, putSpecs } from './infra/exercise-spec-repo.js';
-export { MAX_ITEMS, selectItems } from './domain/select.js';
+export {
+  BRAKE_SHARE,
+  EXERCISE_TYPE,
+  LEARNING_RECALL,
+  LESSON_CARD_SECONDS,
+  MAX_ITEMS,
+  selectItems,
+} from './domain/select.js';
 export type {
   Candidates,
   KnownItem,
@@ -30,7 +37,7 @@ export type { ExerciseProgress, SessionProgress } from './domain/progress.js';
 // W08-6: saving answers and completing. Server only, on the caller's `UserTx`.
 export { submitAnswers } from './app/submit-answers.js';
 export type { AnswerOutcome, SubmitAnswersResult } from './app/submit-answers.js';
-export { judge } from './domain/answers.js';
+export { isPractice, judge } from './domain/answers.js';
 export type { JudgedAnswer, SubmittedAnswer } from './domain/answers.js';
 export { completeSession } from './app/complete-session.js';
 export type { CompleteSessionResult, SessionCompletedPayload } from './app/complete-session.js';

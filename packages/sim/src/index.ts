@@ -19,16 +19,12 @@ export type {
   CurriculumKanji,
   CurriculumReading,
   CurriculumWord,
-  DayPlan,
-  ExerciseMode,
-  MedianLatency,
-  PlanInput,
-  PlannerTrace,
   SimCurriculum,
-} from './domain/planner.js';
-export type { DayItem, DayTime } from './domain/day.js';
+} from './domain/curriculum.js';
+export type { DayItem, DayTime, ExerciseMode } from './domain/day.js';
 export type { RecallSummary, Share } from './domain/recall.js';
 export type {
+  GateParts,
   LearnerRun,
   LearnerSummary,
   SimDay,

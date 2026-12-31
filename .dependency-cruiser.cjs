@@ -125,11 +125,12 @@ module.exports = {
       to: { path: '^packages/sim/' },
     },
     {
-      name: 'sim-imports-kernel-and-memory-only',
-      comment: 'packages/sim may import only kernel and memory among the workspace packages.',
+      name: 'sim-imports-kernel-memory-and-drills-only',
+      comment:
+        'packages/sim may import only kernel, memory and drills (for the planner, W09-4) among the workspace packages.',
       severity: 'error',
       from: { path: '^packages/sim/' },
-      to: { path: '^packages/', pathNot: '^packages/(sim|kernel|memory)/' },
+      to: { path: '^packages/', pathNot: '^packages/(sim|kernel|memory|drills)/' },
     },
     {
       name: 'no-app-to-app',

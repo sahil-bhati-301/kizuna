@@ -48,6 +48,7 @@ const expected = {
   'drills-grading-wanakana-only': ['packages/drills/src/grading/impure.ts'],
   'contracts-imports-no-domain-module': ['packages/contracts/src/index.ts'],
   'sim-dev-and-ci-only': ['packages/memory/src/index.ts'],
+  'sim-imports-kernel-memory-and-drills-only': ['packages/sim/src/stray.ts'],
   'no-app-to-app': ['apps/server/src/main.ts'],
   'web-allow-list': ['apps/web/src/page.ts'],
   'ui-web-only': ['apps/worker/src/main.ts'],
@@ -116,6 +117,24 @@ test('drills/grading imports nothing but its own folder and wanakana; tests are 
   assert.deepEqual(clean.dependencies.map((d) => d.resolved).sort(), [
     'packages/drills/src/grading/normalise.ts',
     'wanakana',
+  ]);
+});
+
+test('sim may import kernel, memory and drills, but no other package (W09-4 AC1)', () => {
+  const of = (file) => {
+    const from = `packages/sim/src/${file}`;
+    return {
+      violations: result.summary.violations.filter((v) => v.from === from).map((v) => v.to),
+      deps: result.modules.find((m) => m.source === from).dependencies.map((d) => d.resolved),
+    };
+  };
+  assert.deepEqual(of('stray.ts').violations, ['packages/content/src/index.ts']);
+  const clean = of('day.ts');
+  assert.deepEqual(clean.violations, []);
+  assert.deepEqual(clean.deps.sort(), [
+    'packages/drills/src/index.ts',
+    'packages/kernel/src/index.ts',
+    'packages/memory/src/index.ts',
   ]);
 });
 

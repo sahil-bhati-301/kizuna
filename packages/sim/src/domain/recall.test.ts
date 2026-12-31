@@ -25,6 +25,7 @@ const item = (over: Partial<DayItem> = {}): DayItem => ({
   traceId: 'x:meaning',
   facet: 'meaning',
   mode: 'typed',
+  practice: false,
   correct: true,
   latencyMs: 1000,
   truthStability: 1,
@@ -55,6 +56,8 @@ describe('summariseRecall: due reviews', () => {
   it('is all zero, never NaN, without runs', () => {
     expect(summariseRecall([])).toEqual({
       due: share(0, 0),
+      all: share(0, 0),
+      dueWithoutStuck: share(0, 0),
       byFacet: {},
       byReview: { first: share(0, 0), second: share(0, 0), later: share(0, 0) },
       stuck: { items: 0, stuck: 0, share: 0 },
@@ -97,6 +100,19 @@ describe('summariseRecall: due reviews', () => {
     // Prompts of other kinds do not advance the ordinal either.
     expect(s.byReview.first).toEqual(share(0, 1));
     expect(s.byReview.second).toEqual(share(0, 0));
+  });
+
+  it('`all` counts every graduated review, also late and early ones, and nothing else (W09-4)', () => {
+    const s = summariseRecall([
+      run(
+        day(item({ correct: false, lateDays: 9 }), other('lesson'), other('learning')),
+        day(item({ lateDays: -4 }), other('relearn', { practice: true })),
+        day(item()),
+      ),
+    ]);
+    // 2 right of 3; within a day of the date only the last one.
+    expect(s.all).toEqual(share(2, 3));
+    expect(s.due).toEqual(share(1, 1));
   });
 
   it('splits by facet', () => {

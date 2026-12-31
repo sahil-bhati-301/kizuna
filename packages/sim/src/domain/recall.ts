@@ -1,8 +1,8 @@
 import type { FacetFamily } from '@kizuna/memory';
 import type { DayItem } from './day.js';
 
-// W09-6 AC2, AC4: how well simulated learners recall, and how many items get stuck. Reported by
-// the workload gate, never gated.
+// W09-6 AC2, AC4: how well simulated learners recall, and how many items get stuck. The
+// workload gate judges `due` (W09-4 Q1a).
 
 /** A review counts as due when it is answered at most this many days before or after its due date. */
 const DUE_WINDOW_DAYS = 1;
@@ -19,6 +19,10 @@ export interface Share {
 export interface RecallSummary {
   /** `review` prompts answered within one day of their due date. */
   readonly due: Share;
+  /** Every `review` answer, late ones after a break included. */
+  readonly all: Share;
+  /** `due` without the items that were stuck by then: how much those few weigh. */
+  readonly dueWithoutStuck: Share;
   /** `due` per facet; a facet without such a review is absent. */
   readonly byFacet: Readonly<Partial<Record<FacetFamily, Share>>>;
   /** `due` by the trace's review number; late reviews are not counted but advance the number. */
@@ -40,74 +44,98 @@ interface Count {
   correct: number;
 }
 
+/** What one learner run adds to the summary: plain numbers, so a run need not be kept. */
+export interface RecallCounts {
+  readonly due: Count;
+  readonly all: Count;
+  readonly dueWithoutStuck: Count;
+  readonly byFacet: Partial<Record<FacetFamily, Count>>;
+  /** `due` of first, second and later reviews. */
+  readonly byReview: { readonly first: Count; readonly second: Count; readonly later: Count };
+  items: number;
+  stuck: number;
+}
+
 const newCount = (): Count => ({ answered: 0, correct: 0 });
+const newCounts = (): RecallCounts => ({
+  due: newCount(),
+  all: newCount(),
+  dueWithoutStuck: newCount(),
+  byFacet: {},
+  byReview: { first: newCount(), second: newCount(), later: newCount() },
+  items: 0,
+  stuck: 0,
+});
 const ratio = (part: number, whole: number) => (whole === 0 ? 0 : part / whole);
 const toShare = ({ answered, correct }: Count): Share => ({
   answered,
   correct,
   share: ratio(correct, answered),
 });
+const addTo = (sum: Count, { answered, correct }: Count) => {
+  sum.answered += answered;
+  sum.correct += correct;
+};
 
-/** Adds up runs one learner at a time, so a caller need not hold every run in memory. */
-export interface RecallTally {
-  add(run: RecallRun): void;
-  summary(): RecallSummary;
-}
-
-export function createRecallTally(): RecallTally {
-  const due = newCount();
-  const byFacet = new Map<FacetFamily, Count>();
-  const first = newCount();
-  const second = newCount();
-  const later = newCount();
-  let items = 0;
-  let stuck = 0;
-
-  return {
-    add(run) {
-      // Trace ids repeat between learners, so this state lives for one run.
-      const reviews = new Map<string, number>();
-      const missedDays = new Map<string, number>();
-      for (const day of run.days) {
-        const askedToday = new Set<string>();
-        for (const { kind, traceId, facet, correct, lateDays } of day.items) {
-          if (!askedToday.has(traceId)) {
-            askedToday.add(traceId);
-            const before = missedDays.get(traceId);
-            if (before === undefined) items++;
-            // Once stuck, the count stays at the limit, so an item is counted once.
-            if (before !== STUCK_DAYS) {
-              const missed = correct ? 0 : (before ?? 0) + 1;
-              missedDays.set(traceId, missed);
-              if (missed === STUCK_DAYS) stuck++;
-            }
-          }
-          if (kind !== 'review') continue;
-          const nth = (reviews.get(traceId) ?? 0) + 1;
-          reviews.set(traceId, nth);
-          if (lateDays === null || Math.abs(lateDays) > DUE_WINDOW_DAYS) continue;
-          let ofFacet = byFacet.get(facet);
-          if (!ofFacet) byFacet.set(facet, (ofFacet = newCount()));
-          const ofReview = nth === 1 ? first : nth === 2 ? second : later;
-          for (const count of [due, ofFacet, ofReview]) {
-            count.answered++;
-            if (correct) count.correct++;
-          }
+export function countRecall(run: RecallRun): RecallCounts {
+  const counts = newCounts();
+  const reviews = new Map<string, number>();
+  const missedDays = new Map<string, number>();
+  for (const day of run.days) {
+    const askedToday = new Set<string>();
+    for (const { kind, traceId, facet, correct, lateDays } of day.items) {
+      if (!askedToday.has(traceId)) {
+        askedToday.add(traceId);
+        const before = missedDays.get(traceId);
+        if (before === undefined) counts.items++;
+        // Once stuck, the count stays at the limit, so an item is counted once.
+        if (before !== STUCK_DAYS) {
+          const missed = correct ? 0 : (before ?? 0) + 1;
+          missedDays.set(traceId, missed);
+          if (missed === STUCK_DAYS) counts.stuck++;
         }
       }
-    },
-    summary: () => ({
-      due: toShare(due),
-      byFacet: Object.fromEntries([...byFacet].map(([facet, count]) => [facet, toShare(count)])),
-      byReview: { first: toShare(first), second: toShare(second), later: toShare(later) },
-      stuck: { items, stuck, share: ratio(stuck, items) },
-    }),
+      if (kind !== 'review') continue;
+      const answer = { answered: 1, correct: correct ? 1 : 0 };
+      const nth = (reviews.get(traceId) ?? 0) + 1;
+      reviews.set(traceId, nth);
+      addTo(counts.all, answer);
+      if (lateDays === null || Math.abs(lateDays) > DUE_WINDOW_DAYS) continue;
+      addTo(counts.due, answer);
+      if (missedDays.get(traceId) !== STUCK_DAYS) addTo(counts.dueWithoutStuck, answer);
+      addTo((counts.byFacet[facet] ??= newCount()), answer);
+      addTo(counts.byReview[nth === 1 ? 'first' : nth === 2 ? 'second' : 'later'], answer);
+    }
+  }
+  return counts;
+}
+
+/** W09-6 AC2, AC4: the summary over the counts of all learners. */
+export function sumRecall(learners: Iterable<RecallCounts>): RecallSummary {
+  const sum = newCounts();
+  for (const counts of learners) {
+    addTo(sum.due, counts.due);
+    addTo(sum.all, counts.all);
+    addTo(sum.dueWithoutStuck, counts.dueWithoutStuck);
+    for (const [facet, count] of Object.entries(counts.byFacet) as [FacetFamily, Count][])
+      addTo((sum.byFacet[facet] ??= newCount()), count);
+    for (const nth of ['first', 'second', 'later'] as const)
+      addTo(sum.byReview[nth], counts.byReview[nth]);
+    sum.items += counts.items;
+    sum.stuck += counts.stuck;
+  }
+  const { first, second, later } = sum.byReview;
+  return {
+    due: toShare(sum.due),
+    all: toShare(sum.all),
+    dueWithoutStuck: toShare(sum.dueWithoutStuck),
+    byFacet: Object.fromEntries(
+      Object.entries(sum.byFacet).map(([facet, count]) => [facet, toShare(count)]),
+    ),
+    byReview: { first: toShare(first), second: toShare(second), later: toShare(later) },
+    stuck: { items: sum.items, stuck: sum.stuck, share: ratio(sum.stuck, sum.items) },
   };
 }
 
-/** W09-6 AC2, AC4: the recall summary of the given learner runs. */
-export function summariseRecall(runs: Iterable<RecallRun>): RecallSummary {
-  const tally = createRecallTally();
-  for (const run of runs) tally.add(run);
-  return tally.summary();
-}
+export const summariseRecall = (runs: Iterable<RecallRun>): RecallSummary =>
+  sumRecall([...runs].map(countRecall));

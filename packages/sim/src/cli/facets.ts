@@ -1,25 +1,27 @@
 /**
  * `pnpm sim:facets [--snapshot file] [--seed n] [--learners n] [--days n] [--out file]
  * [--commit sha]` (W04-4 AC1, AC2): runs the W04-3 workload gate over the facet matrix and writes
- * docs/plan/reports/W04-facet-experiment.md. Same seed, same bytes.
+ * docs/plan/reports/W09-facet-experiment.md. Same seed, same bytes.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createSeededRng } from '@kizuna/kernel';
 import type { FacetFamily } from '@kizuna/memory';
 import {
   DEFAULT_WORKLOAD_CONFIG,
   LAUNCH_FACETS,
-  runWorkloadGate,
   type WorkloadConfig,
   type WorkloadSummary,
 } from '../domain/workload.js';
-import { DEFAULT_SEED, DEFAULT_SNAPSHOT, readSnapshot } from './workload.js';
+import { runGates } from './run-gates.js';
+import { readSnapshot } from './snapshot.js';
+import { DEFAULT_SEED, DEFAULT_SNAPSHOT } from './workload.js';
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
-export const DEFAULT_REPORT = resolve(ROOT, 'docs/plan/reports/W04-facet-experiment.md');
+export const DEFAULT_REPORT = resolve(ROOT, 'docs/plan/reports/W09-facet-experiment.md');
+
+const OLD_REPORT = resolve(ROOT, 'docs/plan/reports/W04-facet-experiment.md');
 
 export const FLAGGED_FACETS = ['reading_on', 'reading_kun', 'recognition'] as const;
 export const NEW_LIMITS = [5, 10, 15] as const;
@@ -61,9 +63,15 @@ export function buildMatrix(): MatrixRun[] {
 export interface RunRow {
   readonly run: MatrixRun;
   readonly verdict: 'pass' | 'fail';
+  /** Share of learners who stay within their time. */
   readonly passRate: number;
   readonly p50: number;
   readonly p90: number;
+  /** Due reviews answered right; and without the items the learner was stuck on by then. */
+  readonly recall: number;
+  readonly recallWithoutStuck: number;
+  /** New kanji the middle learner met. */
+  readonly medianKanji: number;
   /** Catch-up days as a share of studied days, pooled over learners. */
   readonly catchUpRate: number;
 }
@@ -77,8 +85,19 @@ export function rowOf(run: MatrixRun, s: WorkloadSummary): RunRow {
     passRate: s.passRate,
     p50: s.p50DailyMinutes,
     p90: s.p90DailyMinutes,
+    recall: s.recall.due.share,
+    recallWithoutStuck: s.recall.dueWithoutStuck.share,
+    medianKanji: s.gate.progress.medianKanji,
     catchUpRate: studied === 0 ? 0 : catchUp / studied,
   };
+}
+
+/** The old p50 and p90 by run number, as printed in the W04 report. */
+export function readOldFigures(report: string): ReadonlyMap<number, string> {
+  const cells = report.split('\n').map((line) => line.split('|').map((c) => c.trim()));
+  return new Map(
+    cells.filter((c) => /^\d+$/.test(c[1] ?? '')).map((c) => [Number(c[1]), `${c[7]} / ${c[8]}`]),
+  );
 }
 
 export interface ReportMeta {
@@ -87,6 +106,7 @@ export interface ReportMeta {
   readonly learners: number;
   readonly days: number;
   readonly curriculum: string;
+  readonly old: ReadonlyMap<number, string>;
 }
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
@@ -94,29 +114,41 @@ const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 /** AC2, AC4: the report, at most 80 lines, deterministic. */
 export function renderReport(rows: readonly RunRow[], meta: ReportMeta): string {
   const lines = [
-    '# W04 facet experiment',
+    '# W09 facet experiment',
     '',
     `Seed ${meta.seed} · base commit ${meta.commit} · curriculum ${meta.curriculum} · ${meta.learners} learners x ${meta.days} days per run · goal 10 min, retention 0.90.`,
-    `Regenerate with \`pnpm sim:facets\`. ${rows.length} runs; each is the W04-3 workload gate.`,
+    `Regenerate with \`pnpm sim:facets\`. ${rows.length} runs; each is the workload gate with the app's planner (W09-4).`,
     '',
-    '| # | facets | new/day | typed s | gate | pass rate | p50 min | p90 min | catch-up |',
-    '|---|---|---|---|---|---|---|---|---|',
+    '| # | facets | new/day | typed s | gate | within time | recall | without stuck | kanji met | p50 / p90 min | old p50 / p90 | catch-up |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|',
     ...rows.map(
       (r) =>
-        `| ${r.run.id} | ${r.run.label} | ${r.run.newLimit} | ${r.run.typedMedianS} | ${r.verdict} | ${pct(r.passRate)} | ${r.p50.toFixed(2)} | ${r.p90.toFixed(2)} | ${pct(r.catchUpRate)} |`,
+        `| ${[
+          r.run.id,
+          r.run.label,
+          r.run.newLimit,
+          r.run.typedMedianS,
+          r.verdict,
+          pct(r.passRate),
+          pct(r.recall),
+          pct(r.recallWithoutStuck),
+          r.medianKanji,
+          `${r.p50.toFixed(2)} / ${r.p90.toFixed(2)}`,
+          meta.old.get(r.run.id) ?? '',
+          pct(r.catchUpRate),
+        ].join(' | ')} |`,
     ),
     '',
-    'Columns: pass rate is the share of learners passing (gate needs 90%); p50 and p90 are daily review minutes pooled over studied learner-days; catch-up is catch-up days over studied days.',
+    'The gate needs all three: at least 90% of learners within their time, at least 80% recall, and at least 200 kanji met by the middle learner in 180 days.',
     '',
-    '## OPEN-Q answers used',
-    '- W04-1 Q5-Q7: ts-fsrs 5.4.2 (FSRS-6), `enable_short_term=false`; lesson-day typed misses keep the next learning day.',
-    '- W04-2 Q3-Q6: "I don\'t know" on typed answers only; 85% study rate includes 7-day breaks; R = 0.9^(t / (s e^-d)); ground-truth defaults not fitted to data, fixed by W09-6.',
-    '- W04-3 Q4-Q11: capacity = goal / median latency; lessons spend budget; grace = first 3 study days after a break of 3+ days; pooled nearest-rank p50/p90; one lapse per trace per day.',
+    'Columns: "within time" is the share of learners with at most 10 minutes of review on 90% of their study days, and catch-up only after a break. "Recall" is the share of due reviews answered right; "without stuck" leaves out items missed on five study days in a row. p50 and p90 are daily review minutes over all study days. "Old" is the same setting in [W04-facet-experiment.md](W04-facet-experiment.md): stub planner, learners who forgot too fast; no learner stayed within the time there.',
     '',
     '## Limits',
-    '- Stub planner, not the W09 planner: the gate shows what a simple planner can hold, not what the real one will.',
     '- Simulated learners with parameters not fitted to data (W04-2, fixed by W09-6). No real data.',
-    '- One seed; differences of a few points in pass rate are noise.',
+    '- One seed; differences of a few points are noise.',
+    "- Review time leaves out the first questions of a new item and its lesson card, as in W04. The session's time limit does count them.",
+    '- New kanji come before new words, and words do not count towards the daily limit (rule of the simulation until W10-2).',
+    '- `recognition` has only choice questions here; the planner still reserves time for typed ones.',
   ];
   return `${lines.join('\n')}\n`;
 }
@@ -139,8 +171,10 @@ export async function main(argv: readonly string[]): Promise<number> {
   const learners = Number(arg(argv, 'learners') ?? DEFAULT_WORKLOAD_CONFIG.learners);
   const days = Number(arg(argv, 'days') ?? DEFAULT_WORKLOAD_CONFIG.days);
   const out = resolve(arg(argv, 'out') ?? DEFAULT_REPORT);
-  const curriculum = readSnapshot(resolve(arg(argv, 'snapshot') ?? DEFAULT_SNAPSHOT));
-  const rows = buildMatrix().map((run) => {
+  const snapshot = resolve(arg(argv, 'snapshot') ?? DEFAULT_SNAPSHOT);
+  const curriculum = readSnapshot(snapshot);
+  const matrix = buildMatrix();
+  const runs = matrix.map((run) => {
     const config: WorkloadConfig = {
       ...DEFAULT_WORKLOAD_CONFIG,
       facets: run.facets,
@@ -158,14 +192,17 @@ export async function main(argv: readonly string[]): Promise<number> {
         },
       },
     };
-    return rowOf(run, runWorkloadGate(createSeededRng(seed), config, curriculum).summary);
+    return { seed, config };
   });
+  const summaries = await runGates(runs, snapshot, curriculum);
+  const rows = matrix.map((run, i) => rowOf(run, summaries[i]!));
   const report = renderReport(rows, {
     seed,
     commit: arg(argv, 'commit') ?? gitCommit(),
     learners,
     days,
     curriculum: curriculum.release.semver,
+    old: readOldFigures(readFileSync(OLD_REPORT, 'utf8')),
   });
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, report);

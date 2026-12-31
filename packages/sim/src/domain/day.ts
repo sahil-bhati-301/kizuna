@@ -1,10 +1,11 @@
 import type { FacetFamily } from '@kizuna/memory';
-import type { ExerciseMode } from './planner.js';
+
+export type ExerciseMode = 'typed' | 'mc';
 
 /**
- * One simulated prompt on a study day. Q2a: `learning` (a due Learning trace), `review` (a
- * graduated trace with R ≤ r) and `relearn` (a step for an item failed that day) are review
- * time; `lesson` (the first lesson of a new item) is study time only.
+ * One simulated answer. Q2a: `learning` (a Learning trace), `review` (a graduated one) and `relearn`
+ * (a question that came back after a miss) are review time; `lesson` (the first questions of a new
+ * item) is study time only.
  */
 export interface DayItem {
   readonly kind: 'learning' | 'review' | 'relearn' | 'lesson';
@@ -14,12 +15,14 @@ export interface DayItem {
   /** MC only: number of choices k. */
   readonly choices?: number;
   readonly correct: boolean;
+  /** A repeat that does not change the schedule (W09-5). */
+  readonly practice: boolean;
   /** Simulated latency in whole ms. */
   readonly latencyMs: number;
   /** Ground-truth stability in days after this prompt (Q8a: at most one lapse a day). */
   readonly truthStability: number;
   /**
-   * `review` only: prompt time minus the due time before the prompt, in fractional days (negative
+   * `review` only: answer time minus `reviewAt` before the answer, in fractional days (negative
    * when early). Null for every other kind.
    */
   readonly lateDays: number | null;
@@ -28,7 +31,7 @@ export interface DayItem {
 export interface DayTime {
   /** Q2a: learning, review and relearn latencies. */
   readonly reviewMs: number;
-  /** Everything studied that day, lessons included (reported alongside, Q2a). */
+  /** Every answer, lessons included. */
   readonly totalMs: number;
 }
 

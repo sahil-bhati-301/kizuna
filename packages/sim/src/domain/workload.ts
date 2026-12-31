@@ -1,21 +1,40 @@
+import {
+  BRAKE_SHARE,
+  EXERCISE_TYPE,
+  isPractice,
+  LEARNING_RECALL,
+  LESSON_CARD_SECONDS,
+  selectItems,
+  sequence,
+  type KnownItem,
+  type StudyItem,
+} from '@kizuna/drills';
 import { createSeededRng, type Rng } from '@kizuna/kernel';
 import {
   applyAnswer,
   FAMILY_PARAMS,
   gradeAnswer,
-  nextInterval,
   retrievability,
+  reviewAt,
   scheduleTyped,
   startTrace,
+  type Answer,
   type FacetFamily,
-  type Grade,
   type LearningDay,
   type Trace,
 } from '@kizuna/memory';
-import type { AdherenceDay } from './adherence.js';
-import { simulateAdherence } from './adherence.js';
+import { simulateAdherence, type AdherenceDay } from './adherence.js';
 import { simulateAnswer } from './answer.js';
-import { dayTime, type DayItem } from './day.js';
+import {
+  kanjiFacetsAtLesson,
+  listedWords,
+  recognitionUnlocked,
+  unlockWordsAmong,
+  wordFacets,
+  type CurriculumWord,
+  type SimCurriculum,
+} from './curriculum.js';
+import { dayTime, type DayItem, type ExerciseMode } from './day.js';
 import { drawLatencyMs } from './latency.js';
 import {
   recallProbability,
@@ -24,32 +43,22 @@ import {
   type GroundTruthTrace,
 } from './memory.js';
 import {
-  kanjiFacetsAtLesson,
-  listedWords,
-  planDay,
-  recognitionUnlocked,
-  requeueRelearn,
-  unlockWordsAmong,
-  wordFacets,
-  type CurriculumWord,
-  type ExerciseMode,
-  type PlannerTrace,
-  type SimCurriculum,
-} from './planner.js';
-import {
   DEFAULT_SIM_CONFIG,
   drawItemDifficulty,
   drawLearner,
   type SimConfig,
 } from './population.js';
-import { createRecallTally, type RecallSummary } from './recall.js';
+import { countRecall, sumRecall, type RecallCounts, type RecallSummary } from './recall.js';
+import { putBack, returns, type Step } from './session.js';
+import { createSpeedLog } from './speed.js';
 
-// W04-3: day-by-day workload simulation with the stub planner and the W04-1 scheduler, and the
-// workload gate (platform §8.6; Q1–Q7). Pure: the RNG is injected and every time derives from
-// `startAt`, so the same seed gives a byte-identical summary.
+// Day-by-day workload simulation with the app's planner (`@kizuna/drills`) and scheduler
+// (`@kizuna/memory`), and the workload gate (platform §8.6; W04-3 Q1–Q7, W09-4 Q1). Pure: the RNG is
+// injected and every time derives from `startAt`, so the same seed gives a byte-identical summary.
 
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
+const LESSON_CARD_MS = LESSON_CARD_SECONDS * 1000;
 /** Q3a: a break of at least this many days grants a catch-up grace window. */
 const GRACE_BREAK_DAYS = 3;
 /** Q3a, Q6b: the grace window is the first 3 study days back. */
@@ -65,7 +74,7 @@ export const LAUNCH_FACETS: readonly FacetFamily[] = Object.freeze([
 export interface WorkloadConfig {
   /** AC3: facet set; `reading_on`, `reading_kun` and `recognition` can be switched on. */
   readonly facets: readonly FacetFamily[];
-  /** Q1a: daily new-kanji limit. Words are not counted; they unlock by rule. */
+  /** Daily new-kanji limit. Words are not counted; they unlock by rule. */
   readonly newLimit: number;
   /** Daily time goal (platform §8.6: 10 minutes). */
   readonly goalMinutes: number;
@@ -79,8 +88,10 @@ export interface WorkloadConfig {
   readonly mcChoices: number;
   /** AC3, memory §4.3: `recognition` is MC with k ≥ 5. */
   readonly recognitionChoices: number;
-  /** Relearn steps per trace per day (§6.6); bounds a day when a learner keeps failing. */
-  readonly maxRelearnSteps: number;
+  /** New items stop at this share of the goal. Absent: the planner's own `BRAKE_SHARE`. */
+  readonly brakeShare?: number | undefined;
+  /** Ends a session once the goal's time is used up; what is left stays undone. The app does not. */
+  readonly hardStop: boolean;
   /** First study session (ISO 8601). Learning days start at 04:00 UTC. */
   readonly startAt: string;
   /** Synthetic learner model (W04-2). */
@@ -95,17 +106,17 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** Defaults: launch set, 10 new kanji a day (Q1a), 10-minute goal, 180 days, 200 learners (Q3a). */
+/** Defaults: launch set, the app's 5 new kanji a day, 10-minute goal, 180 days, 200 learners (Q3a). */
 export const DEFAULT_WORKLOAD_CONFIG: WorkloadConfig = deepFreeze({
   facets: LAUNCH_FACETS,
-  newLimit: 10,
+  newLimit: 5,
   goalMinutes: 10,
   days: 180,
   learners: 200,
   retention: 0.9,
   mcChoices: 4,
   recognitionChoices: 5,
-  maxRelearnSteps: 2,
+  hardStop: false,
   startAt: '2026-01-05T09:00:00.000Z',
   sim: DEFAULT_SIM_CONFIG,
 });
@@ -122,46 +133,69 @@ export interface SimDay {
   readonly day: number;
   readonly adherence: AdherenceDay;
   readonly catchUp: boolean;
-  /** Planner capacity (Q4a); 0 on days off. */
-  readonly capacity: number;
   /** Kanji whose lesson ran today, in curriculum order. */
   readonly newKanji: readonly string[];
   readonly items: readonly DayItem[];
   readonly reviewMs: number;
+  /** Every answer, and the time for the lesson card of each new kanji. */
   readonly totalMs: number;
 }
 
 export interface LearnerRun {
   readonly ability: number;
   readonly days: readonly SimDay[];
+  /** What the learner knows at the end. `id` is the `traceId` of the day items. */
+  readonly traces: readonly {
+    readonly id: string;
+    readonly facet: FacetFamily;
+    readonly trace: Trace;
+  }[];
 }
 
-interface SimTrace {
-  readonly id: string;
-  readonly facet: FacetFamily;
-  /** Kanji literal for kanji facets; null for word facets. */
-  readonly kanji: string | null;
+/** Something the learner may learn or knows, under the name the day items use. */
+interface SimItem extends StudyItem {
+  /** `<kanji>:<facet>` or `w<id>:<facet>`. */
+  readonly traceId: string;
+  /** The kanji a word is written with; none for a kanji. */
+  readonly kanji: readonly string[];
+}
+
+/** A trace as the planner sees it, with what the simulation knows besides. */
+interface SimTrace extends KnownItem {
+  readonly item: SimItem;
   readonly difficulty: number;
   trace: Trace;
   truth: GroundTruthTrace;
+  state: Trace['state'];
+  step: Trace['step'];
+  reviewAt: Date;
+  recall: number;
 }
 
-type QueueKind = DayItem['kind'];
-interface QueueEntry {
-  readonly st: SimTrace;
-  readonly kind: QueueKind;
+/** An item of one session; `st` is null until a new item has its first answer. */
+interface SessionItem {
+  readonly item: SimItem;
+  readonly kind: DayItem['kind'];
+  /** Whether the item had left Learning when the session was planned (W09-5). */
+  readonly graduated: boolean;
+  st: SimTrace | null;
+}
+interface Question extends Step {
+  readonly item: SessionItem;
 }
 
-const decayOf = (facet: FacetFamily) => FAMILY_PARAMS[facet].w[20]!;
-
-/** Today's exercise type: `recognition` is always MC; Learning follows its step; else typed. */
-const modeOf = (st: SimTrace): ExerciseMode =>
-  st.facet === 'recognition' ? 'mc' : st.trace.state === 'learning' ? st.trace.step : 'typed';
+function recallNow({ trace, facet }: SimTrace, now: Date): number {
+  if (trace.memory === null) return 0;
+  const { stability, lastReviewAt } = trace.memory;
+  const days = Math.max(0, now.getTime() - lastReviewAt.getTime()) / DAY_MS;
+  // The 21st FSRS-6 weight is the decay.
+  return retrievability(days, stability, FAMILY_PARAMS[facet].w[20]!);
+}
 
 /**
- * Simulates one learner day by day with the stub planner (AC1, AC2, Q5a). Days off have no
- * items. With `adherent`, the learner studies every day at the population's median ability
- * (Q3b, reported alongside).
+ * Simulates one learner day by day: one session a study day, planned, ordered and scheduled by the
+ * app's own rules (W09-4). Days off have no items. With `adherent`, the learner studies every day at
+ * the population's median ability (Q3b, reported alongside).
  */
 export function simulateLearner(
   rng: Rng,
@@ -169,21 +203,17 @@ export function simulateLearner(
   curriculum: SimCurriculum,
   options: { readonly adherent?: boolean } = {},
 ): LearnerRun {
-  const { sim } = config;
+  const { sim, facets, retention } = config;
   const goalMs = config.goalMinutes * MINUTE_MS;
   const start = Date.parse(config.startAt);
-  const medianMs = { typed: sim.latency.typed.medianMs, mc: sim.latency.mc.medianMs };
-  const facets = config.facets;
-  const wantRecognition = facets.includes('recognition');
   const ability = options.adherent ? sim.learner.abilityMedian : drawLearner(rng, sim).ability;
   const adherence: readonly AdherenceDay[] = options.adherent
     ? Array.from({ length: config.days }, () => 'study' as const)
     : simulateAdherence(rng, config.days, sim.adherence);
   const growth = { ...sim.memory, a: ability };
 
-  const literals = curriculum.kanji.map((k) => k.literal);
-  const kanjiByLiteral = new Map(curriculum.kanji.map((k) => [k.literal, k]));
   const listed = listedWords(curriculum);
+  const wordById = new Map(curriculum.words.map((w) => [w.id, w]));
   const wordsByKanji = new Map<string, CurriculumWord[]>();
   for (const w of curriculum.words) {
     if (!listed.has(w.id)) continue;
@@ -193,156 +223,136 @@ export function simulateLearner(
       else wordsByKanji.set(k, [w]);
     }
   }
-
-  // Traces become eligible on a known day: Learning at `due_at`, graduated when R falls to r.
-  // Each one waits in a day bucket, then in `pending` until the planner takes it.
-  const buckets: SimTrace[][] = Array.from({ length: config.days }, () => []);
-  const pending = new Set<SimTrace>();
-  const schedule = (st: SimTrace, today: number) => {
-    let at: number;
-    const memory = st.trace.memory;
-    if (st.trace.state === 'learning' || memory === null) {
-      at = st.trace.dueAt.getTime();
-    } else {
-      const interval = nextInterval(memory.stability, config.retention, decayOf(st.facet));
-      // An hour early: the planner itself decides R ≤ r exactly.
-      at = memory.lastReviewAt.getTime() + interval * DAY_MS - 3_600_000;
-    }
-    const day = Math.max(today + 1, Math.ceil((at - start) / DAY_MS));
-    if (day < config.days) buckets[day]!.push(st);
-  };
-
-  let nextKanji = 0;
-  const meaningStability = new Map<string, number>();
-  const meaningTraces = new Map<string, SimTrace>();
-  const unlocked = new Set<number>();
-  const recognitionStarted = new Set<string>();
-  /** Kanji whose meaning was rated since the last unlock check (catch-up days defer it). */
-  const unlockCandidates = new Set<string>();
-  /** Lessons waiting for budget: facets of introduced kanji first, then unlocked words (Q9a). */
-  const kanjiLessons: { readonly literal: string; readonly facet: FacetFamily }[] = [];
-  const wordLessons: { readonly wordId: number; readonly facet: FacetFamily }[] = [];
-
-  const createTrace = (
-    id: string,
-    facet: FacetFamily,
-    kanji: string | null,
-    at: Date,
-  ): SimTrace => ({
-    id,
+  const kanjiItem = (literal: string, facet: FacetFamily): SimItem => ({
+    itemType: 'kanji',
+    itemId: literal,
     facet,
-    kanji,
-    difficulty: drawItemDifficulty(rng, facet, sim),
-    trace: startTrace(at, { learningDay }),
-    truth: startGroundTruth(at, sim.memory),
+    traceId: `${literal}:${facet}`,
+    kanji: [],
   });
 
-  const out: SimDay[] = [];
-  for (let d = 0; d < config.days; d++) {
-    for (const st of buckets[d]!) pending.add(st);
-    buckets[d] = [];
-    const kind = adherence[d]!;
+  /** Every trace, in the order they started, which is also the order of their IDs. */
+  const known: SimTrace[] = [];
+  const traceOf = new Map<string, SimTrace>();
+  /** Kanji not yet introduced, each with the facets of its lesson. */
+  let kanjiLessons = curriculum.kanji
+    .map((k) => ({
+      literal: k.literal,
+      items: kanjiFacetsAtLesson(facets, k).map((facet) => kanjiItem(k.literal, facet)),
+    }))
+    .filter((k) => k.items.length > 0);
+  /** New facets of kanji already introduced, and unlocked words; both wait for room in a session. */
+  let openFacets: SimItem[] = [];
+  let openWords: SimItem[] = [];
+  const meaningStability = new Map<string, number>();
+  const unlocked = new Set<number>();
+  const recognitionOffered = new Set<string>();
+  /** Kanji whose meaning was rated since the last unlock check (catch-up days defer it). */
+  const unlockCandidates = new Set<string>();
+  const speedLog = createSpeedLog();
+
+  /** The first answer to a new item starts its trace (W08-3 Q2a). */
+  const startItem = (item: SimItem, at: Date): SimTrace => {
+    const trace = startTrace(at, { learningDay });
+    const st: SimTrace = {
+      id: String(known.length).padStart(6, '0'),
+      itemType: item.itemType,
+      itemId: item.itemId,
+      facet: item.facet,
+      item,
+      difficulty: drawItemDifficulty(rng, item.facet, sim),
+      startedAt: at,
+      trace,
+      truth: startGroundTruth(at, sim.memory),
+      state: trace.state,
+      step: trace.step,
+      reviewAt: trace.dueAt,
+      recall: 0,
+    };
+    known.push(st);
+    traceOf.set(item.traceId, st);
+    return st;
+  };
+
+  const days = adherence.map((kind, d): SimDay => {
     if (kind !== 'study') {
-      out.push({
+      return {
         day: d,
         adherence: kind,
         catchUp: false,
-        capacity: 0,
         newKanji: [],
         items: [],
         reviewMs: 0,
         totalMs: 0,
-      });
-      continue;
+      };
     }
-
     const now = new Date(start + d * DAY_MS);
-    const byId = new Map<string, SimTrace>();
-    const plannerTraces: PlannerTrace[] = [];
-    for (const st of pending) {
-      byId.set(st.id, st);
-      const { trace } = st;
-      if (trace.state === 'learning' || trace.memory === null) {
-        plannerTraces.push({
-          id: st.id,
-          state: 'learning',
-          mode: modeOf(st),
-          dueAt: trace.dueAt,
-          retrievability: null,
-        });
-      } else {
-        const t = Math.max(0, (now.getTime() - trace.memory.lastReviewAt.getTime()) / DAY_MS);
-        plannerTraces.push({
-          id: st.id,
-          state: 'graduated',
-          mode: modeOf(st),
-          dueAt: trace.dueAt,
-          retrievability: retrievability(t, trace.memory.stability, decayOf(st.facet)),
-        });
-      }
-    }
-    const plan = planDay({
+    for (const st of known) if (st.reviewAt <= now) st.recall = recallNow(st, now);
+
+    const offeredKanji = kanjiLessons.slice(0, config.newLimit);
+    const offered = new Set(offeredKanji.map((k) => k.literal));
+    const fresh = [...openFacets, ...offeredKanji.flatMap((k) => k.items), ...openWords];
+    const { items: selected, workload } = selectItems(
+      { known, fresh },
+      {
+        budgetSeconds: goalMs / 1000,
+        dailyGoalSeconds: goalMs / 1000,
+        // The planner counts every new item, but only kanji count towards the limit until words have
+        // a rule of their own (W10-2). So the limit is in what is offered.
+        newPerDayMax: Infinity,
+        learningDay,
+        speeds: speedLog.speeds(),
+        retention,
+        brakeShare: config.brakeShare,
+      },
       now,
-      traces: plannerTraces,
-      curriculum: literals.slice(nextKanji, nextKanji + Math.max(0, config.newLimit)),
-      goalMs,
-      medianMs,
-      newLimit: config.newLimit,
-      retention: config.retention,
+    );
+
+    const freshByKey = new Map(fresh.map((item) => [`${item.itemId} ${item.facet}`, item]));
+    const questions = new Map<string, Question>();
+    const toOrder = selected.map((s) => {
+      const st = s.traceId === null ? null : known[Number(s.traceId)]!;
+      const item = st?.item ?? freshByKey.get(`${s.itemId} ${s.facet}`)!;
+      const graduated = st?.state === 'graduated';
+      const sessionItem: SessionItem = {
+        item,
+        kind: st === null ? 'lesson' : graduated ? 'review' : 'learning',
+        graduated,
+        st,
+      };
+      // Recognition has no typed form; the planner does not know that yet (W30).
+      const inputs = s.facet === 'recognition' ? (['choice'] as const) : s.inputs;
+      return {
+        itemType: s.itemType,
+        itemId: s.itemId,
+        kanji: item.kanji,
+        recall: st === null ? null : graduated ? st.recall : LEARNING_RECALL,
+        exercises: inputs.map((input) => {
+          const id = `x${questions.size + 1}`;
+          questions.set(id, { item: sessionItem, input, repeat: false });
+          return { id, kind: `${EXERCISE_TYPE[s.facet]} ${input}`, input };
+        }),
+      };
     });
 
-    let queue: QueueEntry[] = plan.due.map((p) => ({
-      st: byId.get(p.id)!,
-      kind: p.state === 'learning' ? 'learning' : 'review',
-    }));
-    const offered = [...plan.newKanji];
-    const newKanji: string[] = [];
+    let steps = sequence(toOrder, rng.nextUint32()).map((id) => questions.get(id)!);
     const items: DayItem[] = [];
-    const touched = new Set<SimTrace>();
-    const relearnSteps = new Map<SimTrace, number>();
+    const newKanji = new Set<string>();
     /** Q8a: traces whose ground truth already lapsed today. */
     const lapsedToday = new Set<SimTrace>();
-    let atMs = now.getTime();
     let elapsed = 0;
-
-    for (;;) {
-      if (queue.length === 0) {
-        // Q5a, Q9a: lessons spend the budget, one at a time; none starts once the goal is spent,
-        // and none on catch-up days. Order: open kanji facets, new kanji, then unlocked words.
-        if (plan.catchUp || elapsed >= goalMs) break;
-        const lessonAt = new Date(atMs);
-        const kanjiLesson = kanjiLessons.shift();
-        if (kanjiLesson) {
-          const { literal, facet } = kanjiLesson;
-          const st = createTrace(`${literal}:${facet}`, facet, literal, lessonAt);
-          if (facet === 'meaning') meaningTraces.set(literal, st);
-          queue.push({ st, kind: 'lesson' });
-          continue;
-        }
-        const literal = offered.shift();
-        if (literal !== undefined) {
-          newKanji.push(literal);
-          nextKanji++;
-          for (const facet of kanjiFacetsAtLesson(facets, kanjiByLiteral.get(literal)!)) {
-            kanjiLessons.push({ literal, facet });
-          }
-          continue;
-        }
-        const wordLesson = wordLessons.shift();
-        if (!wordLesson) break;
-        const { wordId, facet } = wordLesson;
-        queue.push({
-          st: createTrace(`w${wordId}:${facet}`, facet, null, lessonAt),
-          kind: 'lesson',
-        });
-        continue;
+    while (steps.length > 0 && !(config.hardStop && elapsed >= goalMs)) {
+      const [question, ...rest] = steps;
+      const { item: asked, input, repeat } = question!;
+      const { facet, itemType, itemId, traceId } = asked.item;
+      if (itemType === 'kanji' && offered.has(itemId) && !newKanji.has(itemId)) {
+        newKanji.add(itemId);
+        elapsed += LESSON_CARD_MS;
       }
-
-      const entry = queue.shift()!;
-      const { st } = entry;
-      const at = new Date(atMs);
-      const mode = modeOf(st);
-      const choices = st.facet === 'recognition' ? config.recognitionChoices : config.mcChoices;
+      const at = new Date(now.getTime() + elapsed);
+      const st = (asked.st ??= startItem(asked.item, at));
+      const mode: ExerciseMode = input === 'choice' ? 'mc' : 'typed';
+      const choices = facet === 'recognition' ? config.recognitionChoices : config.mcChoices;
       const recall = recallProbability(st.truth, at, { difficulty: st.difficulty });
       const result = simulateAnswer(
         rng,
@@ -351,11 +361,15 @@ export function simulateLearner(
       );
       const latencyMs = Math.max(1, Math.round(drawLatencyMs(rng, mode, sim.latency)));
       const correct = result === 'correct';
-      const grade = gradeAnswer({ result, hinted: false, attempt: 1 });
+      const practice = isPractice(asked, { repeat });
+      const kind = repeat ? 'relearn' : asked.kind;
+      const lateDays = kind === 'review' ? (at.getTime() - st.reviewAt.getTime()) / DAY_MS : null;
 
-      const lateDays =
-        entry.kind === 'review' ? (at.getTime() - st.trace.dueAt.getTime()) / DAY_MS : null;
-      st.trace = nextTrace(st, entry.kind, mode, grade, at, config.retention);
+      const grade = gradeAnswer({ result, hinted: false, attempt: 1 });
+      st.trace = nextTrace(st.trace, facet, { mode, grade, at, practice }, retention);
+      st.state = st.trace.state;
+      st.step = st.trace.step;
+      st.reviewAt = reviewAt(st.trace, facet, retention, learningDay);
       const truth = reviewTruthForDay(
         st.truth,
         { correct, at, difficulty: st.difficulty },
@@ -364,82 +378,77 @@ export function simulateLearner(
       );
       st.truth = truth.truth;
       if (truth.lapsed) lapsedToday.add(st);
-      touched.add(st);
-      if (st.facet === 'meaning' && st.kanji !== null && st.trace.memory !== null) {
-        const s = st.trace.state === 'graduated' ? st.trace.memory.stability : 0;
-        meaningStability.set(st.kanji, s);
-        unlockCandidates.add(st.kanji);
+      speedLog.add(EXERCISE_TYPE[facet], mode, latencyMs);
+      if (facet === 'meaning' && st.trace.memory !== null) {
+        const s = st.state === 'graduated' ? st.trace.memory.stability : 0;
+        meaningStability.set(itemId, s);
+        unlockCandidates.add(itemId);
       }
 
       items.push({
-        kind: entry.kind,
-        traceId: st.id,
-        facet: st.facet,
+        kind,
+        traceId,
+        facet,
         mode,
         ...(mode === 'mc' ? { choices } : {}),
         correct,
+        practice,
         latencyMs,
         truthStability: st.truth.stability,
         lateDays,
       });
-      atMs += latencyMs;
       elapsed += latencyMs;
-
-      if (!correct) {
-        const steps = relearnSteps.get(st) ?? 0;
-        if (steps < config.maxRelearnSteps) {
-          relearnSteps.set(st, steps + 1);
-          queue = requeueRelearn(queue, { st, kind: 'relearn' });
-        }
-      }
+      steps = returns(question!, correct) ? putBack(question!, rest) : rest;
     }
 
-    const endAt = new Date(atMs);
-    const created: SimTrace[] = [];
-    if (!plan.catchUp) {
-      // New items drop to 0 on catch-up days, so unlocks wait for the next normal day.
+    // What was offered and not started waits for the next session.
+    const waits = (item: SimItem) => !traceOf.has(item.traceId);
+    const introduced = offeredKanji.filter((k) => newKanji.has(k.literal));
+    openFacets = [...openFacets, ...introduced.flatMap((k) => k.items)].filter(waits);
+    openWords = openWords.filter(waits);
+    kanjiLessons = kanjiLessons.filter((k) => !newKanji.has(k.literal));
+
+    if (!workload.catchUp) {
+      const candidates = new Set<CurriculumWord>();
       for (const literal of unlockCandidates) {
-        if (!wantRecognition || recognitionStarted.has(literal)) continue;
-        if (!recognitionUnlocked(meaningTraces.get(literal)?.trace ?? null)) continue;
-        recognitionStarted.add(literal);
-        created.push(createTrace(`${literal}:recognition`, 'recognition', literal, endAt));
-      }
-      const candidates: CurriculumWord[] = [];
-      const seen = new Set<number>();
-      for (const literal of unlockCandidates) {
-        for (const w of wordsByKanji.get(literal) ?? []) {
-          if (seen.has(w.id)) continue;
-          seen.add(w.id);
-          candidates.push(w);
+        const meaning = traceOf.get(`${literal}:meaning`)?.trace ?? null;
+        if (
+          facets.includes('recognition') &&
+          !recognitionOffered.has(literal) &&
+          recognitionUnlocked(meaning)
+        ) {
+          recognitionOffered.add(literal);
+          openFacets.push(kanjiItem(literal, 'recognition'));
         }
+        for (const w of wordsByKanji.get(literal) ?? []) candidates.add(w);
       }
-      // Q9a: an unlocked word waits for its lessons (one per facet) like a new item.
       for (const id of unlockWordsAmong(candidates, listed, meaningStability, unlocked)) {
         unlocked.add(id);
-        for (const facet of wordFacets(facets)) wordLessons.push({ wordId: id, facet });
+        for (const facet of wordFacets(facets))
+          openWords.push({
+            itemType: 'word',
+            itemId: String(id),
+            facet,
+            traceId: `w${id}:${facet}`,
+            kanji: wordById.get(id)!.kanji,
+          });
       }
       unlockCandidates.clear();
     }
 
-    for (const st of touched) {
-      pending.delete(st);
-      schedule(st, d);
-    }
-    for (const st of created) schedule(st, d);
-
     const time = dayTime(items);
-    out.push({
+    return {
       day: d,
       adherence: kind,
-      catchUp: plan.catchUp,
-      capacity: plan.capacity,
-      newKanji,
+      catchUp: workload.catchUp,
+      newKanji: introduced.map((k) => k.literal),
       items,
       reviewMs: time.reviewMs,
-      totalMs: time.totalMs,
-    });
-  }
-  return { ability, days: out };
+      totalMs: time.totalMs + newKanji.size * LESSON_CARD_MS,
+    };
+  });
+  const traces = known.map(({ item, facet, trace }) => ({ id: item.traceId, facet, trace }));
+  return { ability, days, traces };
 }
 
 /**
@@ -467,36 +476,21 @@ export function reviewTruthForDay(
 }
 
 /**
- * The trace after one prompt. Relearn steps are in-session: they move only the MC step and never
- * change S, D or `due_at` (FSRS sees day-scale reviews only). `recognition` has no typed form, so
- * each of its MC (k ≥ 5) answers outside relearn is an FSRS rating.
+ * The trace after one answer, by the app's rules. `recognition` has no typed form, so each of its
+ * choices is a rating, except practice.
  */
-function nextTrace(
-  st: SimTrace,
-  kind: QueueKind,
-  mode: ExerciseMode,
-  grade: Grade,
-  at: Date,
-  retention: number,
-): Trace {
-  const { trace, facet } = st;
-  if (kind === 'relearn') {
-    if (trace.state === 'learning' && mode === 'mc' && facet !== 'recognition') {
-      return applyAnswer(trace, { mode, grade, at }, { family: facet, retention, learningDay })
-        .trace;
-    }
-    return trace;
-  }
-  if (facet === 'recognition') {
-    const memory = scheduleTyped(trace.memory, grade, at, { family: facet, retention });
-    return grade === 'good' || trace.state === 'graduated'
-      ? { state: 'graduated', step: 'mc', memory, dueAt: memory.dueAt }
-      : { state: 'learning', step: 'mc', memory, dueAt: learningDay(at, 1) };
-  }
-  return applyAnswer(trace, { mode, grade, at }, { family: facet, retention, learningDay }).trace;
+function nextTrace(trace: Trace, facet: FacetFamily, answer: Answer, retention: number): Trace {
+  if (facet !== 'recognition')
+    return applyAnswer(trace, answer, { family: facet, retention, learningDay }).trace;
+  if (answer.practice) return trace;
+  const { grade, at } = answer;
+  const memory = scheduleTyped(trace.memory, grade, at, { family: facet, retention });
+  return grade === 'good' || trace.state === 'graduated'
+    ? { state: 'graduated', step: 'mc', memory, dueAt: memory.dueAt }
+    : { state: 'learning', step: 'mc', memory, dueAt: learningDay(at, 1) };
 }
 
-// --- Gate (Q3a, Q6b, Q7a) ---
+// --- Gate (Q3a, Q6b, Q7a; W09-4 Q1a) ---
 
 export interface LearnerSummary {
   readonly daysStudied: number;
@@ -552,13 +546,70 @@ export function percentileMinutes(valuesMs: readonly number[], p: number): numbe
   return Math.round((sorted[rank - 1]! / MINUTE_MS) * 100) / 100;
 }
 
-/** Q3a: the gate passes when ≥ 90% of learners pass. */
-export function gateVerdict(passed: number, total: number): 'pass' | 'fail' {
-  return total > 0 && passed * 10 >= total * 9 ? 'pass' : 'fail';
+const MIN_PASS_RATE = 0.9;
+const MIN_RECALL = 0.8;
+/** New kanji the middle learner must meet in `PROGRESS_DAYS` days. */
+const MIN_KANJI = 200;
+const PROGRESS_DAYS = 180;
+
+export interface GateParts {
+  /** Learners who stay within their time, with catch-up only after a break (`summariseLearner`). */
+  readonly time: {
+    readonly passed: boolean;
+    readonly learnersPassed: number;
+    readonly passRate: number;
+    readonly minPassRate: number;
+  };
+  /** Due reviews answered right. */
+  readonly recall: { readonly passed: boolean; readonly share: number; readonly minShare: number };
+  /** New kanji the middle learner met. */
+  readonly progress: {
+    readonly passed: boolean;
+    readonly medianKanji: number;
+    readonly minKanji: number;
+  };
+}
+
+function median(values: readonly number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const n = sorted.length;
+  return (sorted[Math.floor((n - 1) / 2)]! + sorted[Math.floor(n / 2)]!) / 2;
+}
+
+/** Q1a: staying within the time is only worth something if people also remember and learn. */
+export function judgeGate({
+  learners,
+  recallShare,
+  days,
+}: {
+  readonly learners: readonly { readonly passed: boolean; readonly kanjiIntroduced: number }[];
+  readonly recallShare: number;
+  readonly days: number;
+}): GateParts {
+  const some = learners.length > 0;
+  const learnersPassed = learners.filter((l) => l.passed).length;
+  const passRate = some ? learnersPassed / learners.length : 0;
+  const medianKanji = median(learners.map((l) => l.kanjiIntroduced));
+  const minKanji = (MIN_KANJI * days) / PROGRESS_DAYS;
+  return {
+    time: {
+      passed: some && passRate >= MIN_PASS_RATE,
+      learnersPassed,
+      passRate,
+      minPassRate: MIN_PASS_RATE,
+    },
+    recall: {
+      passed: some && recallShare >= MIN_RECALL,
+      share: recallShare,
+      minShare: MIN_RECALL,
+    },
+    progress: { passed: some && medianKanji >= minKanji, medianKanji, minKanji },
+  };
 }
 
 export interface WorkloadSummary {
-  readonly format: 'kizuna-sim-workload@1';
+  readonly format: 'kizuna-sim-workload@2';
   readonly curriculum: string;
   readonly config: {
     readonly facets: readonly FacetFamily[];
@@ -567,8 +618,12 @@ export interface WorkloadSummary {
     readonly days: number;
     readonly learners: number;
     readonly retention: number;
+    readonly brakeShare: number;
+    readonly hardStop: boolean;
   };
+  /** `pass` only if every part of `gate` passes. */
   readonly verdict: 'pass' | 'fail';
+  readonly gate: GateParts;
   readonly learnersPassed: number;
   readonly passRate: number;
   /** Q7a: pooled over studied learner-days, review minutes per Q2a. */
@@ -591,47 +646,66 @@ export interface WorkloadResult {
   readonly verdict: 'pass' | 'fail';
 }
 
-/**
- * `runWorkloadGate` with a stop after each learner, so that a caller can let its event loop run:
- * 200 learners take about a minute.
- */
-export function* workloadGateSteps(
-  rng: Rng,
+/** One learner of a gate run. Each has a seed of their own, so learners do not shift each other. */
+export interface GateLearner {
+  readonly seed: number;
+  /** Q3b: studies every day; reported alongside. */
+  readonly adherent: boolean;
+}
+
+/** What the summary needs to know about a learner: a run itself is too large to keep. */
+export interface GateLearnerResult {
+  readonly learner: LearnerSummary & { readonly kanjiIntroduced: number };
+  readonly recall: RecallCounts;
+  /** Per study day. */
+  readonly reviewMs: readonly number[];
+  readonly totalMs: readonly number[];
+}
+
+/** The learners of one run, the adherent one last. */
+export function gateLearners(rng: Rng, config: WorkloadConfig): GateLearner[] {
+  return Array.from({ length: config.learners + 1 }, (_, i) => ({
+    seed: rng.nextUint32(),
+    adherent: i === config.learners,
+  }));
+}
+
+/** Simulates one learner. Independent of the others, so learners can run at the same time. */
+export function runGateLearner(
+  { seed, adherent }: GateLearner,
   config: WorkloadConfig,
   curriculum: SimCurriculum,
-): Generator<undefined, WorkloadResult> {
-  const goalMs = config.goalMinutes * MINUTE_MS;
-  const seeds = Array.from({ length: config.learners }, () => rng.nextUint32());
-  const adherentSeed = rng.nextUint32();
+): GateLearnerResult {
+  const run = simulateLearner(createSeededRng(seed), config, curriculum, { adherent });
+  const studied = run.days.filter((d) => d.adherence === 'study');
+  return {
+    learner: {
+      ...summariseLearner(run.days, { goalMs: config.goalMinutes * MINUTE_MS }),
+      kanjiIntroduced: run.days.reduce((n, d) => n + d.newKanji.length, 0),
+    },
+    recall: countRecall(run),
+    reviewMs: studied.map((d) => d.reviewMs),
+    totalMs: studied.map((d) => d.totalMs),
+  };
+}
 
-  const reviewMs: number[] = [];
-  const totalMs: number[] = [];
-  // Tallied one learner at a time: a run's items are too large to keep for the whole population.
-  const recall = createRecallTally();
-  const describe = (run: LearnerRun) => ({
-    ...summariseLearner(run.days, { goalMs }),
-    kanjiIntroduced: run.days.reduce((n, d) => n + d.newKanji.length, 0),
-  });
-  const learners: ReturnType<typeof describe>[] = [];
-  for (const seed of seeds) {
-    const run = simulateLearner(createSeededRng(seed), config, curriculum);
-    for (const day of run.days) {
-      if (day.adherence !== 'study') continue;
-      reviewMs.push(day.reviewMs);
-      totalMs.push(day.totalMs);
-    }
-    recall.add(run);
-    learners.push(describe(run));
-    yield;
-  }
-  const adherent = describe(
-    simulateLearner(createSeededRng(adherentSeed), config, curriculum, { adherent: true }),
-  );
-
-  const learnersPassed = learners.filter((l) => l.passed).length;
-  const verdict = gateVerdict(learnersPassed, learners.length);
+/** The summary and verdict from the results of `gateLearners`, in their order. */
+export function summariseGate(
+  results: readonly GateLearnerResult[],
+  config: WorkloadConfig,
+  curriculum: Pick<SimCurriculum, 'release'>,
+): WorkloadResult {
+  const gated = results.slice(0, -1);
+  const adherent = results.at(-1)!.learner;
+  const learners = gated.map((r) => r.learner);
+  const reviewMs = gated.flatMap((r) => r.reviewMs);
+  const totalMs = gated.flatMap((r) => r.totalMs);
+  const recall = sumRecall(gated.map((r) => r.recall));
+  const gate = judgeGate({ learners, recallShare: recall.due.share, days: config.days });
+  const passedAll = gate.time.passed && gate.recall.passed && gate.progress.passed;
+  const verdict = passedAll ? 'pass' : 'fail';
   const summary: WorkloadSummary = {
-    format: 'kizuna-sim-workload@1',
+    format: 'kizuna-sim-workload@2',
     curriculum: curriculum.release.semver,
     config: {
       facets: [...config.facets],
@@ -640,33 +714,30 @@ export function* workloadGateSteps(
       days: config.days,
       learners: config.learners,
       retention: config.retention,
+      brakeShare: config.brakeShare ?? BRAKE_SHARE,
+      hardStop: config.hardStop,
     },
     verdict,
-    learnersPassed,
-    passRate: learners.length === 0 ? 0 : learnersPassed / learners.length,
+    gate,
+    learnersPassed: gate.time.learnersPassed,
+    passRate: gate.time.passRate,
     p50DailyMinutes: percentileMinutes(reviewMs, 50),
     p90DailyMinutes: percentileMinutes(reviewMs, 90),
     p50TotalMinutes: percentileMinutes(totalMs, 50),
     p90TotalMinutes: percentileMinutes(totalMs, 90),
-    recall: recall.summary(),
+    recall,
     adherent,
     learners,
   };
   return { summary, json: `${JSON.stringify(summary, null, 2)}\n`, verdict };
 }
 
-/**
- * AC4: runs the seeded population and the adherent learner, and returns the JSON summary and the
- * verdict. Each learner gets its own RNG seeded from `rng`, so learners do not shift each other.
- */
+/** AC4: runs the seeded population and the adherent learner, one after the other. */
 export function runWorkloadGate(
   rng: Rng,
   config: WorkloadConfig,
   curriculum: SimCurriculum,
 ): WorkloadResult {
-  const steps = workloadGateSteps(rng, config, curriculum);
-  for (;;) {
-    const step = steps.next();
-    if (step.done) return step.value;
-  }
+  const results = gateLearners(rng, config).map((l) => runGateLearner(l, config, curriculum));
+  return summariseGate(results, config, curriculum);
 }

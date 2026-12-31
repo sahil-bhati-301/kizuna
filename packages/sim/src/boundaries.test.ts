@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // W04-2 AC6 parts that dependency-cruiser cannot express: package.json shape, own CLAUDE.md, npm
-// imports, and manifests. Import-graph rules (nothing imports sim; sim imports only kernel and
-// memory) are covered by test/boundaries (W05-6).
+// imports, and manifests. Import-graph rules (nothing imports sim; sim imports only kernel, memory
+// and drills, W09-4 AC1) are covered by test/boundaries (W05-6).
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkgRoot = resolve(here, '..');
@@ -38,6 +38,7 @@ const importAllowed = (file: string, spec: string) =>
   spec.startsWith('.') ||
   spec === '@kizuna/kernel' ||
   spec === '@kizuna/memory' ||
+  spec === '@kizuna/drills' ||
   (file.startsWith('cli/') && spec.startsWith('node:'));
 
 describe('package (AC6)', () => {
@@ -49,9 +50,10 @@ describe('package (AC6)', () => {
     expect(Object.keys(pkg.exports)).toEqual(['.']);
   });
 
-  it('depends at runtime on kernel and memory only', () => {
+  it('depends at runtime on kernel, memory and drills only', () => {
+    expect(Object.keys(pkg.dependencies ?? {})).toContain('@kizuna/drills');
     for (const dep of Object.keys(pkg.dependencies ?? {})) {
-      expect(['@kizuna/kernel', '@kizuna/memory'], dep).toContain(dep);
+      expect(['@kizuna/kernel', '@kizuna/memory', '@kizuna/drills'], dep).toContain(dep);
     }
   });
 
@@ -70,12 +72,16 @@ describe('package (AC6)', () => {
       'domain/latency.ts',
       'domain/adherence.ts',
       'domain/population.ts',
+      'domain/curriculum.ts',
+      'domain/session.ts',
     ]) {
       expect(files).toContain(f);
     }
+    // Its own copy of the choosing rules is gone (W09-4 AC1).
+    expect(files).not.toContain('domain/planner.ts');
   });
 
-  it('sources import only kernel, memory or relative paths (plus node: builtins in src/cli/)', () => {
+  it('sources import only kernel, memory, drills or relative paths (plus node: builtins in src/cli/)', () => {
     expect(simSources.length).toBeGreaterThan(0);
     for (const { file, text } of simSources) {
       for (const spec of importsOf(text)) {
@@ -84,11 +90,19 @@ describe('package (AC6)', () => {
     }
   });
 
+  it("the simulated day uses the app's planner, order and practice rule (W09-4 AC1)", () => {
+    const text = simSources
+      .filter((s) => importsOf(s.text).includes('@kizuna/drills'))
+      .map((s) => s.text)
+      .join('\n');
+    for (const name of ['selectItems', 'sequence', 'isPractice']) expect(text).toContain(name);
+  });
+
   it('allows node: builtins only under src/cli/ (W04-3 CLI reads the snapshot)', () => {
     expect(importAllowed('cli/workload.ts', 'node:fs')).toBe(true);
     expect(importAllowed('cli/workload.ts', 'node:zlib')).toBe(true);
     expect(importAllowed('domain/workload.ts', 'node:fs')).toBe(false);
-    expect(importAllowed('domain/planner.ts', 'node:zlib')).toBe(false);
+    expect(importAllowed('domain/curriculum.ts', 'node:zlib')).toBe(false);
     expect(importAllowed('index.ts', 'node:fs')).toBe(false);
     // Bare builtins and other packages stay rejected, even in src/cli/.
     expect(importAllowed('cli/workload.ts', 'fs')).toBe(false);
