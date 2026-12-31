@@ -73,8 +73,8 @@ const hasExercise = (trace: SnapshotTrace): trace is OfSession<SnapshotTrace> =>
 
 /**
  * Plans one session: `selectItems` chooses, the generators make the exercises, `sequence` puts them
- * in order. Pure: the same input and seed give the same plan. An item the release does not have is left out as if it had no trace;
- * only a kanji started today still uses up the daily limit.
+ * in order. Pure: the same input and seed give the same plan. An item the release does not have is
+ * left out as if it had no trace; only a kanji started today still uses up the daily limit.
  */
 export function planSession(
   snapshot: MemorySnapshot,

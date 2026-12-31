@@ -104,3 +104,6 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W09-1 review) drills: with `budgetMinutes: 1` and slow answers, the first item may not fit, and the learner gets no session as if nothing were due. No screen sends `budgetMinutes` yet; before one does, raise its minimum or report this case.
 - (W09-1) account: `nthLearningDayStart` takes about 0.15 ms a call, more after changes of time zone. Make it faster if planning or the snapshot gets slow.
 - (W09-5 review) web: after a reload before a miss is saved, the question is asked again without `repeat`, so for a known kanji both answers count. Solve it with the saved outbox (W11-3).
+- (W09-2 review) web: a reload keeps the planned order but not the distance after a missed choice: with the five questions in between answered, the choice comes back and its typed question right after it. Solve it with the saved session state (W11-3).
+- (W09-2) web: a missed question returns after five others without a look at related ones, so it can stand next to a word with that kanji. Decide when words appear (W10-2).
+- (W09-2) drills: `selectItems` counts 20 s for a lesson card for new words too, which have none. Decide in W10-2.
