@@ -1,9 +1,9 @@
 # STATUS
 
-Phase 1 · Week W09 (Planner v1) planned, not started: waiting for the owner's approval · Updated: W08 retro and W09 plan (2026-12-31)
+Phase 1 · Week W09 (Planner v1) approved, not started · Updated: W08 retro and W09 plan (2026-12-31)
 
 ## Next step
-- The owner approves docs/plan/weeks/W09.md and its 10 OPEN-Q answers. Then W09-6 first, when the owner asks to start. Order: W09-6, 1, 5, 2, 3, 4.
+- Start W09-6 when the owner asks: the approval of 2026-12-31 was for the plan, not for building. Plan: docs/plan/weeks/W09.md. Order: W09-6, 1, 5, 2, 3, 4.
 - W08 done: all 6 WPs merged (PRs #75–#80). Retro in docs/plan/weeks/W08.md.
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
 - The workload gate fails in all 30 runs (ADR-0002). Planning W09 showed why: the simulated learners forget too fast (W09-6), and nothing slows new kanji down (W09-1). W09-4 reruns it; the CI gate stays report-only until then.
@@ -32,14 +32,14 @@ Phase 1 · Week W09 (Planner v1) planned, not started: waiting for the owner's a
 - (none)
 
 ## OPEN-Q
-- 10 for W09, listed in docs/plan/weeks/W09.md.
+- (none)
 
 ## Changes for W09 (from the W08 retro)
 - In Tier A WPs the spec-tester writes the failing tests before any code. Judge a planner change by the simulation's numbers as well as by its tests.
 - Still true: `verify` green on `main` before merging; start `dockerd` before briefing implementers.
 
 ## Last decisions
-- W08 approval (owner, 2026-12-31): plan approved; all 12 OPEN-Q recommendations taken (details in the W08 WP files).
+- W09 and W08 approvals (owner, 2026-12-31): plans approved; all OPEN-Q recommendations taken (10 and 12; details in the WP files).
 - Usage tracking removed (owner, 2026-12-30): no usage figures, light, stop notices or daily limits. The owner decides when a session stops or hands over. Checkpoints, handoffs, sizes, tests and reviews stay. Usage figures in W00–W06 files are history only.
 - Staging deferred to W15 (owner, 2026-12-30): the owner tests on their own computer until then; `deploy-staging.yml` runs only by hand. W15 gains W15-5 (staging go-live). Accepted risk: hosting problems show up later.
 - W06 approval (owner, 2026-12-04): Neon kept after a fresh check: staging on the free plan; production needs always-on compute and 14-day PITR (backlog).
