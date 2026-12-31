@@ -78,7 +78,6 @@ jobs:
         run: pnpm --filter @kizuna/content build
 
       # Two full builds from the committed sources; the sha256 of release.json.gz must match.
-      # Tatoeba needs bzip2 and tar, which the runner image has.
       # Each build also validates the release (W03-4 Q4 a) and exits 1 when the verdict fails:
       # any dangling reference, or a per-kanji rule count above the previous release's fingerprint
       # in content/releases/ (none for 0.1.0, the empty baseline, Q5; 0.1.1 compares with 0.1.0).

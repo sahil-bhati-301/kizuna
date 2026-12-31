@@ -1,0 +1,6 @@
+# Same line endings on every computer. Git for Windows would otherwise change them, which breaks
+# checksums, byte-exact test files and formatting checks.
+* text=auto eol=lf
+*.bz2 binary
+*.gz binary
+*.zip binary

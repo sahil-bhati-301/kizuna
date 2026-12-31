@@ -1,10 +1,8 @@
 /**
  * Tatoeba import (W02-4): joins sentences, links, English text and the word index into `sentence`
- * rows. Input arrives as lines; `importTatoebaFiles` adds the I/O (bzip2 and tar child processes,
- * because Node has no bzip2).
+ * rows. Input arrives as lines; `importTatoebaFiles` adds the I/O (see `bz-lines.ts`).
  */
-import { spawn } from 'node:child_process';
-import { createInterface } from 'node:readline';
+import { bzLines } from './bz-lines.ts';
 import {
   buildSentences,
   parseIndexLine,
@@ -79,21 +77,6 @@ export async function importTatoeba(input: TatoebaInput): Promise<TatoebaImportR
     words: input.words,
     provenance: input.provenance,
   });
-}
-
-/** Decompressed lines of a file, via `bzip2 -dc` (or `tar -xOjf` for the indices tarball). */
-export async function* bzLines(path: string, tar = false): AsyncGenerator<string> {
-  const child = tar
-    ? spawn('tar', ['-xOjf', path], { stdio: ['ignore', 'pipe', 'inherit'] })
-    : spawn('bzip2', ['-dc', path], { stdio: ['ignore', 'pipe', 'inherit'] });
-  const exited = new Promise<number | null>((resolve, reject) => {
-    child.on('error', reject);
-    child.on('close', resolve);
-  });
-  yield* createInterface({ input: child.stdout, crlfDelay: Infinity });
-  const code = await exited;
-  if (code !== 0)
-    throw new Error(`${tar ? 'tar' : 'bzip2'} failed on ${path} (exit ${String(code)})`);
 }
 
 export interface TatoebaFiles {

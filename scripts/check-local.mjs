@@ -1,0 +1,40 @@
+#!/usr/bin/env node
+// Checks a running `pnpm dev` the way a person would: opens the site, asks for a sign-in link,
+// reads it from the local mailbox and signs in. Used by the Windows CI job.
+//   node scripts/check-local.mjs
+const site = 'http://localhost:3000';
+const end = Date.now() + 180_000;
+
+async function waitFor(path) {
+  for (;;) {
+    const status = await fetch(`${site}${path}`).then(
+      (r) => r.status,
+      () => 'no answer',
+    );
+    if (status === 200) return console.log(`ok   ${path}`);
+    if (Date.now() > end) throw new Error(`${path} did not become ready (last: ${status})`);
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
+try {
+  await waitFor('/api/ready'); // API, database and kanji data, through the web app
+  await waitFor('/sign-in');
+  const email = `check-${Date.now()}@example.com`;
+  const asked = await fetch(`${site}/api/auth/sign-in/magic-link`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: site },
+    body: JSON.stringify({ email, callbackURL: '/' }),
+  });
+  if (!asked.ok) throw new Error(`asking for a link: ${asked.status} ${await asked.text()}`);
+  const mailbox = await (await fetch(`${site}/api/dev/mailbox`)).text();
+  const link = /http:\/\/localhost:3000\/api\/auth\/[^\s"\\<]+/.exec(mailbox)?.[0];
+  if (!mailbox.includes(email) || !link) throw new Error('no sign-in link in the local mailbox');
+  const signedIn = await fetch(link.replaceAll('&amp;', '&'), { redirect: 'manual' });
+  if (!signedIn.headers.get('set-cookie')?.includes('session'))
+    throw new Error(`the link did not sign in: ${signedIn.status}`);
+  console.log('ok   signed in with the emailed link');
+} catch (e) {
+  console.error(`failed: ${e.message}`);
+  process.exitCode = 1;
+}
