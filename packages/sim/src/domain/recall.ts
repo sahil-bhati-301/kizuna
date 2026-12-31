@@ -84,6 +84,7 @@ export function countRecall(run: RecallRun): RecallCounts {
   for (const day of run.days) {
     const askedToday = new Set<string>();
     for (const { kind, traceId, facet, correct, lateDays } of day.items) {
+      if (kind === 'reteach') continue;
       if (!askedToday.has(traceId)) {
         askedToday.add(traceId);
         const before = missedDays.get(traceId);

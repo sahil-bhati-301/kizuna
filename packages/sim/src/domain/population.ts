@@ -37,6 +37,11 @@ export interface SimConfig {
     readonly c: number;
     readonly lapseFraction: number;
     readonly initialStability: number;
+    /**
+     * ADR-0003: seeing the card again starts a weaker hidden memory at this share of
+     * `initialStability`; 0 means that it does nothing. An assumption, not measured.
+     */
+    readonly reteachStrength: number;
   };
   /** Per-learner ability `a` (the Q1a growth factor): log-normal with this median and σ of ln a. */
   readonly learner: { readonly abilityMedian: number; readonly abilitySigma: number };
@@ -71,7 +76,7 @@ export const DEFAULT_SIM_CONFIG: SimConfig = deepFreeze({
     longBreakEveryDays: 90,
   },
   dontKnowRate: 0.3,
-  memory: { b: 0.01, c: 5.5, lapseFraction: 0.3, initialStability: 3 },
+  memory: { b: 0.01, c: 5.5, lapseFraction: 0.3, initialStability: 3, reteachStrength: 0.5 },
   learner: { abilityMedian: 3, abilitySigma: 0.25 },
   item: { difficultyMean: 0.3 },
   facetDifficulty: {

@@ -1,10 +1,13 @@
 import type { UserTx } from '@kizuna/kernel/db';
 import type { LearningDay, LearningStep, TraceState } from '../domain/learning.js';
+import { missedDays } from '../domain/missed-days.js';
 import { DEFAULT_RETENTION } from '../domain/params.js';
 import { reviewAt } from '../domain/review-at.js';
 import { rowToTrace } from '../domain/row-mapping.js';
 import { traceStage, type Stage } from '../domain/stage.js';
 import { recallBelief, type RecallBelief } from '../domain/uncertainty.js';
+import { exposureRepo } from '../infra/exposure-repo.js';
+import { reviewEventRepo } from '../infra/review-event-repo.js';
 import { traceRepo } from '../infra/trace-repo.js';
 import type { Facet, ItemType } from '../infra/types.js';
 
@@ -26,6 +29,11 @@ export interface SnapshotTrace {
    * before the learning day after the last typed answer that counts.
    */
   readonly reviewAt: Date;
+  /**
+   * On how many learning days in a row the first counting answer was wrong since the item was last
+   * taught (`missedDays`). Only worked out for a trace that is due; 0 for any other.
+   */
+  readonly missedDays: number;
   /** Recall at `now`, and how sure we are of it. */
   readonly belief: RecallBelief;
 }
@@ -42,7 +50,7 @@ export interface SnapshotOptions {
   readonly retention?: number | undefined;
 }
 
-/** The learner's whole memory state at `now`, for the planner. One query. */
+/** The learner's whole memory state at `now`, for the planner. At most three queries. */
 export async function getSnapshot(
   tx: UserTx,
   now: Date,
@@ -62,8 +70,30 @@ export async function getSnapshot(
       startedAt: row.createdAt,
       dueAt: trace.dueAt,
       reviewAt: reviewAt(trace, row.facet, retention, learningDay),
+      missedDays: 0,
       belief: recallBelief(row, now),
     };
   });
-  return { traces };
+  const due = traces.filter((t) => t.reviewAt <= now).map((t) => t.id);
+  if (due.length === 0) return { traces };
+  const answers = byTrace(await reviewEventRepo.listCounting(tx, due));
+  const lessons = byTrace(await exposureRepo.listTaughtAgain(tx, due));
+  return {
+    traces: traces.map((t) => {
+      const own = answers.get(t.id);
+      return own ? { ...t, missedDays: missedDays(own, lessons.get(t.id) ?? [], learningDay) } : t;
+    }),
+  };
+}
+
+function byTrace<T extends { readonly traceId: string }>(
+  rows: readonly T[],
+): ReadonlyMap<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const group = groups.get(row.traceId);
+    if (group) group.push(row);
+    else groups.set(row.traceId, [row]);
+  }
+  return groups;
 }

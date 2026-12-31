@@ -7,6 +7,7 @@ export {
   LEARNING_RECALL,
   LESSON_CARD_SECONDS,
   MAX_ITEMS,
+  RETEACH_AFTER_DAYS,
   selectItems,
   WORD_CARD_SECONDS,
 } from './domain/select.js';

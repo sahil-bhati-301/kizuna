@@ -1,7 +1,7 @@
 /**
  * `pnpm sim:workload [--snapshot file] [--seed n | --seeds a,b] [--learners n] [--days n]
  * [--facets a,b] [--new-limit n] [--brake share] [--retention r]
- * [--hard-stop] [--report-only]` (W04-3 AC4, AC5;
+ * [--reteach strength] [--hard-stop] [--report-only]` (W04-3 AC4, AC5;
  * W09-4): runs the workload gate on the W04-6 curriculum snapshot once per seed, prints the verdict
  * with every summary as JSON and exits 1 if a run fails (0 with `--report-only`, Q11a; 2 on bad
  * input). Defaults: DEFAULT_WORKLOAD_CONFIG on content/sim/curriculum-0.1.1.json.gz, DEFAULT_SEEDS.
@@ -51,6 +51,7 @@ function parseArgs(argv: readonly string[]) {
     'new-limit',
     'brake',
     'retention',
+    'reteach',
   ];
   for (const key of Object.keys(opts)) {
     if (!known.includes(key)) throw new UsageError(`unknown option: --${key}`);
@@ -89,11 +90,18 @@ function parseArgs(argv: readonly string[]) {
     newLimit: number('new-limit', 0, 1000),
     brakeShare: number('brake', 0, 10, false),
     retention: number('retention', 0.8, 0.95, false),
+    reteach: number('reteach', 0, 1, false),
     hardStop: switches.has('--hard-stop'),
     facets,
     reportOnly: switches.has('--report-only'),
   };
 }
+
+/** ADR-0003: 0 shows the gate without the assumption that teaching again helps. */
+const simWith = (reteachStrength: number): WorkloadConfig['sim'] => {
+  const { sim } = DEFAULT_WORKLOAD_CONFIG;
+  return { ...sim, memory: { ...sim.memory, reteachStrength } };
+};
 
 /** Runs the gate; resolves to the exit code (0 pass, 1 fail, 2 bad input). */
 export async function main(argv: readonly string[], io: CliIo): Promise<number> {
@@ -113,6 +121,7 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
     ...(args.days !== undefined ? { days: args.days } : {}),
     ...(args.newLimit !== undefined ? { newLimit: args.newLimit } : {}),
     ...(args.retention !== undefined ? { retention: args.retention } : {}),
+    ...(args.reteach !== undefined ? { sim: simWith(args.reteach) } : {}),
     brakeShare: args.brakeShare,
     hardStop: args.hardStop,
   };

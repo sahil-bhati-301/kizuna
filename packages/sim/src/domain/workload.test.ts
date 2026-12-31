@@ -527,9 +527,10 @@ function replay(run: LearnerRun, { retention }: Pick<WorkloadConfig, 'retention'
       const due = before && reviewAt(before, item.facet, retention, learningDay).getTime();
 
       const usual = graduated ? 'review' : 'learning';
-      const known = isAgain && item.mode === 'mc' ? 'reteach' : usual;
-      const first = due === undefined ? 'lesson' : known;
-      expect(item.kind, name).toBe(repeat ? 'relearn' : first);
+      const first = due === undefined ? 'lesson' : usual;
+      const other = repeat ? 'relearn' : first;
+      // Also when the choice returns: the card has given the answer, so it says nothing of recall.
+      expect(item.kind, name).toBe(isAgain && item.mode === 'mc' ? 'reteach' : other);
       const practice = isPractice({ graduated }, { repeat });
       expect(item.practice, name).toBe(practice);
       if (due !== undefined) expect(due, name).toBeLessThanOrEqual(startMs + CLOCK_SLACK_MS);
@@ -826,7 +827,8 @@ describe('simulateLearner invariants (Test plan)', { timeout: 60_000 }, () => {
             const question = `${item.traceId} ${item.mode}`;
             const before = last.get(question);
             last.set(question, item);
-            expect(item.kind === 'relearn', question).toBe(before !== undefined);
+            if (item.kind !== 'reteach')
+              expect(item.kind === 'relearn', question).toBe(before !== undefined);
             if (before) expect(before.correct, question).toBe(false);
             if (item.kind !== 'relearn' || item.mode !== 'typed') continue;
             const n = (typedRepeats.get(question) ?? 0) + 1;
@@ -1007,7 +1009,9 @@ describe('simulateLearner invariants (Test plan)', { timeout: 60_000 }, () => {
           for (const traceId of new Set(day.items.map((i) => i.traceId))) {
             const asked = day.items.filter((i) => i.traceId === traceId);
             const isAgain = cards[n]!.again.has(traceId) && asked[0]!.facet !== 'context';
-            expect(asked.filter((i) => i.kind === 'reteach').length, traceId).toBe(isAgain ? 1 : 0);
+            const choices = asked.filter((i) => i.mode === 'mc').length;
+            const reteach = asked.filter((i) => i.kind === 'reteach').length;
+            expect(reteach, traceId).toBe(isAgain ? choices : 0);
             if (!isAgain) continue;
             taughtAgain++;
             // The choice first, until it is right; then the typed question.
@@ -1143,7 +1147,12 @@ describe('runWorkloadGate (AC4)', { timeout: 60_000 }, () => {
     const configOf = (over: Partial<WorkloadConfig>) =>
       runWorkloadGate(createSeededRng(1), config({ learners: 1, days: 2, ...over }), SMALL).summary
         .config;
-    expect(configOf({})).toMatchObject({ newLimit: 5, brakeShare: BRAKE_SHARE, hardStop: false });
+    expect(configOf({})).toMatchObject({
+      newLimit: 5,
+      brakeShare: BRAKE_SHARE,
+      hardStop: false,
+      reteachStrength: 0.5,
+    });
     expect(configOf({ brakeShare: 0.6, hardStop: true })).toMatchObject({
       brakeShare: 0.6,
       hardStop: true,
@@ -1170,12 +1179,13 @@ describe('runWorkloadGate (AC4)', { timeout: 60_000 }, () => {
 });
 
 describe('what the gate must fail (W04-3 AC6, W09-4 AC3)', { timeout: 180_000 }, () => {
-  // The planner keeps even this within the time, so it fails on recall, like the launch set.
-  it('all facets on and 30 new kanji a day', () => {
-    const overloaded = config({ facets: ALL_FACETS, newLimit: 30, learners: 10, days: 180 });
-    const { verdict, summary } = runWorkloadGate(createSeededRng(2026), overloaded, LARGE);
+  // All facets on and 30 new kanji a day failed here only because of stuck items, until W10-5: the
+  // planner keeps even that within the time.
+  it('one new kanji a day, by the progress', () => {
+    const tooFew = config({ newLimit: 1, learners: 3, days: 180 });
+    const { verdict, summary } = runWorkloadGate(createSeededRng(2026), tooFew, LARGE);
     expect(verdict).toBe('fail');
-    expect(summary.gate.recall.passed).toBe(false);
+    expect(summary.gate.progress.passed).toBe(false);
   });
 
   it('answers that take far longer than planned, by their time', () => {

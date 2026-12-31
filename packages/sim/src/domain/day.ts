@@ -5,10 +5,11 @@ export type ExerciseMode = 'typed' | 'mc';
 /**
  * One simulated answer. Q2a: `learning` (a Learning trace), `review` (a graduated one) and `relearn`
  * (a question that came back after a miss) are review time; `lesson` (the first questions of a new
- * item) is study time only.
+ * item) is study time only. `reteach` (the choice after a card shown again, also when it returns) is
+ * review time, but no review: the card has just given the answer.
  */
 export interface DayItem {
-  readonly kind: 'learning' | 'review' | 'relearn' | 'lesson';
+  readonly kind: 'learning' | 'review' | 'relearn' | 'reteach' | 'lesson';
   readonly traceId: string;
   readonly facet: FacetFamily;
   readonly mode: ExerciseMode;
@@ -29,7 +30,7 @@ export interface DayItem {
 }
 
 export interface DayTime {
-  /** Q2a: learning, review and relearn latencies. */
+  /** Q2a: learning, review, relearn and reteach latencies. */
   readonly reviewMs: number;
   /** Every answer, lessons included. */
   readonly totalMs: number;

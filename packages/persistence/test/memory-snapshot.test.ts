@@ -267,7 +267,7 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
       expect(second.belief.high).toBeGreaterThan(r);
     });
 
-    it('5,000 traces take one query and come back by ID', async () => {
+    it('5,000 traces, all due, take three queries and come back by ID', async () => {
       const u = randomUUID();
       // Every second trace is graduated with S = 10 days, reviewed at T0 with n_eff 1.
       await db.pool.query(
@@ -288,7 +288,8 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
         const result = await getSnapshot(counted, day(10), { learningDay });
         return { traces: result.traces, queries: count.queries };
       });
-      expect(queries).toBe(1);
+      // The traces, their answers and when their items were taught again: never one per trace.
+      expect(queries).toBe(3);
       expect(traces).toHaveLength(5000);
       const ids = traces.map((t) => t.id);
       expect(ids).toEqual([...ids].sort());

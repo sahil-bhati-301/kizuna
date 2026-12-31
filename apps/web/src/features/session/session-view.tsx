@@ -122,10 +122,18 @@ function RunningSession({ session }: { session: StudySession }) {
       <SaveNotice status={status} />
       <div className="my-auto">
         {phase === 'lesson' && state.step.item.lessonCard ? (
-          <LessonCard card={state.step.item.lessonCard} onContinue={onContinue} />
+          <LessonCard
+            card={state.step.item.lessonCard}
+            again={state.step.item.reason === 'RETEACH'}
+            onContinue={onContinue}
+          />
         ) : null}
         {phase === 'lesson' && state.step.item.wordCard ? (
-          <WordCard card={state.step.item.wordCard} onContinue={onContinue} />
+          <WordCard
+            card={state.step.item.wordCard}
+            again={state.step.item.reason === 'RETEACH'}
+            onContinue={onContinue}
+          />
         ) : null}
         {phase === 'answering' ? (
           <Question spec={state.step.exercise.spec} onAnswer={onAnswer} />

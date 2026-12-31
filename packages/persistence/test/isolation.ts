@@ -209,6 +209,20 @@ const seedClaim: Setup<ReviewEventRecord> = async (tx) => {
   });
   return e;
 };
+const seedTaughtAgain: Setup<TraceRecord> = async (tx) => {
+  const t = await seedTrace(tx);
+  const later = new Date(at.getTime() + 1);
+  await exposureRepo.insert(tx, {
+    ...exposure('a-private'),
+    itemType: t.itemType,
+    itemId: t.itemId,
+    kind: 'lesson',
+    occurredAt: later,
+  });
+  if ((await exposureRepo.listTaughtAgain(tx, [t.id])).length !== 1)
+    throw new Error('not readable by A');
+  return t;
+};
 const seedExposure: Setup<undefined> = async (tx) => {
   await exposureRepo.insert(tx, exposure('a-private'));
   return undefined;
@@ -348,6 +362,16 @@ const memoryEntries: readonly IsolationEntry[] = [
     name: 'memory.exposure_event.insert',
     setup: seedExposure,
     method: (tx) => exposureRepo.insert(tx, exposure('b-own')),
+  }),
+  entry({
+    name: 'memory.exposure_event.listTaughtAgain',
+    setup: seedTaughtAgain,
+    method: (tx, s) => exposureRepo.listTaughtAgain(tx, [s.id]),
+  }),
+  entry({
+    name: 'memory.review_event.listCounting',
+    setup: seedReview,
+    method: (tx, s) => reviewEventRepo.listCounting(tx, [s.traceId]),
   }),
   entry({
     name: 'memory.review_idempotency.listUsed',

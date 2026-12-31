@@ -38,6 +38,16 @@ export function startGroundTruth(at: Date, memory: SimConfig['memory']): GroundT
   return { stability: memory.initialStability, lastReviewAt: new Date(at.getTime()) };
 }
 
+/** ADR-0003: the card shown again. A memory that is stronger already stays as it is. */
+export function reteachGroundTruth(
+  trace: GroundTruthTrace,
+  at: Date,
+  { reteachStrength, initialStability }: SimConfig['memory'],
+): GroundTruthTrace {
+  const stability = reteachStrength * initialStability;
+  return trace.stability < stability ? { stability, lastReviewAt: new Date(at.getTime()) } : trace;
+}
+
 /**
  * Ground-truth recall probability at `at`. Q5: difficulty d shrinks stability,
  * R = 0.9^(t / (s · e^(−d))), t in elapsed days (never negative).
