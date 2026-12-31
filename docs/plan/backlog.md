@@ -75,7 +75,7 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W06-1) Passkey table (account §7.5) not created: passkeys are out of scope until the passkey WP.
 - W06-5: bound the size and number of keys of the `reminders` and `ui` objects in `PATCH /v1/me/settings`.
 - W06-5: lock the settings row (or re-read it) in `update-settings.ts` so the `changed` list is exact under concurrent PATCHes.
-- (W06-6) Settings: the sign-in `/dev/mailbox` route and the Playwright stack are not run in CI yet; add an e2e job (needs Docker and Playwright browsers).
+- (W06-6) Settings: the sign-in `/dev/mailbox` route and the Playwright stack are not run in CI yet; add an e2e job (needs Docker and Playwright browsers). Done: W08-5.
 - (W06-8) `PATCH /v1/me/settings` still accepts a `ui.onboarded` key (now unused); reject or strip that reserved key so stale data does not build up again.
 - (W06-3) web: the app frame renders two `<nav aria-label="Main">` (one hidden per width). axe passes; use one nav when the frame gets real content.
 - (W06-4) Not verified without vendor accounts: `BYPASSRLS` for `kizuna_maint` on Neon, the Fly build context with `--config`, the image size on the GitHub runner. Check them in W15-5.

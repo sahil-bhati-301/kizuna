@@ -1,8 +1,10 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { resolve } from 'node:path';
-import pg from 'pg';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 const root = resolve(import.meta.dirname, '../../..');
 const WEB_PORT = 3100;
@@ -50,13 +52,17 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     WORKER_DB_PASSWORD: workerPw,
     AUTH_DB_PASSWORD: authPw,
   });
-  // /ready and the server's start-up need one current content release; an empty one is enough here.
-  const pool = new pg.Pool({ connectionString: owner });
-  await pool.query(
-    `INSERT INTO content.content_release (semver, source_manifest, is_current, source, source_version, license)
-     VALUES ('0.0.0-e2e', '{}', true, 'e2e', '0', 'e2e')`,
+  // The small fixed release in ./fixture, through the real loader.
+  const dir = mkdtempSync(join(tmpdir(), 'kizuna-e2e-'));
+  const release = join(dir, 'release.json.gz');
+  writeFileSync(
+    release,
+    gzipSync(readFileSync(resolve(import.meta.dirname, 'fixture/release.json'))),
   );
-  await pool.end();
+  run('pnpm', ['--filter', '@kizuna/pipeline', 'release:load', release], { DATABASE_URL: owner });
+  rmSync(dir, { recursive: true });
+  // The tests look into the database, and move time there.
+  process.env.E2E_DATABASE_URL = owner;
   const asRole = (role: string, password: string) => {
     const url = new URL(owner);
     url.username = role;

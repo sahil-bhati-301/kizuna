@@ -57,6 +57,45 @@ jobs:
           echo "workload gate took $(( $(date +%s) - start )) s"
           node -e 'const s=require(process.argv[1]); console.log(`verdict ${s.verdict}, pass rate ${s.passRate}, p50 ${s.p50DailyMinutes} min, p90 ${s.p90DailyMinutes} min`)' "$RUNNER_TEMP/workload.json"
 
+  # W08-5: a learner's whole path in a real browser. apps/web/e2e/global-setup.ts starts Postgres
+  # (Testcontainers), the API and the web app.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the browser
+        run: pnpm --filter @kizuna/web exec playwright install --with-deps --only-shell chromium
+
+      - name: Build the server
+        run: pnpm exec turbo run build --filter=@kizuna/server --output-logs=errors-only
+
+      - name: Browser tests
+        run: pnpm --filter @kizuna/web e2e
+
+      - name: Keep the screenshots of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-failures
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
   release-determinism:
     name: release-determinism
     runs-on: ubuntu-latest

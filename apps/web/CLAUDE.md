@@ -17,7 +17,7 @@ Next.js App Router client for Kizuna (arch §7.1). May import only contracts, dr
 
 ## How to test
 - `pnpm verify:affected` (Vitest component tests with a stubbed `ApiProvider`; see `src/test-utils.tsx`).
-- E2E (Docker needed): `E2E_CHROME_PATH=/usr/bin/google-chrome pnpm --filter @kizuna/web e2e` (omit the variable where `playwright install chromium` works). `e2e/global-setup.ts` starts Testcontainers Postgres, migrates, builds the server, starts the API on 3101 (dev mailer, `GET /api/dev/mailbox`) and `next dev` on 3100. Build the server first: `pnpm exec turbo run build --filter=@kizuna/server`.
+- E2E (Docker needed): `E2E_CHROME_PATH=/usr/bin/google-chrome pnpm --filter @kizuna/web e2e` (omit the variable where `playwright install chromium` works). `e2e/global-setup.ts` starts Testcontainers Postgres, migrates, loads the small release in `e2e/fixture/release.json` (rewrite it with `e2e/fixture/build.mjs`), starts the API on 3101 (dev mailer, `GET /api/dev/mailbox`) and `next dev` on 3100. CI runs it on every pull request (job `e2e`); a failed test leaves a screenshot in `test-results/`. `next dev` must not run already in this folder. Build the server first: `pnpm exec turbo run build --filter=@kizuna/server`.
 
 ## Deploy (W06-7, staging on Vercel)
 - `vercel.json`: project Root Directory `apps/web`, install and build run from the repo root (turbo builds the workspace packages it needs first), output `.next`. Set the project's Node.js version to 22.x in Vercel settings (`vercel.json` cannot; the root `engines` says `>=22`).

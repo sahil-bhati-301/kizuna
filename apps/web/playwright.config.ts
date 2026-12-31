@@ -13,6 +13,8 @@ export default defineConfig({
   reporter: [['dot']],
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
+    trace: 'off',
+    screenshot: 'only-on-failure',
     launchOptions: process.env.E2E_CHROME_PATH
       ? { executablePath: process.env.E2E_CHROME_PATH, args: ['--no-sandbox'] }
       : {},
