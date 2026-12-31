@@ -1,9 +1,9 @@
 # STATUS
 
-Phase 1 · Week W08 (Walking skeleton) planned, waiting for approval · Updated: W07 retro and W08 plan (2026-12-31)
+Phase 1 · Week W08 (Walking skeleton) approved, not started · Updated: W08 approval (2026-12-31)
 
 ## Next step
-- The owner approves docs/plan/weeks/W08.md and answers its 12 OPEN-Qs. Then `/wp W08-1` in its own session.
+- `/wp W08-1` in its own session, when the owner asks for it. Plan: docs/plan/weeks/W08.md.
 - Order: W08-1 → W08-2 → W08-3 → W08-6 → W08-4 → W08-5.
 - W07 done: all 5 WPs merged (PRs #68–#72). Retro in docs/plan/weeks/W07.md.
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
@@ -21,7 +21,6 @@ Phase 1 · Week W08 (Walking skeleton) planned, waiting for approval · Updated:
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`.
 
 ## Owner tasks
-- Approve the W08 plan and answer its OPEN-Qs.
 - O-14 (end of W08): a real session on your own computer, 5 notes. Start by signing in (the W06 hand test).
 - O-6: re-verify licences at source (KANJIDIC2, KRADFILE, KanjiVG, JMdict, JmdictFurigana, Tatoeba, Unihan); before the dataset is used publicly.
 - O-7: triage content/review/queue.yaml (4,552 items). W02-3 D7: confirm ち/つ → じ/ず is rendaku.
@@ -33,13 +32,14 @@ Phase 1 · Week W08 (Walking skeleton) planned, waiting for approval · Updated:
 - (none)
 
 ## OPEN-Q
-- 12 in docs/plan/weeks/W08.md, all with a recommendation.
+- (none)
 
 ## Changes for W08 (from the W07 retro)
 - Each Tier A WP gets its own session. Before closing a week, check a finished module from its next user's side.
 - Still true: `verify` green on `main` before merging; start `dockerd` before briefing implementers.
 
 ## Last decisions
+- W08 approval (owner, 2026-12-31): plan approved; all 12 OPEN-Q recommendations taken (details in the W08 WP files).
 - Usage tracking removed (owner, 2026-12-30): no usage figures, light, stop notices or daily limits. The owner decides when a session stops or hands over. Checkpoints, handoffs, sizes, tests and reviews stay. Usage figures in W00–W06 files are history only.
 - W07 approval (owner, 2026-12-30): plan approved; all 15 OPEN-Q recommendations taken (details in the W07 WP files).
 - Staging deferred to W15 (owner, 2026-12-30): the owner tests on their own computer until then; `deploy-staging.yml` runs only by hand. W15 gains W15-5 (staging go-live). Accepted risk: hosting problems show up later.
