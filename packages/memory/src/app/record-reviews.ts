@@ -2,7 +2,7 @@ import { createEvent, type DomainEvent, type EventDeps } from '@kizuna/kernel';
 import { getOrCreateEngineVersionSet, type UserTx } from '@kizuna/kernel/db';
 import { clampOccurredAt } from '../domain/clamp.js';
 import { gradeAnswer, type AnswerFacts, type Grade } from '../domain/grade.js';
-import { applyAnswer, type Answer, type Trace } from '../domain/learning.js';
+import { applyAnswer, countsForScheduling, type Answer, type Trace } from '../domain/learning.js';
 import { DEFAULT_RETENTION, SCHEDULER_VERSION } from '../domain/params.js';
 import { reviewAt } from '../domain/review-at.js';
 import { rowToTrace, traceToRow } from '../domain/row-mapping.js';
@@ -26,8 +26,10 @@ export interface MemoryDeps extends EventDeps {
 export interface ReviewAnswer {
   readonly idempotencyKey: string;
   readonly traceId: string;
-  /** Only `typed` answers schedule. */
+  /** Only `typed` answers schedule, and only without `practice`. */
   readonly mode: Answer['mode'];
+  /** A repeat that is saved, but does not schedule again (W09-5). Absent means false. */
+  readonly practice?: boolean | undefined;
   /** The client's time; stored clamped. */
   readonly occurredAt: Date;
   readonly exerciseType: string;
@@ -126,8 +128,8 @@ interface Entry {
 /**
  * Saves a batch of answers exactly once, on the caller's transaction (W07-2). Each answer that
  * names a trace of this user claims its key, adds a review event, moves the trace and yields its
- * domain events; a key seen before changes nothing and returns the saved answer. A typed answer not
- * newer than the trace's last one rebuilds the trace from its history (W07-3). The caller writes
+ * domain events; a key seen before changes nothing and returns the saved answer. A counting answer
+ * not newer than the trace's last one rebuilds the trace from its history (W07-3). The caller writes
  * `result.events` to the outbox in the same transaction. READ COMMITTED only.
  *
  * Every transaction takes its locks in one order, so overlapping batches wait but never deadlock:
@@ -291,7 +293,7 @@ function recallBefore(trace: Trace, facet: Facet, at: Date): number | null {
 
 /**
  * Grades one answer, stores its review event, then moves its trace: directly, or by a rebuild when
- * a typed answer is not newer than the last one applied. The event is written once, after the
+ * a counting answer is not newer than the last one applied. The event is written once, after the
  * rebuild, with the state just before and after the answer at its place in the history (Q3a).
  */
 async function applyToTrace(
@@ -311,9 +313,9 @@ async function applyToTrace(
     attempt: answer.attempt,
   });
 
-  const countsForScheduling = answer.mode === 'typed';
+  const counts = countsForScheduling(answer);
   const isLate =
-    countsForScheduling &&
+    counts &&
     current.memory !== null &&
     occurredAt.getTime() <= current.memory.lastReviewAt.getTime();
   let next: Trace;
@@ -327,7 +329,7 @@ async function applyToTrace(
   } else {
     next = applyAnswer(
       current,
-      { mode: answer.mode, grade, at: occurredAt },
+      { mode: answer.mode, practice: answer.practice, grade, at: occurredAt },
       { family: row.facet, retention: learner.retention, learningDay: learner.learningDay },
     ).trace;
     around = { before: current, after: next };
@@ -350,7 +352,7 @@ async function applyToTrace(
     hints: answer.hints,
     errorClasses: answer.errorClasses,
     confusedWith: answer.confusedWith,
-    countsForScheduling,
+    countsForScheduling: counts,
     preS: around?.before.memory?.stability ?? null,
     preD: around?.before.memory?.difficulty ?? null,
     preR: around && recallBefore(around.before, row.facet, occurredAt),
@@ -364,8 +366,8 @@ async function applyToTrace(
     ...row,
     ...traceToRow(next),
     ...addEvidence(row, { mode: answer.mode, at: occurredAt }),
-    // Names what computed S, D and the due date, which multiple choice leaves alone.
-    schedulerVersion: countsForScheduling ? SCHEDULER_VERSION : row.schedulerVersion,
+    // Names what computed S, D and the due date, which multiple choice and practice leave alone.
+    schedulerVersion: counts ? SCHEDULER_VERSION : row.schedulerVersion,
     replayedAt: isLate ? latest(row.replayedAt, receivedAt) : row.replayedAt,
     updatedAt: latest(row.updatedAt, receivedAt),
   };
@@ -376,7 +378,7 @@ async function applyToTrace(
     row: nextRow,
     correct,
     grade,
-    countsForScheduling,
+    countsForScheduling: counts,
     graduated: current.state === 'learning' && next.state === 'graduated',
     from: traceStage(current),
     to: traceStage(next),

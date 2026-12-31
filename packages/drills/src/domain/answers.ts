@@ -15,6 +15,8 @@ export interface SubmittedAnswer {
   readonly attempt: number;
   readonly hints: number;
   readonly latencyMs: number;
+  /** The question was already answered in this session. Absent means false. */
+  readonly repeat?: boolean | undefined;
 }
 
 export interface JudgedAnswer {
@@ -56,6 +58,14 @@ export interface PlacedExercise {
   readonly item: PlannedItem;
   readonly exercise: PlannedExercise;
 }
+
+/**
+ * Whether an answer is practice, which does not change the schedule: a repeat of an item that had
+ * graduated when the session was planned (W09-5 Q1a). It looks at nothing else, so the order in
+ * which answers arrive does not matter.
+ */
+export const isPractice = (item: PlannedItem, { repeat }: SubmittedAnswer): boolean =>
+  repeat === true && item.graduated === true;
 
 /** The plan's exercises by their ID. */
 export const exercisesById = (plan: SessionPlan): ReadonlyMap<string, PlacedExercise> =>

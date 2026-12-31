@@ -24,7 +24,7 @@ import {
 } from './select.js';
 
 /** Stored with every session. Change it with any change that can alter a plan. */
-export const PLANNER_VERSION = 'planner-1';
+export const PLANNER_VERSION = 'planner-2';
 
 export type SessionFacet = 'meaning' | 'context' | 'word_meaning';
 
@@ -41,6 +41,11 @@ export interface PlannedItem {
   readonly reason: ReasonCode;
   /** Null for a new item: its trace starts with the first answer (W08-3 Q2a). */
   readonly traceId: string | null;
+  /**
+   * Whether the item had left Learning when the session was planned; false for a new item. Absent
+   * in plans of `planner-0` and `planner-1`, which counts as false.
+   */
+  readonly graduated?: boolean;
   readonly lessonCard: LessonCard | null;
   readonly exercises: readonly PlannedExercise[];
 }
@@ -73,6 +78,7 @@ export function planSession(
   const traces = snapshot.traces.filter(hasExercise);
   const startedToday = kanjiStartedToday(traces, config, now);
   const learnt = new Set(traces.filter((t) => t.facet === 'meaning').map((t) => t.itemId));
+  const graduatedIds = new Set(traces.filter((t) => t.state === 'graduated').map((t) => t.id));
   let known = traces
     .filter((t) => canAsk(content, EXERCISE_TYPE[t.facet], t.itemId))
     .map((t): KnownItem => ({ ...t, recall: t.belief.recall }));
@@ -107,7 +113,17 @@ export function planSession(
           spec: generateExercise(content, { type, input, itemId } as ExerciseRequest, rng),
         }));
         const lessonCard = reason === 'NEW' ? buildLessonCard(content, itemId) : null;
-        items.push({ itemType, itemId, facet, reason, traceId, lessonCard, exercises });
+        const graduated = traceId !== null && graduatedIds.has(traceId);
+        items.push({
+          itemType,
+          itemId,
+          facet,
+          reason,
+          traceId,
+          graduated,
+          lessonCard,
+          exercises,
+        });
       } catch (error) {
         if (!(error instanceof ExerciseUnavailableError)) throw error;
         unavailable.add(itemKey({ itemType, itemId, facet }));

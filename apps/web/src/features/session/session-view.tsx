@@ -94,6 +94,8 @@ function RunningSession({ session }: { session: StudySession }) {
         attempt: 1,
         hints: 0,
         latencyMs: Math.max(0, Math.round(performance.now() - shownAt.current)),
+        // The server decides whether a repeat still counts (W09-5).
+        repeat: step.repeat,
       });
     },
     [step, outbox, session.id],

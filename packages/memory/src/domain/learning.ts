@@ -30,6 +30,8 @@ export interface Answer {
   readonly mode: 'mc' | 'typed';
   readonly grade: Grade;
   readonly at: Date;
+  /** A repeat that must not schedule again (W09-5). Absent means false. */
+  readonly practice?: boolean | undefined;
 }
 
 export interface LearningContext {
@@ -40,7 +42,7 @@ export interface LearningContext {
 
 export interface AnswerOutcome {
   readonly trace: Trace;
-  /** false for MC: it never changes S, D or due_at and stays out of the FSRS fit. */
+  /** false for MC and practice: they never change S, D or due_at and stay out of the FSRS fit. */
   readonly countsForScheduling: boolean;
 }
 
@@ -49,12 +51,18 @@ export function startTrace(lessonAt: Date, ctx: { learningDay: LearningDay }): T
   return { state: 'learning', step: 'mc', memory: null, dueAt: ctx.learningDay(lessonAt, 1) };
 }
 
+/** Whether an answer is an FSRS rating: typed and no practice. The one definition of it. */
+export function countsForScheduling({ mode, practice }: Pick<Answer, 'mode' | 'practice'>) {
+  return mode === 'typed' && practice !== true;
+}
+
 /** Applies one answer to a trace (spec memory.md §4.3, W04-1 Q4a and Q7). Pure. */
 export function applyAnswer(trace: Trace, answer: Answer, ctx: LearningContext): AnswerOutcome {
   if (answer.mode === 'mc') {
     const step = trace.state === 'learning' && answer.grade === 'good' ? 'typed' : trace.step;
     return { trace: { ...trace, step }, countsForScheduling: false };
   }
+  if (!countsForScheduling(answer)) return { trace, countsForScheduling: false };
 
   const memory = scheduleTyped(trace.memory, answer.grade, answer.at, {
     family: ctx.family,

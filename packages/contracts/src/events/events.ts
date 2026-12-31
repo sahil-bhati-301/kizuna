@@ -47,7 +47,8 @@ const traceStageSchema = z.enum(['new', 'learning', 'young', 'mature', 'strong',
 /**
  * A graded answer was saved (W07-2). One per new review event, written in its transaction; a
  * repeated answer yields none. `occurredAt` is the clamped client time. `countsForScheduling` is
- * false for multiple choice. A correct answer that needed help has grade `again`.
+ * false for multiple choice, and for practice: the repeat of a graduated item in the same session
+ * (W09-5). A correct answer that needed help has grade `again`.
  */
 export const reviewRecordedPayloadSchema = z.object({
   userId: z.uuid(),

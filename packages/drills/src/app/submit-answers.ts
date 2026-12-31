@@ -19,6 +19,7 @@ import {
 import {
   acceptedAnswers,
   exercisesById,
+  isPractice,
   judge,
   type PlacedExercise,
   type SubmittedAnswer,
@@ -157,15 +158,16 @@ export async function submitAnswers(
       reject(answer, 'key_reused');
       return [];
     }
-    return [{ answer, exercise, traceId }];
+    return [{ answer, item, exercise, traceId }];
   });
 
-  const reviews = known.map(({ answer, exercise, traceId }): ReviewAnswer => {
+  const reviews = known.map(({ answer, item, exercise, traceId }): ReviewAnswer => {
     const { spec } = exercise;
     return {
       idempotencyKey: answer.idempotencyKey,
       traceId,
       mode: spec.input === 'choice' ? 'mc' : 'typed',
+      practice: isPractice(item, answer),
       occurredAt: answer.occurredAt,
       exerciseType: spec.type,
       exerciseSpecHash: hashSpec(spec),

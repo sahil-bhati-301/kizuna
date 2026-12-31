@@ -9,7 +9,7 @@ const LONGEST_DAY_MS = 4 * DAY_MS;
 /**
  * When a trace is due (W08-3 Q1a): in Learning its rule-based date, after graduation the first
  * millisecond at which predicted recall is at or below the target, without fuzz or whole days.
- * Never before the learning day after the last typed answer (W09-1 Q2a).
+ * Never before the learning day after the last typed answer that counts (W09-1 Q2a).
  */
 export function reviewAt(
   trace: Trace,

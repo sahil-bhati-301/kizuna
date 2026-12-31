@@ -1,7 +1,7 @@
 import type { Grade } from './grade.js';
 import { applyAnswer, type LearningContext, type Trace } from './learning.js';
 
-/** A stored typed answer, as far as a replay needs it. */
+/** A stored typed answer that counts (no practice), as far as a replay needs it. */
 export interface SchedulingEvent {
   readonly id: string;
   /** Clamped client time. */
@@ -39,7 +39,7 @@ function compareEvents(a: SchedulingEvent, b: SchedulingEvent): number {
 }
 
 /**
- * Rebuilds a trace from its typed answers, given in any order (spec memory.md §7.5). Events from
+ * Rebuilds a trace from its counting answers, given in any order (spec memory.md §7.5). Events from
  * before `base.asOf` are left out: the checkpoint already holds them. Pure.
  */
 export function replayTrace(
