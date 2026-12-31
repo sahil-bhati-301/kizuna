@@ -592,14 +592,14 @@ export interface WorkloadResult {
 }
 
 /**
- * AC4: runs the seeded population and the adherent learner, and returns the JSON summary and the
- * verdict. Each learner gets its own RNG seeded from `rng`, so learners do not shift each other.
+ * `runWorkloadGate` with a stop after each learner, so that a caller can let its event loop run:
+ * 200 learners take about a minute.
  */
-export function runWorkloadGate(
+export function* workloadGateSteps(
   rng: Rng,
   config: WorkloadConfig,
   curriculum: SimCurriculum,
-): WorkloadResult {
+): Generator<undefined, WorkloadResult> {
   const goalMs = config.goalMinutes * MINUTE_MS;
   const seeds = Array.from({ length: config.learners }, () => rng.nextUint32());
   const adherentSeed = rng.nextUint32();
@@ -612,7 +612,8 @@ export function runWorkloadGate(
     ...summariseLearner(run.days, { goalMs }),
     kanjiIntroduced: run.days.reduce((n, d) => n + d.newKanji.length, 0),
   });
-  const learners = seeds.map((seed) => {
+  const learners: ReturnType<typeof describe>[] = [];
+  for (const seed of seeds) {
     const run = simulateLearner(createSeededRng(seed), config, curriculum);
     for (const day of run.days) {
       if (day.adherence !== 'study') continue;
@@ -620,8 +621,9 @@ export function runWorkloadGate(
       totalMs.push(day.totalMs);
     }
     recall.add(run);
-    return describe(run);
-  });
+    learners.push(describe(run));
+    yield;
+  }
   const adherent = describe(
     simulateLearner(createSeededRng(adherentSeed), config, curriculum, { adherent: true }),
   );
@@ -651,4 +653,20 @@ export function runWorkloadGate(
     learners,
   };
   return { summary, json: `${JSON.stringify(summary, null, 2)}\n`, verdict };
+}
+
+/**
+ * AC4: runs the seeded population and the adherent learner, and returns the JSON summary and the
+ * verdict. Each learner gets its own RNG seeded from `rng`, so learners do not shift each other.
+ */
+export function runWorkloadGate(
+  rng: Rng,
+  config: WorkloadConfig,
+  curriculum: SimCurriculum,
+): WorkloadResult {
+  const steps = workloadGateSteps(rng, config, curriculum);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
 }

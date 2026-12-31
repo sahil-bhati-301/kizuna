@@ -56,7 +56,7 @@ Phase 1 · Week W09 (Planner v1) in progress, 3 of 6 WPs done · Updated: W09-5 
 
 ## Flaky tests
 - Load timeouts under CI: sim `workload.test.ts` and pipeline `sources.test.ts` have 30 s timeouts (PRs #51, #52); turbo concurrency is capped at 2 (W06-4).
-- `sim`: once a Vitest worker timeout (`onTaskUpdate`) without a failed test, on a busy machine (W09-5). Watch it.
+- `sim` `recall-gate.test.ts`: on a slow machine it blocked its process for over 60 s (Vitest's `onTaskUpdate` timeout, no failed test). Fixed in W09-5: it pauses after each learner. None open.
 
 ## Merged earlier
 - W08 (6 WPs, PRs #75–#80): grading, exercises, planner v0, answers, session screen, browser test.

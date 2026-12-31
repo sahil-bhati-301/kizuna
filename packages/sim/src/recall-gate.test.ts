@@ -1,25 +1,30 @@
+import { setImmediate } from 'node:timers/promises';
 import { createSeededRng } from '@kizuna/kernel';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_SEED, DEFAULT_SNAPSHOT, readSnapshot } from './cli/workload.js';
 import {
   DEFAULT_WORKLOAD_CONFIG,
   LAUNCH_FACETS,
-  runWorkloadGate,
+  workloadGateSteps,
   type WorkloadSummary,
 } from './domain/workload.js';
 
 // W09-6 AC2: over 200 seeded learners and 180 days with the stub planner on the launch set, 85% to
 // 92% of the graduated reviews answered within one day of their due date are right.
-// One run takes about 50 s, so every check shares it.
+// One run takes about 50 s, so every check shares it. It pauses after each learner:
+// a test process that is blocked for 60 s fails the run (Vitest's "onTaskUpdate" timeout).
 
 describe('simulated recall of due reviews (W09-6 AC2, AC4)', () => {
   let summary: WorkloadSummary;
-  beforeAll(() => {
-    summary = runWorkloadGate(
+  beforeAll(async () => {
+    const steps = workloadGateSteps(
       createSeededRng(DEFAULT_SEED),
       DEFAULT_WORKLOAD_CONFIG,
       readSnapshot(DEFAULT_SNAPSHOT),
-    ).summary;
+    );
+    let step = steps.next();
+    for (; !step.done; step = steps.next()) await setImmediate();
+    summary = step.value.summary;
   }, 300_000);
 
   it('runs 200 learners for 180 days', () => {
