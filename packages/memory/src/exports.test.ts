@@ -25,6 +25,7 @@ const EXPECTED = [
   'gradeAnswer',
   'kanjiMastery',
   'medianSeconds',
+  'missedDays',
   'nextInterval',
   'recallBelief',
   'recordReviews',

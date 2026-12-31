@@ -13,7 +13,16 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-import { dueItem, newKanji, newWord, readingSpec, sessionWith, typedSpec } from './session-fixture';
+import {
+  againKanji,
+  againWord,
+  dueItem,
+  newKanji,
+  newWord,
+  readingSpec,
+  sessionWith,
+  typedSpec,
+} from './session-fixture';
 import { SessionView } from './session-view';
 import { StartSession } from './start-session';
 
@@ -148,6 +157,41 @@ describe('SessionView', () => {
     expect(question.contains(reading)).toBe(true);
     expect(reading.getAttribute('lang')).toBe('ja');
     expect(screen.queryByText('New word')).toBeNull();
+  });
+
+  it('a kanji and a word taught again: the usual cards, with a line that says so (W10-5)', async () => {
+    const user = userEvent.setup();
+    const again = /^Let['’]s look at this again$/;
+    open(
+      sessionWith(() => [againKanji('日'), ...againWord('context')], {
+        order: ['x1', 'x3', 'x2', 'x4', 'x5'],
+      }),
+    );
+    const kanji = await heading();
+    expect(document.activeElement).toBe(kanji);
+    expect(kanji.textContent).toBe('日sun');
+    expect(screen.getByText(again)).toBeTruthy();
+    expect(screen.queryByText('New kanji')).toBeNull();
+    expect(screen.getByText('にほん')).toBeTruthy();
+
+    await user.keyboard(' ');
+    expect(screen.queryByText(again)).toBeNull();
+    await user.keyboard('2');
+    expect(await screen.findByText('Right')).toBeTruthy();
+    await user.keyboard(' ');
+    const word = await heading();
+    expect(document.activeElement).toBe(word);
+    expect(word.textContent).toBe('生物せいぶつ');
+    expect(screen.getByText(again)).toBeTruthy();
+    expect(screen.queryByText('New word')).toBeNull();
+    expect(screen.getByText('living thing, organism')).toBeTruthy();
+  });
+
+  it('a new kanji is still called new (W10-5)', async () => {
+    open(sessionWith(() => [newKanji('日')]));
+    await heading();
+    expect(screen.getByText('New kanji')).toBeTruthy();
+    expect(screen.queryByText(/look at this again/)).toBeNull();
   });
 
   it('after a miss shows the answer, says it returns, and asks again', async () => {

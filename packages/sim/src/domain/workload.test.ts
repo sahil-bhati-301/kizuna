@@ -1,4 +1,10 @@
-import { BRAKE_SHARE, isPractice, LESSON_CARD_SECONDS } from '@kizuna/drills';
+import {
+  BRAKE_SHARE,
+  isPractice,
+  LESSON_CARD_SECONDS,
+  RETEACH_AFTER_DAYS,
+  WORD_CARD_SECONDS,
+} from '@kizuna/drills';
 import { createSeededRng } from '@kizuna/kernel';
 import {
   applyAnswer,
@@ -33,6 +39,7 @@ import {
 // 3-learner, 30-day golden. Spec: platform §8.6 workload gate; drills §6.2 backlog guard.
 // W09-4 AC2, AC3: the simulated day follows the app, checked against the app's own rules, and the
 // gate judges time, recall and progress.
+// W10-5 AC5: an item missed on three days in a row is taught again, as in the app.
 
 const ALL_FACETS: readonly FacetFamily[] = [
   'meaning',
@@ -457,11 +464,46 @@ function expectSameTrace(actual: Trace, expected: Trace, name = '') {
   expect(shift, `${name} last review`).toBeLessThan(CLOCK_SLACK_MS);
 }
 
+/** The time of a card: 20 s for a kanji, 10 s for a word (`w<id>`). */
+const cardMs = (itemId: string) => (itemId.startsWith('w') ? 10_000 : 20_000);
+const itemIdOf = ({ traceId }: Pick<DayItem, 'traceId'>) => traceId.split(':')[0]!;
+
+/**
+ * Per study day: the kanji and words whose card was shown, because they were new or because one of
+ * their questions had been missed first on three days in a row (W10-5), and those questions. Worked
+ * out from the answers alone. A card starts the count again for every question of its kanji or word.
+ */
+function cardsOf(run: Pick<LearnerRun, 'days'>) {
+  const missedInRow = new Map<string, number>();
+  const met = new Set<string>();
+  return run.days.map(({ items }) => {
+    const again = new Set(
+      items.map((i) => i.traceId).filter((id) => (missedInRow.get(id) ?? 0) >= 3),
+    );
+    const taught = new Set([...again].map((traceId) => itemIdOf({ traceId })));
+    for (const id of missedInRow.keys())
+      if (taught.has(itemIdOf({ traceId: id }))) missedInRow.set(id, 0);
+    const fresh = new Set(items.map(itemIdOf).filter((id) => !met.has(id)));
+    const typedToday = new Set<string>();
+    for (const item of items) {
+      const { traceId, mode, practice, correct } = item;
+      met.add(itemIdOf(item));
+      if (mode !== 'typed' || practice || typedToday.has(traceId)) continue;
+      typedToday.add(traceId);
+      missedInRow.set(traceId, correct ? 0 : (missedInRow.get(traceId) ?? 0) + 1);
+    }
+    return { fresh, taught, again };
+  });
+}
+
 /** Runs the simulated answers through the app's own rules, checking what each one was asked for. */
 function replay(run: LearnerRun, { retention }: Pick<WorkloadConfig, 'retention'>) {
   const traces = new Map<string, Trace>();
-  const seen = { review: 0, learning: 0, lesson: 0, relearn: 0, practice: 0 };
-  for (const day of run.days) {
+  const seen = { review: 0, learning: 0, lesson: 0, relearn: 0, reteach: 0, practice: 0 };
+  const cards = cardsOf(run);
+  for (const [n, day] of run.days.entries()) {
+    const { fresh, taught, again } = cards[n]!;
+    const shown = new Set<string>();
     const startMs = START_MS + day.day * DAY_MS;
     let atMs = startMs;
     /** The app decides from the states at the time the session is planned. */
@@ -469,6 +511,12 @@ function replay(run: LearnerRun, { retention }: Pick<WorkloadConfig, 'retention'
     const asked = new Set<string>();
     for (const item of day.items) {
       const name = `day ${day.day} ${item.traceId} ${item.mode}`;
+      const itemId = itemIdOf(item);
+      const isAgain = again.has(item.traceId);
+      if ((fresh.has(itemId) || (taught.has(itemId) && isAgain)) && !shown.has(itemId)) {
+        shown.add(itemId);
+        atMs += cardMs(itemId);
+      }
       const at = new Date(atMs);
       atMs += item.latencyMs;
       const before = planned.get(item.traceId);
@@ -478,7 +526,9 @@ function replay(run: LearnerRun, { retention }: Pick<WorkloadConfig, 'retention'
       asked.add(question);
       const due = before && reviewAt(before, item.facet, retention, learningDay).getTime();
 
-      const first = due === undefined ? 'lesson' : graduated ? 'review' : 'learning';
+      const usual = graduated ? 'review' : 'learning';
+      const known = isAgain && item.mode === 'mc' ? 'reteach' : usual;
+      const first = due === undefined ? 'lesson' : known;
       expect(item.kind, name).toBe(repeat ? 'relearn' : first);
       const practice = isPractice({ graduated }, { repeat });
       expect(item.practice, name).toBe(practice);
@@ -498,6 +548,138 @@ function replay(run: LearnerRun, { retention }: Pick<WorkloadConfig, 'retention'
   }
   return { traces, seen };
 }
+
+describe('an item missed on three days in a row, by hand (W10-5 AC5)', () => {
+  /** One word written with one kanji. */
+  const WORD = (() => {
+    const one = makeCurriculum(1);
+    return { ...one, words: one.words.slice(0, 1) };
+  })();
+  const simulate = (sim: Sim, days: number, curriculum: typeof ONE | typeof WORD = ONE) =>
+    simulateLearner(createSeededRng(5), config({ days, sim }), curriculum, { adherent: true });
+  const withStrength = (sim: Sim, reteachStrength: number): Sim => ({
+    ...sim,
+    memory: { ...sim.memory, reteachStrength },
+  });
+  const askedOn = (run: LearnerRun, test: (i: DayItem) => boolean = () => true) =>
+    run.days.flatMap((d) => (d.items.some(test) ? [d.day] : []));
+  const latencies = ({ items }: SimDay) => items.reduce((sum, i) => sum + i.latencyMs, 0);
+
+  it('in Learning: the card and the choice, then the typed question; again after three more', () => {
+    expect(RETEACH_AFTER_DAYS).toBe(3);
+    // Every typed answer is wrong: back the next day, and from then on after two days (Q4a).
+    const run = simulate(steady(GONE_AT_ONCE), 12);
+    expect(askedOn(run)).toEqual([0, 1, 3, 5, 7, 9, 11]);
+    // Missed on days 0, 1 and 3; then on 5, 7 and 9.
+    expect(askedOn(run, (i) => i.kind === 'reteach')).toEqual([5, 11]);
+    for (const n of [1, 3, 7, 9])
+      expect(answersOf(run.days[n]!)).toEqual([
+        { kind: 'learning', mode: 'typed', correct: false, practice: false },
+        { kind: 'relearn', mode: 'typed', correct: false, practice: false },
+      ]);
+    for (const n of [5, 11]) {
+      const { items } = run.days[n]!;
+      expect(items[0]).toMatchObject({ kind: 'reteach', mode: 'mc', choices: 4, lateDays: null });
+      expect(items.filter((i) => i.kind === 'reteach')).toHaveLength(1);
+      expect(answersOf(run.days[n]!).filter((i) => i.mode === 'typed')).toEqual([
+        { kind: 'learning', mode: 'typed', correct: false, practice: false },
+        { kind: 'relearn', mode: 'typed', correct: false, practice: false },
+      ]);
+      expect(run.days[n]!.newKanji).toEqual([]);
+      // The card of 20 s is review time.
+      expect(run.days[n]!.reviewMs).toBe(latencies(run.days[n]!) + 20_000);
+      expect(run.days[n]!.totalMs).toBe(latencies(run.days[n]!) + 20_000);
+    }
+    expect(run.days[7]!.reviewMs).toBe(14_000);
+  });
+
+  it('graduated: the choice comes first and does not count, the typed question is the review', () => {
+    const run = simulate(steady(NEXT_DAY_GONE), 30);
+    const [first] = askedOn(run, (i) => i.kind === 'reteach');
+    const missed = askedOn(run, (i) => i.kind === 'review' && !i.correct).filter((d) => d < first!);
+    expect(missed).toHaveLength(3);
+    // The next day it is asked is the one it is taught again.
+    expect(askedOn(run).filter((d) => d > missed[2]!)[0]).toBe(first);
+    const { items } = run.days[first!]!;
+    expect(items.map((i) => [i.kind, i.mode])).toEqual([
+      ['reteach', 'mc'],
+      ['review', 'typed'],
+    ]);
+    expect(items[0]!.lateDays).toBeNull();
+    expect(items[1]!.lateDays).toBeGreaterThan(0);
+    // Three misses and right on two days since: the choice is no review.
+    const { trace } = simulate(steady(NEXT_DAY_GONE), first! + 1).traces[0]!;
+    expect(trace.memory!.reps).toBe(5);
+  });
+
+  describe('the hidden memory', () => {
+    const sim = steady(NEXT_DAY_GONE);
+    const DAYS = 30;
+    const first = (run: LearnerRun) =>
+      run.days.flatMap((d) => d.items.filter((i) => i.kind === 'reteach'))[0]!;
+    const run = (strength: number) => simulate(withStrength(sim, strength), DAYS);
+
+    it('starts again at the given share of the first strength', () => {
+      // 0.02 days at first. Within seconds of the card an answer hardly changes it.
+      for (const strength of [0.5, 1]) {
+        const { correct, truthStability } = first(run(strength));
+        expect(correct).toBe(true);
+        expect(truthStability / (strength * NEXT_DAY_GONE)).toBeGreaterThan(0.95);
+        expect(truthStability / (strength * NEXT_DAY_GONE)).toBeLessThan(1.1);
+      }
+      expect(sim.memory.reteachStrength).toBe(0.5);
+      expect(first(simulate(sim, DAYS))).toEqual(first(run(0.5)));
+    });
+
+    it('stays as it is with a strength of 0, or when it is stronger already', () => {
+      // Three misses leave 0.02 × 0.3³ = 0.00054 days.
+      const none = run(0);
+      expect(first(none).truthStability).toBeLessThan(0.002);
+      expect(run(0.001)).toEqual(none);
+    });
+
+    it('changes nothing before the card', () => {
+      const [a, b] = [run(0), run(1)];
+      const until = a.days.findIndex((d) => d.items.some((i) => i.kind === 'reteach'));
+      expect(until).toBeGreaterThan(0);
+      expect(b.days.slice(0, until)).toEqual(a.days.slice(0, until));
+    });
+  });
+
+  it('a word reading: its card of 10 s, then only the typed question', () => {
+    const base = steady(PERFECT);
+    // Only the reading is forgotten: 10⁶ days × e^(−17.7) are about half an hour.
+    const sim = { ...base, facetDifficulty: { ...base.facetDifficulty, context: 17.7 } };
+    const run = simulate(sim, 40, WORD);
+    const isReading = (i: DayItem) => i.facet === 'context';
+    const asked = askedOn(run, isReading);
+    // New on its first day; missed on the next three; then taught again.
+    const [started, , , , again] = asked;
+    const day = run.days[again!]!;
+    expect(day.items.filter(isReading).map((i) => [i.kind, i.mode, i.correct])).toEqual([
+      ['review', 'typed', true],
+    ]);
+    // Right on the first day, else 10⁶ × 0.3³ = 27,000 days; half of the first strength is more.
+    expect(run.days[asked[3]!]!.items.filter(isReading)[0]!.truthStability).toBeCloseTo(27_000, 0);
+    expect(day.items.find(isReading)!.truthStability).toBeCloseTo(500_000, 0);
+    expect(day.reviewMs).toBe(latencies(day) + 10_000);
+    expect(day.totalMs).toBe(day.reviewMs);
+
+    // The new word has one card for both its questions, which is study time and no review time.
+    const isNew = (i: DayItem) => i.kind === 'lesson';
+    const first = run.days[started!]!;
+    expect(new Set(first.items.filter(isNew).map((i) => i.facet))).toEqual(
+      new Set(['context', 'word_meaning']),
+    );
+    expect(first.totalMs).toBe(latencies(first) + 10_000);
+    expect(first.reviewMs).toBe(
+      first.items.filter((i) => !isNew(i)).reduce((sum, i) => sum + i.latencyMs, 0),
+    );
+    // Without a card, the time is that of the answers.
+    const missed = run.days[asked[2]!]!;
+    expect(missed.totalMs).toBe(latencies(missed));
+  });
+});
 
 describe('one item, by hand (W09-4 AC2)', () => {
   const simulate = (initialStability: number, days: number) =>
@@ -587,10 +769,15 @@ describe('simulateLearner invariants (Test plan)', { timeout: 60_000 }, () => {
       seed,
       run: simulateLearner(createSeededRng(seed), config({ days: 40, ...over }), SMALL, options),
     }));
-  /** Misses often, so repeats and practice are common. */
+  /** Misses often, so repeats, practice and items taught again are common. */
   const FORGETFUL: Sim = {
     ...DEFAULT_WORKLOAD_CONFIG.sim,
     memory: { ...DEFAULT_WORKLOAD_CONFIG.sim.memory, initialStability: 0.05 },
+  };
+  /** Forgets within minutes, so many new items stay in Learning. */
+  const FLEETING: Sim = {
+    ...FORGETFUL,
+    memory: { ...FORGETFUL.memory, initialStability: 0.002 },
   };
   const perfect = (over: Partial<WorkloadConfig> = {}, latency?: Partial<Sim['latency']>) =>
     simulateLearner(
@@ -602,12 +789,12 @@ describe('simulateLearner invariants (Test plan)', { timeout: 60_000 }, () => {
   const kanjiMet = (run: LearnerRun) => run.days.reduce((n, d) => n + d.newKanji.length, 0);
 
   it("ends with the states that the app's own rules give for the same answers (W09-4 AC2)", () => {
-    const seen = { review: 0, learning: 0, lesson: 0, relearn: 0, practice: 0 };
+    const seen = { review: 0, learning: 0, lesson: 0, relearn: 0, reteach: 0, practice: 0 };
     const variants = fc.record({
       seed: seeds,
       hardStop: fc.boolean(),
       retention: fc.constantFrom(0.85, 0.9),
-      sim: fc.constantFrom(DEFAULT_WORKLOAD_CONFIG.sim, FORGETFUL),
+      sim: fc.constantFrom(DEFAULT_WORKLOAD_CONFIG.sim, FORGETFUL, FLEETING),
     });
     fc.assert(
       fc.property(variants, ({ seed, ...over }) => {
@@ -785,24 +972,62 @@ describe('simulateLearner invariants (Test plan)', { timeout: 60_000 }, () => {
     expect(stopped.days[0]!.items.length).toBeLessThan(full.days[0]!.items.length);
   });
 
-  it('daily time is the sum of the answer times, plus 20 s for each new kanji in the total', () => {
-    expect(LESSON_CARD_SECONDS).toBe(20);
+  it('daily time is the answer times and the cards: 20 s a kanji, 10 s a word (W10-5)', () => {
+    expect([LESSON_CARD_SECONDS, WORD_CARD_SECONDS]).toEqual([20, 10]);
+    const seen = { newWord: 0, kanjiAgain: 0, wordAgain: 0 };
+    const variants = fc.oneof(runs(), runs({ sim: FORGETFUL }));
+    const cardTime = (ids: ReadonlySet<string>) =>
+      [...ids].reduce((sum, id) => sum + cardMs(id), 0);
     fc.assert(
-      fc.property(runs(), ({ run }) => {
-        for (const day of run.days) {
+      fc.property(variants, ({ run }) => {
+        const cards = cardsOf(run);
+        for (const [n, day] of run.days.entries()) {
+          const { fresh, taught } = cards[n]!;
           const t = dayTime(day.items);
-          expect(day.reviewMs).toBe(t.reviewMs);
-          expect(day.totalMs).toBe(t.totalMs + 20_000 * day.newKanji.length);
+          // A card that is shown again is review time, a new one only study time.
+          expect(day.reviewMs, `day ${n}`).toBe(t.reviewMs + cardTime(taught));
+          expect(day.totalMs, `day ${n}`).toBe(t.totalMs + cardTime(taught) + cardTime(fresh));
+          const isWord = (id: string) => id.startsWith('w');
+          seen.newWord += [...fresh].filter(isWord).length;
+          seen.wordAgain += [...taught].filter(isWord).length;
+          seen.kanjiAgain += [...taught].filter((id) => !isWord(id)).length;
         }
       }),
-      { numRuns: 5 },
+      { numRuns: 8 },
     );
+    for (const [what, n] of Object.entries(seen)) expect(n, what).toBeGreaterThan(0);
+  });
+
+  it('teaches an item again exactly when it was missed on three days in a row (W10-5 AC5)', () => {
+    let taughtAgain = 0;
+    fc.assert(
+      fc.property(fc.oneof(runs(), runs({ sim: FORGETFUL })), ({ run }) => {
+        const cards = cardsOf(run);
+        for (const [n, day] of run.days.entries())
+          for (const traceId of new Set(day.items.map((i) => i.traceId))) {
+            const asked = day.items.filter((i) => i.traceId === traceId);
+            const isAgain = cards[n]!.again.has(traceId) && asked[0]!.facet !== 'context';
+            expect(asked.filter((i) => i.kind === 'reteach').length, traceId).toBe(isAgain ? 1 : 0);
+            if (!isAgain) continue;
+            taughtAgain++;
+            // The choice first, until it is right; then the typed question.
+            expect(asked[0]).toMatchObject({ kind: 'reteach', mode: 'mc' });
+            const typed = asked.findIndex((i) => i.mode === 'typed');
+            expect(asked[typed - 1], traceId).toMatchObject({ mode: 'mc', correct: true });
+            expect(['review', 'learning']).toContain(asked[typed]!.kind);
+          }
+      }),
+      { numRuns: 8 },
+    );
+    expect(taughtAgain).toBeGreaterThan(20);
   });
 
   it('lapses ground truth at most once per trace per day; later failures leave S unchanged (Q8a)', () => {
     let repeats = 0;
+    // Teaching again would raise S in between (W10-5).
+    const sim = { ...FORGETFUL, memory: { ...FORGETFUL.memory, reteachStrength: 0 } };
     fc.assert(
-      fc.property(runs({ sim: FORGETFUL }), ({ run }) => {
+      fc.property(runs({ sim }), ({ run }) => {
         const last = new Map<string, number>();
         for (const day of run.days) {
           const lapsed = new Set<string>();
@@ -970,6 +1195,8 @@ describe('what the gate must fail (W04-3 AC6, W09-4 AC3)', { timeout: 180_000 },
       b: 0.01 / scale,
       c: 2,
       lapseFraction: 0.3,
+      // Teaching again did nothing yet (W10-5).
+      reteachStrength: 0,
     };
     const old = config({ sim: { ...sim, memory }, hardStop: true, learners: 10, days: 180 });
     const { verdict, summary } = runWorkloadGate(createSeededRng(2026), old, LARGE);

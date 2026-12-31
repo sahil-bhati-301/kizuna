@@ -1,6 +1,15 @@
 import type { AnswerResponse } from '@kizuna/drills/grading';
 import { describe, expect, it } from 'vitest';
-import { dueItem, newKanji, newWord, readingSpec, sessionWith, typedSpec } from './session-fixture';
+import {
+  againKanji,
+  againWord,
+  dueItem,
+  newKanji,
+  newWord,
+  readingSpec,
+  sessionWith,
+  typedSpec,
+} from './session-fixture';
 import {
   exercisesLeft,
   initialState,
@@ -320,5 +329,85 @@ describe('sessionReducer with a new word (W10-7)', () => {
     let state = next(load(make('word_meaning'), { order: ['x2', 'x4', 'x1', 'x3'] }));
     state = next(answer(state, { kind: 'choice', optionId: '1' }));
     expect(steps(state)).toEqual(['x4', 'x1', 'x2', 'x3']);
+  });
+});
+
+describe('sessionReducer with an item taught again (W10-5)', () => {
+  const done = { answers: 1, firstTryCorrect: true, correct: true };
+  const missed = { answers: 1, firstTryCorrect: false, correct: false };
+  const cardOf = (step: Step) =>
+    step.kind === 'lesson' ? `card ${step.item.itemId} ${step.item.facet}` : nameOf(step);
+  const steps = (state: SessionState) =>
+    state.phase === 'loading' || state.phase === 'summary'
+      ? []
+      : [cardOf(state.step), ...state.rest.map(cardOf)];
+  const cards = (state: SessionState) => steps(state).filter((name) => name.startsWith('card'));
+
+  describe('a kanji', () => {
+    // x1 its choice, x2 its typed question, x3 and x4 other reviews.
+    const make = () => [againKanji('日'), dueItem(typedSpec('人')), dueItem(typedSpec('海'))];
+    const order = ['x3', 'x1', 'x4', 'x2'];
+
+    it('its card comes right before its first question, and it is no repeat', () => {
+      let state = load(make, { order });
+      expect(steps(state)).toEqual(['x3', 'card 日 meaning', 'x1', 'x4', 'x2']);
+      state = right(state);
+      if (state.phase !== 'lesson') throw new Error('no card');
+      expect(reasonOf(state.step)).toBe('RETEACH');
+      state = next(state);
+      expect(state).toMatchObject({ phase: 'answering', step: { repeat: false } });
+    });
+
+    it('loaded again the card is there until the kanji has an answer', () => {
+      const after = (progress: Record<string, typeof done>) =>
+        steps(load(make, { order, progress }));
+      expect(after({ x3: done, x4: missed })).toEqual(['card 日 meaning', 'x1', 'x2']);
+      expect(after({ x1: done })).toEqual(['x3', 'x4', 'x2']);
+      expect(after({ x1: missed })).toEqual(['x3', 'x1', 'x4', 'x2']);
+    });
+  });
+
+  describe('a word', () => {
+    // x1 reading, x2 meaning choice, x3 meaning typed, x4 another review.
+    const both = (cardOn: 'context' | 'word_meaning') => () => [
+      ...againWord(cardOn),
+      dueItem(typedSpec('人')),
+    ];
+
+    it.each([
+      ['context', ['x1', 'x4', 'x2', 'x3']],
+      ['word_meaning', ['x2', 'x4', 'x1', 'x3']],
+    ] as const)('one card for both items (%s first), until either has an answer', (cardOn, ids) => {
+      const order = [...ids];
+      const card = `card 1379430 ${cardOn}`;
+      expect(steps(load(both(cardOn), { order }))).toEqual([card, ...order]);
+      expect(cards(load(both(cardOn), { order, progress: { x4: done } }))).toEqual([card]);
+      for (const id of ['x1', 'x2', 'x3'])
+        for (const progress of [{ [id]: done }, { [id]: missed }])
+          expect(cards(load(both(cardOn), { order, progress })), id).toEqual([]);
+    });
+
+    it('an answer to its ordinary question does not hide the card', () => {
+      // The reading (x1) is only due; the meaning (x2, x3) is taught again.
+      const meaning = () => againWord('word_meaning', ['word_meaning']);
+      const order = ['x1', 'x2', 'x3'];
+      const card = 'card 1379430 word_meaning';
+      expect(steps(load(meaning, { order }))).toEqual(['x1', card, 'x2', 'x3']);
+      for (const progress of [{ x1: done }, { x1: missed }])
+        expect(steps(load(meaning, { order, progress }))).toEqual([card, 'x2', 'x3']);
+      for (const progress of [{ x2: missed }, { x1: done, x2: done }])
+        expect(cards(load(meaning, { order, progress }))).toEqual([]);
+
+      // And the other way round: the meaning (x3, typed) is only due.
+      const reading = () => againWord('context', ['context']);
+      const turned = load(reading, { order: ['x3', 'x1'], progress: { x3: done } });
+      expect(steps(turned)).toEqual(['card 1379430 context', 'x1']);
+    });
+
+    it('a missed choice comes back without the card', () => {
+      let state = next(load(both('word_meaning'), { order: ['x2', 'x4', 'x1', 'x3'] }));
+      state = next(answer(state, { kind: 'choice', optionId: '1' }));
+      expect(steps(state)).toEqual(['x4', 'x1', 'x2', 'x3']);
+    });
   });
 });

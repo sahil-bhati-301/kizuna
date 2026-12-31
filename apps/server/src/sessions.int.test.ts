@@ -1,4 +1,4 @@
-// W08-3 AC5 and AC6, W08-6, W09-2 and W09-5, through HTTP: Testcontainers Postgres as kizuna_app,
+// W08-3 AC5 and AC6, W08-6, W09-2, W09-5 and W10-5, through HTTP: Testcontainers Postgres as kizuna_app,
 // Fastify inject, a stub auth service (`x-test-user`) and a clock the tests move.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -187,7 +187,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
       id: session!.id,
       user_id: A,
       budget_s: 600,
-      planner_version: 'planner-4',
+      planner_version: 'planner-5',
       plan: { release: '9.9.9', order },
     });
     // W09-1 AC6: five new kanji add 12.3594569 s each over the week. The API does not show it.
@@ -684,6 +684,260 @@ describe.skipIf(!run)('/v1/sessions', () => {
         await submit(A, session.id, [answer(exercise, { ...WRONG, ...REPEAT })]);
         expect(await countsOf(A)).toEqual([true, true, true]);
         expect(await traceOf(A)).toMatchObject({ reps: 3 });
+      });
+    });
+
+    describe('an item missed on three days in a row is taught again (W10-5)', () => {
+      const itemOf = (session: Session) => session.items.find((i) => i.itemId === '日')!;
+      const typedOf = (session: Session) =>
+        itemOf(session).exercises.find((e) => e.spec.input === 'typed')!;
+      const lessons = async (user: string) =>
+        (
+          await owner.query<{ item_id: string; session_id: string; occurred_at: Date }>(
+            `SELECT item_id, session_id, occurred_at FROM memory.exposure_event
+              WHERE user_id = $1 AND kind = 'lesson' ORDER BY occurred_at, id`,
+            [user],
+          )
+        ).rows;
+      const later = (ms: number) => clock.set(new Date(clock.now().getTime() + ms));
+      /** One wrong typed answer about 日, then on to the time it is due again. */
+      const miss = async (user: string, session: Session) => {
+        later(1000);
+        const sent = answer(typedOf(session), WRONG);
+        const [reply] = await submit(user, session.id, [sent]);
+        if (reply?.status !== 'recorded') throw new Error('not recorded');
+        const { stage, reviewAt } = reply;
+        clock.set(new Date(reviewAt));
+        return { sent, stage };
+      };
+      /** 日 missed on its first day and the next two, or on three days after it had graduated. */
+      const missedThreeDays = async (user: string, from: 'new' | 'graduated') => {
+        const first = await startOne(user, { budgetMinutes: 1 });
+        await owner.query(
+          'UPDATE identity.user_settings SET new_per_day_max = 0 WHERE user_id = $1',
+          [user],
+        );
+        await submit(user, first.id, [answer(first.items[0]!.exercises[0]!)]);
+        if (from === 'graduated') {
+          later(1000);
+          const [right] = await submit(user, first.id, [answer(typedOf(first))]);
+          if (right?.status !== 'recorded') throw new Error('not recorded');
+          clock.set(new Date(right.reviewAt));
+        }
+        const missed = from === 'new' ? [await miss(user, first)] : [];
+        while (missed.length < 3) {
+          const session = await startOne(user);
+          expect(itemOf(session)).toMatchObject({ reason: 'DUE', lessonCard: null });
+          expect(itemOf(session).exercises.map((e) => e.spec.input)).toEqual(['typed']);
+          missed.push(await miss(user, session));
+        }
+        return { first, missed };
+      };
+
+      it.each(['new', 'graduated'] as const)(
+        '%s: the card, the choice and the typed question, and the card is saved once',
+        async (from) => {
+          const { first, missed } = await missedThreeDays(A, from);
+          const session = await startOne(A);
+          expect(session.items).toHaveLength(1);
+          expect(itemOf(session)).toMatchObject({
+            reason: 'RETEACH',
+            lessonCard: { kanji: '日', keyword: 'sun' },
+          });
+          const [choice, typed] = itemOf(session).exercises;
+          expect([choice!.spec.input, typed!.spec.input]).toEqual(['choice', 'typed']);
+          expect(session.order).toEqual([choice!.id, typed!.id]);
+          expect((await get(A, session.id)).json()).toEqual(session);
+
+          // Planned, refused, or saved before: no card was seen.
+          const [started] = await lessons(A);
+          expect(started).toMatchObject({ item_id: '日', session_id: first.id });
+          later(60_000);
+          expect(
+            await submit(A, session.id, [
+              { ...answer(choice!), exerciseId: 'x999' },
+              answer(typed!, { idempotencyKey: missed[0]!.sent.idempotencyKey }),
+            ]),
+          ).toMatchObject([
+            { status: 'rejected', reason: 'unknown_exercise' },
+            { status: 'duplicate', correct: false },
+          ]);
+          expect(await lessons(A)).toEqual([started]);
+
+          // The first answer saves the card, at the start of the session; the choice does not count.
+          const { traces: before } = await stateOf(A);
+          const right = answer(choice!);
+          expect(await submit(A, session.id, [right])).toMatchObject([
+            { status: 'recorded', correct: true },
+          ]);
+          const both = await lessons(A);
+          expect(both).toEqual([
+            started,
+            { item_id: '日', session_id: session.id, occurred_at: new Date(session.startedAt) },
+          ]);
+          const { traces: chosen } = await stateOf(A);
+          const schedule = ({ state, stability, difficulty, due_at, reps }: pg.QueryResultRow) =>
+            [state, stability, difficulty, due_at, reps] as unknown[];
+          expect(schedule(chosen[0]!)).toEqual(schedule(before[0]!));
+
+          expect(await submit(A, session.id, [right])).toMatchObject([{ status: 'duplicate' }]);
+          // The first typed answer schedules as ever; a repeat is practice only once graduated.
+          later(60_000);
+          await submit(A, session.id, [answer(typed!, WRONG)]);
+          const { traces: after } = await stateOf(A);
+          expect(after[0]!.reps).toBe((before[0]!.reps as number) + 1);
+          later(60_000);
+          await submit(A, session.id, [answer(typed!, { ...WRONG, repeat: true })]);
+          const { reviews, traces: repeated } = await stateOf(A);
+          const ofSession = reviews
+            .filter((r) => r.session_id === session.id)
+            .sort((a, b) => (a.occurred_at as Date).getTime() - (b.occurred_at as Date).getTime());
+          expect(ofSession.map((r) => [r.mode, r.counts_for_scheduling])).toEqual([
+            ['mc', false],
+            ['typed', true],
+            ['typed', from === 'new'],
+          ]);
+          expect(repeated[0]!.reps).toBe((after[0]!.reps as number) + (from === 'new' ? 1 : 0));
+          expect(await lessons(A)).toEqual(both);
+        },
+      );
+
+      it('the card starts the count again: it comes back after three more missed days', async () => {
+        await missedThreeDays(A, 'graduated');
+        const reasons: string[] = [];
+        for (let n = 0; n < 7; n++) {
+          const session = await startOne(A);
+          reasons.push(itemOf(session).reason);
+          await miss(A, session);
+        }
+        // The typed answer after the card is the first of the next three.
+        expect(reasons).toEqual(['RETEACH', 'DUE', 'DUE', 'RETEACH', 'DUE', 'DUE', 'RETEACH']);
+        expect(await lessons(A)).toHaveLength(4);
+      });
+
+      it('a card that was planned but not answered comes again the next time', async () => {
+        await missedThreeDays(A, 'new');
+        const unanswered = await startOne(A);
+        expect(itemOf(unanswered).reason).toBe('RETEACH');
+        later(DAY);
+        expect(itemOf(await startOne(A)).reason).toBe('RETEACH');
+        expect(await lessons(A)).toHaveLength(1);
+      });
+
+      it('a late answer from before the misses changes nothing, one from between them does', async () => {
+        const { first } = await missedThreeDays(A, 'graduated');
+        const { reviews } = await stateOf(A);
+        const missedAt = reviews
+          .filter((r) => r.mode === 'typed' && r.grade === 'again')
+          .map((r) => (r.occurred_at as Date).getTime())
+          .sort((a, b) => a - b);
+        const late = (ms: number) =>
+          submit(A, first.id, [answer(typedOf(first), { occurredAt: new Date(ms).toISOString() })]);
+        await late(missedAt[0]! - DAY);
+        later(DAY);
+        expect(itemOf(await startOne(A)).reason).toBe('RETEACH');
+        // Right just before the second miss, so that day was not missed after all.
+        await late(missedAt[1]! - 1000);
+        later(20 * DAY);
+        expect(itemOf(await startOne(A)).reason).not.toBe('RETEACH');
+      });
+
+      describe('a word with two questions, in a plan made by hand', () => {
+        const SPEC: ExerciseSpec = {
+          version: 1,
+          type: 'E5',
+          input: 'typed',
+          prompt: { text: '生物', reading: 'せいぶつ' },
+          key: { kind: 'meaning', accept: ['living thing'] },
+        };
+        const wordCard = {
+          text: '生物',
+          reading: 'せいぶつ',
+          meanings: ['living thing'],
+          kanji: [],
+        };
+        const facets = ['context', 'word_meaning'] as const;
+        const ofWord = facets.map((facet) => ({
+          itemType: 'word' as const,
+          itemId: '1379430',
+          facet,
+        }));
+        const ofKanji = { itemType: 'kanji', itemId: '日', facet: 'meaning' } as const;
+        /** x1 and x2 are taught again, with one card; x3 is an ordinary review. */
+        const planned = async (user: string) => {
+          clock.set(T0);
+          const id = newId();
+          await withUserTx(pool, { userId: user }, async (tx) => {
+            const learner = { userId: user, learningDay: (_: Date, n: number) => at(n * DAY) };
+            const items = [...ofWord, ofKanji];
+            const { created, existing } = await startTraces(tx, { clock, newId }, learner, items);
+            const traceIds = [...created, ...existing].map((t) => t.id);
+            await sessionRepo.insertNew(tx, {
+              id,
+              idempotencyKey: `by-hand-${id}`,
+              mode: 'daily',
+              budgetSeconds: 60,
+              plan: {
+                release: '9.9.9',
+                items: items.map((item, i) => ({
+                  ...item,
+                  reason: item.itemType === 'word' ? ('RETEACH' as const) : ('DUE' as const),
+                  traceId: traceIds[i]!,
+                  graduated: true,
+                  lessonCard: null,
+                  ...(i === 0 && { wordCard }),
+                  exercises: [{ id: `x${i + 1}`, spec: SPEC }],
+                })),
+              },
+              seed: 1,
+              plannerVersion: 'planner-5',
+              startedAt: at(HOUR),
+            });
+          });
+          clock.set(at(2 * HOUR));
+          return id;
+        };
+        const to = (exerciseId: string, over: Record<string, unknown> = {}) =>
+          answer({ id: exerciseId, spec: SPEC }, over);
+        /** The cards saved in a session. */
+        const cardsIn = async (user: string, id: string) =>
+          (await lessons(user)).filter((l) => l.session_id === id);
+
+        it('saves one card for both, and none for an ordinary review or a refused answer', async () => {
+          const id = await planned(A);
+          const ordinary = to('x3');
+          await submit(A, id, [ordinary]);
+          const { idempotencyKey } = ordinary;
+          expect(await submit(A, id, [to('x1', { idempotencyKey })])).toMatchObject([
+            { status: 'rejected', reason: 'key_reused' },
+          ]);
+          expect(await cardsIn(A, id)).toEqual([]);
+          const card = [{ item_id: '1379430', session_id: id, occurred_at: at(HOUR) }];
+          // The item without the card is answered first.
+          await submit(A, id, [to('x2')]);
+          expect(await cardsIn(A, id)).toEqual(card);
+          await submit(A, id, [to('x1'), to('x2', { repeat: true })]);
+          expect(await cardsIn(A, id)).toEqual(card);
+          // Another session, another card.
+          const next = await planned(A);
+          await submit(A, next, [to('x1'), to('x2')]);
+          expect(await cardsIn(A, next)).toHaveLength(1);
+          expect(await cardsIn(A, id)).toEqual(card);
+        });
+
+        it('two devices at once save one card', async () => {
+          const id = await planned(A);
+          await Promise.all(
+            [['x1'], ['x2'], ['x2', 'x1']].map((ids) =>
+              submit(
+                A,
+                id,
+                ids.map((exerciseId) => to(exerciseId)),
+              ),
+            ),
+          );
+          expect(await cardsIn(A, id)).toHaveLength(1);
+        });
       });
     });
 

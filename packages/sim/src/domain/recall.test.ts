@@ -32,7 +32,7 @@ const item = (over: Partial<DayItem> = {}): DayItem => ({
   lateDays: 0,
   ...over,
 });
-const other = (kind: 'learning' | 'relearn' | 'lesson', over: Partial<DayItem> = {}) =>
+const other = (kind: 'learning' | 'relearn' | 'lesson' | 'reteach', over: Partial<DayItem> = {}) =>
   item({ kind, lateDays: null, ...over });
 const day = (...items: DayItem[]): Day => ({ adherence: 'study', items });
 const off: Day = { adherence: 'break', items: [] };
@@ -233,10 +233,37 @@ describe('summariseRecall: stuck items (AC4)', () => {
   });
 });
 
+describe('summariseRecall: the choice of an item taught again (W10-5)', () => {
+  const choice = (correct: boolean, over: Partial<DayItem> = {}) =>
+    other('reteach', { mode: 'mc', correct, ...over });
+
+  it('is no due review and gets no review number', () => {
+    const s = summariseRecall([
+      run(day(choice(false), item()), day(choice(true), item({ correct: false }))),
+    ]);
+    expect([s.due, s.all, s.dueWithoutStuck]).toEqual([share(1, 2), share(1, 2), share(1, 2)]);
+    expect(s.byFacet).toEqual({ meaning: share(1, 2) });
+    expect(s.byReview).toEqual({ first: share(1, 1), second: share(0, 1), later: share(0, 0) });
+  });
+
+  it('is not the first question of the day: the typed one after it decides', () => {
+    const stuck = (last: DayItem[], days = 5) => {
+      const missed = Array.from({ length: days - 1 }, () => day(item({ correct: false })));
+      return summariseRecall([run(...missed, day(...last))]).stuck.stuck;
+    };
+    // Four missed days, then the choice right and the typed question wrong: stuck all the same.
+    expect(stuck([choice(true), item({ correct: false })])).toBe(1);
+    expect(stuck([choice(true), other('learning', { correct: false })])).toBe(1);
+    // A wrong choice does not make a fifth day.
+    expect(stuck([choice(false), item()])).toBe(0);
+    expect(stuck([choice(false)])).toBe(0);
+  });
+});
+
 describe('summariseRecall: properties', () => {
   const itemArb = fc
     .record({
-      kind: fc.constantFrom<DayItem['kind']>('learning', 'review', 'relearn', 'lesson'),
+      kind: fc.constantFrom<DayItem['kind']>('learning', 'review', 'relearn', 'lesson', 'reteach'),
       facet: fc.constantFrom<FacetFamily>('meaning', 'context', 'word_meaning'),
       n: fc.nat({ max: 3 }),
       correct: fc.boolean(),
@@ -269,6 +296,17 @@ describe('summariseRecall: properties', () => {
           expect(p.share).toBeCloseTo(p.answered === 0 ? 0 : p.correct / p.answered, 12);
         }
         expect(stuck.stuck).toBeLessThanOrEqual(stuck.items);
+      }),
+    );
+  });
+
+  it('is the same without the choices of items taught again (W10-5)', () => {
+    fc.assert(
+      fc.property(runsArb, (runs) => {
+        const without = runs.map(({ days }) =>
+          run(...days.map((d) => day(...d.items.filter((i) => i.kind !== 'reteach')))),
+        );
+        expect(summariseRecall(runs)).toEqual(summariseRecall(without));
       }),
     );
   });

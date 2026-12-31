@@ -231,6 +231,7 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
         startedAt: T0,
         dueAt: unratedRow.dueAt,
         reviewAt: unratedRow.dueAt,
+        missedDays: 0,
         belief: {
           recall: 0.5,
           alpha: 1,
@@ -254,6 +255,7 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
         dueAt: row.dueAt,
         // At the default target of 90% that is S days after the answer, to the millisecond.
         reviewAt: new Date(T0.getTime() + Math.ceil(row.stability! * DAY)),
+        missedDays: 0,
       });
       const lower = await as(u, (tx) => getSnapshot(tx, day(6), { learningDay, retention: 0.8 }));
       expect(lower.traces.find((t) => t.id === rated)!.reviewAt > second.reviewAt).toBe(true);

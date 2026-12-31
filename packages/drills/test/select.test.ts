@@ -3,7 +3,7 @@
 import type { AnswerSpeed, SnapshotTrace } from '@kizuna/memory';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { planSession, selectItems, type PlannerConfig } from '../src/index.js';
+import { planSession, RETEACH_AFTER_DAYS, selectItems, type PlannerConfig } from '../src/index.js';
 import { fixtureRows, indexOf } from './fixture.js';
 
 type Candidates = Parameters<typeof selectItems>[0];
@@ -41,6 +41,7 @@ const known = (over: Partial<Known> = {}): Known => {
     startedAt: day(-30),
     reviewAt: NOW,
     recall: 0.9,
+    missedDays: 0,
     ...over,
   };
 };
@@ -163,6 +164,177 @@ describe('selectItems: items and their cost (AC1, AC4)', () => {
     expect(ids(27)).toEqual([first.id, second.id]);
     expect(ids(34)).toEqual([first.id, second.id]);
     expect(ids(35)).toEqual([first.id, second.id, third.id]);
+  });
+});
+
+describe('selectItems: an item missed on three days in a row is taught again (W10-5)', () => {
+  const word = { itemType: 'word', itemId: 'w' } as const;
+  const STUCK = { missedDays: 3 } as const;
+  const close = (n: number) => expect.closeTo(n, 9) as number;
+  const costs = (traces: readonly Known[], fresh: readonly Fresh[] = []) =>
+    select(traces, fresh).items.map((i) => [i.facet, i.reason, i.seconds]);
+
+  it('from the third day on, due or overdue; two days are not enough', () => {
+    expect(RETEACH_AFTER_DAYS).toBe(3);
+    const reasons = (reviewAt: Date) =>
+      [0, 1, 2, 3, 4, 40].map((missedDays) => {
+        const [item] = select([known({ missedDays, reviewAt })]).items;
+        return [item!.reason, item!.inputs.join()];
+      });
+    const [ordinary, again] = [(r: string) => [r, 'typed'], ['RETEACH', 'choice,typed']];
+    const due = ordinary('DUE');
+    const overdue = ordinary('OVERDUE');
+    expect(reasons(NOW)).toEqual([due, due, due, again, again, again]);
+    expect(reasons(day(-9))).toEqual([overdue, overdue, overdue, again, again, again]);
+  });
+
+  it.each([
+    // The answers × (2 − recall), and one card: 20 s for a kanji, 10 s for a word.
+    ['meaning', { recall: 0.6 }, 1.4 * 11 + 20],
+    ['reading_on', { recall: 0.6 }, 1.4 * 11 + 20],
+    ['reading_kun', { recall: 0 }, 2 * 11 + 20],
+    ['recognition', { recall: 1 }, 11 + 20],
+    ['word_meaning', { ...word, recall: 0.5 }, 1.5 * 11 + 10],
+    ['context', { ...word, recall: 0.5 }, 1.5 * 7 + 10],
+    // In Learning the chance is 70%, whatever the recall and the step.
+    ['meaning', { ...LEARNING, recall: 0.2 }, 1.3 * 11 + 20],
+    ['meaning', { ...CHOICE_FIRST, recall: 0.2 }, 1.3 * 11 + 20],
+    ['word_meaning', { ...word, ...LEARNING }, 1.3 * 11 + 10],
+    ['context', { ...word, ...CHOICE_FIRST }, 1.3 * 7 + 10],
+  ] as const)('%s, %o: its inputs, reason and %d seconds', (facet, over, seconds) => {
+    const trace = known({ ...over, ...STUCK, facet });
+    expect(select([trace]).items).toEqual([
+      {
+        itemType: trace.itemType,
+        itemId: trace.itemId,
+        facet,
+        traceId: trace.id,
+        reason: 'RETEACH',
+        inputs: facet === 'context' ? ['typed'] : ['choice', 'typed'],
+        seconds: close(seconds),
+      },
+    ]);
+  });
+
+  it('the facets of one kanji or word share the card; the first one taken pays for it', () => {
+    const at = (recall: number) => ({ ...STUCK, recall });
+    const [low, high] = [at(0.5), at(0.8)];
+    // Lowest recall first. 16.5 and 13.2 s for a choice and a typed answer, 10.5 and 8.4 s typed.
+    expect(
+      costs([
+        known({ ...word, ...high, facet: 'word_meaning' }),
+        known({ ...word, ...low, facet: 'context' }),
+      ]),
+    ).toEqual([
+      ['context', 'RETEACH', close(20.5)],
+      ['word_meaning', 'RETEACH', close(13.2)],
+    ]);
+    expect(
+      costs([
+        known({ ...word, ...low, facet: 'word_meaning' }),
+        known({ ...word, ...high, facet: 'context' }),
+      ]),
+    ).toEqual([
+      ['word_meaning', 'RETEACH', close(26.5)],
+      ['context', 'RETEACH', close(8.4)],
+    ]);
+    const ofKanji = { itemId: '海' };
+    expect(
+      costs([
+        known({ ...ofKanji, ...high, facet: 'reading_on' }),
+        known({ ...ofKanji, ...low }),
+        known({ ...high, itemId: '森' }),
+      ]),
+    ).toEqual([
+      ['meaning', 'RETEACH', close(36.5)],
+      ['reading_on', 'RETEACH', close(13.2)],
+      ['meaning', 'RETEACH', close(33.2)],
+    ]);
+  });
+
+  it('an ordinary item of the same word has no part in the card, and a new one needs none', () => {
+    const traces = [
+      known({ ...word, facet: 'word_meaning', recall: 0.4, missedDays: 2 }),
+      known({ ...word, ...STUCK, facet: 'context', recall: 0.5 }),
+    ];
+    expect(costs(traces)).toEqual([
+      ['word_meaning', 'DUE', close(11.2)],
+      ['context', 'RETEACH', close(20.5)],
+    ]);
+    // A kanji and a word may have the same ID.
+    const both = [known({ ...STUCK, itemId: 'w', recall: 0.4 }), traces[1]!];
+    expect(costs(both).map((i) => i[2])).toEqual([close(37.6), close(20.5)]);
+    expect(costs([traces[1]!], [{ ...word, facet: 'word_meaning' }])).toEqual([
+      ['context', 'RETEACH', close(20.5)],
+      ['word_meaning', 'CONTEXT_UNLOCK', close(14.3)],
+    ]);
+  });
+
+  it('keeps its place among the due items, and what does not fit ends the session', () => {
+    const traces = [
+      known({ recall: 0.3 }),
+      known({ recall: 0.6 }),
+      known({ recall: 0.9 }),
+      known({ ...LEARNING, reviewAt: day(-1) }),
+      known({ ...LEARNING, reviewAt: day(-2) }),
+    ];
+    const orderOf = (list: readonly Known[], over: Partial<PlannerConfig> = {}) =>
+      select(list, [], over).items.map((i) => i.traceId);
+    const usual = orderOf(traces);
+    expect(usual).toHaveLength(5);
+    for (const stuck of traces)
+      expect(orderOf(traces.map((t) => (t === stuck ? { ...t, ...STUCK } : t)))).toEqual(usual);
+
+    // 35.4 s for the first with its card, then 8.4 s: 88% of 40, 41, 49 and 50 s.
+    const [first, second] = [known({ ...STUCK, recall: 0.6 }), known({ recall: 0.8 })];
+    const count = (budgetSeconds: number) => orderOf([first, second], { budgetSeconds }).length;
+    expect([40, 41, 49, 50].map(count)).toEqual([0, 1, 1, 2]);
+  });
+
+  it('its cards count once in the work that is due, which decides on catch-up', () => {
+    // Twice the goal of 70 s. An ordinary review is 7 s, one taught again 11 s and its card.
+    const catchUp = (n: number, ...stuck: Known[]) =>
+      select([...many(n, { recall: 1 }), ...stuck], [], { dailyGoalSeconds: 70 }).workload.catchUp;
+    const one = known({ ...STUCK, recall: 1 });
+    // 105 + 31 and 112 + 31.
+    expect([15, 16].map((n) => catchUp(n, one))).toEqual([false, true]);
+    // 98 + 22 + 20 and 105 + 22 + 20.
+    const other = known({ ...STUCK, recall: 1, itemId: one.itemId, facet: 'reading_on' });
+    expect([14, 15].map((n) => catchUp(n, one, other))).toEqual([false, true]);
+    // Also when the session itself has no room for it.
+    const short = select([...many(16, { recall: 1 }), one], [], {
+      dailyGoalSeconds: 70,
+      budgetSeconds: 10,
+    });
+    expect(short.workload.catchUp).toBe(true);
+  });
+
+  it.each<[string, number, Partial<Known>[]]>([
+    // G(1) = 8.555547 and what follows a Learning item today = 21.4594569 − 9.1 (see below).
+    ['a graduated kanji: 1.5 × 11 + 20 + 0.5 × G(1)', 40.7777735, [{ recall: 0.5 }]],
+    ['a kanji in Learning: 1.3 × 11 + 20 and what follows', 46.6594569, [LEARNING]],
+    ['a word reading in Learning', 31.4594569, [{ ...word, ...LEARNING, facet: 'context' }]],
+    [
+      'both facets of a word: 10.5 + 16.5 + 10 + G(1)',
+      45.555547,
+      [
+        { ...word, facet: 'context', recall: 0.5 },
+        { ...word, facet: 'word_meaning', recall: 0.5 },
+      ],
+    ],
+  ])('forecast: %s', (_, seconds, traces) => {
+    const { workload } = select(traces.map((t) => known({ ...t, ...STUCK })));
+    expect(workload.forecastSeconds * 7).toBeCloseTo(seconds, 6);
+  });
+
+  it('gives the same whatever order the traces come in', () => {
+    const traces = [
+      known({ ...word, ...STUCK, facet: 'context', recall: 0.5 }),
+      known({ ...word, ...STUCK, facet: 'word_meaning', recall: 0.5 }),
+      known({ ...STUCK, recall: 0.7 }),
+      known(),
+    ];
+    expect(select([...traces].reverse(), kanji(3))).toEqual(select(traces, kanji(3)));
   });
 });
 
@@ -295,14 +467,16 @@ describe('selectItems: properties', () => {
       due: fc.double({ min: -5, max: 9, noNaN: true }),
       started: fc.double({ min: 0, max: 3, noNaN: true }),
       recall: fc.double({ min: 0, max: 1, noNaN: true }),
+      missed: fc.nat({ max: 5 }),
     })
-    .map(({ facet, phase, due, started, recall }) =>
+    .map(({ facet, phase, due, started, recall, missed }) =>
       known({
         facet,
         ...phase,
         reviewAt: new Date(NOW.getTime() + Math.round(due * DAY)),
         startedAt: new Date(NOW.getTime() - Math.round(started * DAY)),
         recall,
+        missedDays: Math.round(due * DAY) <= 0 ? missed : 0,
       }),
     );
   const arbitraryConfig = fc.record({
@@ -337,7 +511,9 @@ describe('selectItems: properties', () => {
           const p = trace?.state === 'graduated' ? trace.recall : 0.7;
           const speed = over.speeds[E[item.facet]]!.seconds;
           const answers = item.inputs.reduce((s, i) => s + (i === 'typed' ? speed : 4), 0);
-          return sum + answers * (2 - p) + (trace ? 0 : 20);
+          // Each kanji here has one facet, so each one taught again has a card of its own.
+          const hasCard = !trace || trace.missedDays >= 3;
+          return sum + answers * (2 - p) + (hasCard ? 20 : 0);
         }, 0);
         if (over.budgetSeconds !== null)
           expect(cost).toBeLessThanOrEqual(0.88 * over.budgetSeconds + 1e-6);
@@ -388,6 +564,7 @@ describe('time to plan (AC6)', () => {
       startedAt: day(-30),
       dueAt: NOW,
       reviewAt: i % 60 === 0 ? day(-1) : day(1 + (i % 200)),
+      missedDays: 0,
       belief: { recall: 0.5 + (i % 50) / 100, alpha: 1, beta: 1, low: 0, high: 1, sd: 0.1 },
     }));
     expect(traces).toHaveLength(3000);

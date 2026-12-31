@@ -70,6 +70,11 @@ type Days = Pick<PlannerConfig, 'learningDay'> & { readonly retention: number };
 export interface KnownTrace extends SnapshotTrace {
   /** The last typed answer that changed the schedule. */
   readonly lastCounted: Date | null;
+  /**
+   * On how many learning days in a row the first answer that counts was wrong; 0 for a trace that is
+   * not due. No card came in between, so all answers matter (W10-5).
+   */
+  readonly missedDays: number;
 }
 
 export interface Learner {
@@ -93,6 +98,8 @@ function traceOf(
   let trace = startTrace(startedAt, { learningDay });
   let evidence: Evidence = { nEff: 0, nEffAt: null };
   let lastCounted: Date | null = null;
+  /** The last day with a counting answer, the time of its first one, and the days missed in a row. */
+  let [countedDay, firstOfDay, missedInRow] = [NaN, NaN, 0];
   for (const { at, mode, grade, repeat } of answers) {
     // A repeat follows an answer of the same session, and is practice once the item had graduated.
     const sameDay = lastCounted !== null && lastCounted >= learningDay(at, 0);
@@ -100,10 +107,18 @@ function traceOf(
     const answer = { at, mode, grade, practice };
     const outcome = applyAnswer(trace, answer, { family: facet, retention, learningDay });
     trace = outcome.trace;
-    if (outcome.countsForScheduling) lastCounted = at;
+    if (outcome.countsForScheduling) {
+      lastCounted = at;
+      const today = learningDay(at, 0).getTime();
+      if (today !== countedDay) {
+        [countedDay, firstOfDay] = [today, at.getTime()];
+        missedInRow = grade === 'again' ? missedInRow + 1 : 0;
+      } else if (grade === 'good' && at.getTime() === firstOfDay) missedInRow = 0;
+    }
     evidence = addEvidence(evidence, answer);
   }
   const { stability = null, lastReviewAt = null } = trace.memory ?? {};
+  const dueFrom = reviewAt(trace, facet, retention, learningDay);
   return {
     ...subject,
     id,
@@ -112,7 +127,8 @@ function traceOf(
     step: trace.step,
     startedAt,
     dueAt: trace.dueAt,
-    reviewAt: reviewAt(trace, facet, retention, learningDay),
+    reviewAt: dueFrom,
+    missedDays: dueFrom <= now ? missedInRow : 0,
     belief: recallBelief({ ...evidence, facet, stability, lastReviewAt, priorP: null }, now),
     lastCounted,
   };
@@ -163,6 +179,34 @@ const pastAnswer = fc.record({
   grade: fc.constantFrom<Grade>('good', 'good', 'good', 'again'),
   repeat: fc.boolean(),
 });
+/**
+ * A stuck item: perhaps right once, then missed on two to five days in a row (W10-5). Two is one too
+ * few to be taught again.
+ */
+const stuckAnswers = fc
+  .record({
+    /** Days since the last miss: mostly enough to be due again. */
+    last: fc.integer({ min: 0, max: 6 }),
+    misses: fc.constantFrom(2, 3, 3, 4, 5),
+    rightBefore: fc.boolean(),
+    /** Days between two misses. */
+    every: fc.integer({ min: 1, max: 4 }),
+    time: fc.integer({ min: 0, max: DAY }),
+    repeats: fc.boolean(),
+  })
+  .map(({ last, misses, rightBefore, every, time, repeats }) => {
+    const at = (n: number) => (last + n * every) * DAY + time;
+    return [
+      ...(rightBefore ? [{ age: at(misses), mode: 'typed', grade: 'good', repeat: false }] : []),
+      ...Array.from({ length: misses }, (_, n) => [
+        { age: at(n), mode: 'typed', grade: 'again', repeat: false },
+        // Right the second time, a minute later.
+        ...(repeats
+          ? [{ age: Math.max(0, at(n) - 60_000), mode: 'typed', grade: 'good', repeat: true }]
+          : []),
+      ]).flat(),
+    ] as (Omit<PastAnswer, 'at'> & { age: number })[];
+  });
 /** Often one of the first few, so that words meet their own kanji. */
 const subjectIndex = fc.oneof(
   fc.nat({ max: 60 }),
@@ -174,7 +218,12 @@ const past = (minLength: number, maxLength: number) =>
     fc.record({
       subject: subjectIndex,
       idRank: fc.nat({ max: 0xffff }),
-      answers: fc.array(pastAnswer, { minLength: 1, maxLength: 5 }),
+      answers: fc.oneof(
+        { arbitrary: fc.array(pastAnswer, { minLength: 1, maxLength: 5 }), weight: 7 },
+        { arbitrary: stuckAnswers, weight: 1 },
+      ),
+      /** The next facet of the same kanji or word went the same way, so they can share a card. */
+      together: fc.constantFrom(false, false, true),
     }),
     // By default fast-check would keep the lists short.
     { selector: (p) => p.subject, minLength, maxLength, size: 'max' },
@@ -212,7 +261,14 @@ export const anyLearner: fc.Arbitrary<Learner> = fc
     away: fc.oneof(fc.constant(0), fc.constant(0), fc.integer({ min: 0, max: 60 * DAY })),
     fresh: fc.uniqueArray(subjectIndex, { maxLength: 40, size: 'max' }),
   })
-  .map(({ days: { now, learningDay }, settings: chosen, past: list, away, fresh }) => {
+  .map(({ days: { now, learningDay }, settings: chosen, past: separate, away, fresh }) => {
+    const taken = new Set(separate.map((p) => p.subject));
+    const list = separate.flatMap((p) => {
+      const next = { ...p, subject: p.subject + 1 };
+      const isFree = !taken.has(next.subject);
+      const isSameItem = SUBJECTS[next.subject]?.itemId === SUBJECTS[p.subject]!.itemId;
+      return p.together && isFree && isSameItem ? [p, next] : [p];
+    });
     const config = { ...chosen, learningDay };
     const traces = list.map(({ subject, idRank, answers }, i) => {
       const item = SUBJECTS[subject]!;

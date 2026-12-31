@@ -55,12 +55,13 @@ describe('DEFAULT_SIM_CONFIG (Q2a values, one object)', () => {
     expect(m.initialStability).toBeGreaterThan(0);
   });
 
-  it('grows stability with c = 5.5 and leaves the other memory values alone (W09-6 AC2, AC3)', () => {
+  it('grows stability with c = 5.5; teaching again gives half the first strength (W09-6, W10-5)', () => {
     expect(DEFAULT_SIM_CONFIG.memory).toEqual({
       b: 0.01,
       c: 5.5,
       lapseFraction: 0.3,
       initialStability: 3,
+      reteachStrength: 0.5,
     });
   });
 
