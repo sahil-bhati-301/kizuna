@@ -359,7 +359,7 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
       await review(u, [answer(created[0]!.id)]);
       const before = await snapshot(u);
       clock.set(after(2 * DAY));
-      expect(await start()).toEqual({ created: [] });
+      expect(await start()).toMatchObject({ created: [], existing: [{ id: created[0]!.id }] });
       expect(await snapshot(u)).toEqual(before);
     });
 

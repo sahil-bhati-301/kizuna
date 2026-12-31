@@ -64,8 +64,8 @@ interface Candidate {
   readonly itemType: PlannedItem['itemType'];
   readonly itemId: string;
   readonly facet: SessionFacet;
-  readonly reason: ReasonCode;
-  readonly traceId: string | null;
+  /** The trace behind it; null for a new item. */
+  readonly trace: DueTrace | null;
   readonly inputs: Inputs;
 }
 
@@ -75,9 +75,9 @@ type DueTrace = SnapshotTrace & { readonly facet: SessionFacet };
 /** The flagged facets (readings, recognition) have no exercise yet. */
 const hasExercise = (trace: SnapshotTrace): trace is DueTrace => trace.facet in EXERCISE_TYPE;
 
-const secondsOf = ({ reason, inputs }: Candidate): number =>
+const secondsOf = ({ trace, inputs }: Candidate): number =>
   inputs.reduce((sum, input) => sum + (input === 'typed' ? TYPED_SECONDS : CHOICE_SECONDS), 0) +
-  (reason === 'NEW' ? LESSON_CARD_SECONDS : 0);
+  (trace === null ? LESSON_CARD_SECONDS : 0);
 
 /** Word readings are typed from the start (§6.3); the rest begin with a choice in Learning. */
 const inputsFor = (trace: DueTrace): Inputs =>
@@ -121,11 +121,16 @@ export function planSession(
   let secondsLeft = budgetSeconds ?? Infinity;
   let exerciseCount = 0;
 
+  // More than one learning day late: at least one whole learning day has passed in between.
+  const reasonFor = (trace: DueTrace | null): ReasonCode => {
+    if (trace === null) return 'NEW';
+    return now >= learningDay(trace.reviewAt, 2) ? 'OVERDUE' : 'DUE';
+  };
+
   /** Adds the item if it fits; false when the session is full. */
   const add = (candidate: Candidate): boolean => {
     const seconds = secondsOf(candidate);
-    if (seconds > secondsLeft || items.length >= MAX_ITEMS) return false;
-    const { inputs, ...item } = candidate;
+    const { inputs, trace, ...item } = candidate;
     try {
       const specs = inputs.map((input) =>
         generateExercise(
@@ -134,9 +139,17 @@ export function planSession(
           rng,
         ),
       );
-      const lessonCard = item.reason === 'NEW' ? buildLessonCard(content, item.itemId) : null;
+      // Only now, so that an item the release lacks never ends the plan early.
+      if (seconds > secondsLeft || items.length >= MAX_ITEMS) return false;
+      const lessonCard = trace === null ? buildLessonCard(content, item.itemId) : null;
       const exercises = specs.map((spec) => ({ id: `x${++exerciseCount}`, spec }));
-      items.push({ ...item, lessonCard, exercises });
+      items.push({
+        ...item,
+        reason: reasonFor(trace),
+        traceId: trace?.id ?? null,
+        lessonCard,
+        exercises,
+      });
       secondsLeft -= seconds;
     } catch (error) {
       if (!(error instanceof ExerciseUnavailableError)) throw error;
@@ -149,9 +162,7 @@ export function planSession(
       itemType: trace.itemType,
       itemId: trace.itemId,
       facet: trace.facet,
-      // More than one learning day late: at least one whole learning day has passed in between.
-      reason: now >= learningDay(trace.reviewAt, 2) ? 'OVERDUE' : 'DUE',
-      traceId: trace.id,
+      trace,
       inputs: inputsFor(trace),
     }));
   const due = snapshot.traces.filter(hasExercise).filter((t) => t.reviewAt <= now);
@@ -176,8 +187,7 @@ export function planSession(
       itemType: 'kanji',
       itemId,
       facet: 'meaning',
-      reason: 'NEW',
-      traceId: null,
+      trace: null,
       inputs: ['choice', 'typed'],
     });
     if (!added) break;
