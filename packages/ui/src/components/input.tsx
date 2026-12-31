@@ -1,7 +1,9 @@
 import * as React from 'react';
 import { cn } from '../cn';
 
-export type InputProps = React.InputHTMLAttributes<HTMLInputElement>;
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  ref?: React.Ref<HTMLInputElement>;
+}
 
 export function Input({ className, type = 'text', ...props }: InputProps) {
   return (

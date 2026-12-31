@@ -2,8 +2,9 @@
 
 import { Card, CardContent, CardDescription, CardHeader } from '@kizuna/ui';
 import { useMe } from '../../shared/api';
+import { StartSession } from '../session/start-session';
 
-/** Placeholder until W08 brings the real Home. */
+/** A first Home: the goal and the way into a session. The real one is W13-1. */
 export function HomeView() {
   const { data } = useMe();
   const goal = data?.settings.dailyGoal;
@@ -11,9 +12,9 @@ export function HomeView() {
     <Card>
       <CardHeader>
         <h2 className="text-xl font-semibold">Welcome</h2>
-        <CardDescription>Your first study session will appear here soon.</CardDescription>
+        <CardDescription>Reviews that are due come first, then new kanji.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-4">
         {goal === undefined ? null : (
           <p>
             Daily goal:{' '}
@@ -22,6 +23,7 @@ export function HomeView() {
             </span>
           </p>
         )}
+        <StartSession />
       </CardContent>
     </Card>
   );

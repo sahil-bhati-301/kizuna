@@ -4,16 +4,23 @@ Next.js App Router client for Kizuna (arch §7.1). May import only contracts, dr
 
 ## Layout (`src/`)
 - `app/(marketing|auth|app)/`: routes. `(app)/layout.tsx` wraps `AuthGuard` and `AppFrame`; pages use `useSearchParams` only under `Suspense`.
-- `features/auth` (sign-in form, guard, sign-out), `features/onboarding`, `features/home`, `features/frame`, `features/release`.
+- `features/auth` (sign-in form, guard, sign-out), `features/onboarding`, `features/home`, `features/session` (W08-4), `features/frame`, `features/release`.
 - `shared/api`: contracts client (`ApiProvider`, `useMe`, `useUpdateSettings`) and `auth.ts` (Better Auth calls under `/api/auth`, not in the route table). `shared/nav/next-path.ts`: `safeNext`, `signInUrl`, `browserTimezone`.
-- Onboarding done = `settings.ui.onboarded === true` (W06-6 Q2 stopgap until an `onboarded_at` column exists).
+- Onboarding done = `onboarded` in `GET /v1/me` (`isOnboarded`); the server records it (W06-8).
+
+## Study session (`features/session`, W08-4)
+- `/study` and Home start a session (`StartSession`), `/study/[id]` runs it (`SessionView`) without the navigation bars.
+- `session-machine.ts`: a pure reducer, `loading → lesson | answering → feedback → … → summary`. A miss returns after five other exercises: a choice until right, a typed one once. The typed exercise of a missed choice waits for it. New rules go here, with a test, not into components.
+- `answer-outbox.ts`: sends each answer at once and tries again with the same keys while the page is open; 400, 404 and 410 are final. The summary waits until it is empty.
+- Always send `attempt: 1`: it counts tries within one showing (packages/drills/CLAUDE.md, W08-6).
+- After a reload the plan continues without the answered exercises; answers not saved by then are lost until W11-3.
 
 ## How to test
 - `pnpm verify:affected` (Vitest component tests with a stubbed `ApiProvider`; see `src/test-utils.tsx`).
 - E2E (Docker needed): `E2E_CHROME_PATH=/usr/bin/google-chrome pnpm --filter @kizuna/web e2e` (omit the variable where `playwright install chromium` works). `e2e/global-setup.ts` starts Testcontainers Postgres, migrates, builds the server, starts the API on 3101 (dev mailer, `GET /api/dev/mailbox`) and `next dev` on 3100. Build the server first: `pnpm exec turbo run build --filter=@kizuna/server`.
 
 ## Deploy (W06-7, staging on Vercel)
-- `vercel.json`: project Root Directory `apps/web`, install and build run from the repo root (turbo builds `@kizuna/contracts` and `@kizuna/ui` first), output `.next`. Set the project's Node.js version to 22.x in Vercel settings (`vercel.json` cannot; the root `engines` says `>=22`).
+- `vercel.json`: project Root Directory `apps/web`, install and build run from the repo root (turbo builds the workspace packages it needs first), output `.next`. Set the project's Node.js version to 22.x in Vercel settings (`vercel.json` cannot; the root `engines` says `>=22`).
 - `git.deploymentEnabled: false`: Vercel's Git integration does not deploy. `.github/workflows/deploy-staging.yml` (by hand only until W15) runs `vercel pull`, `vercel build --prod` and `vercel deploy --prebuilt --prod` after the API deploy job succeeds (Q1 b), then the smoke suite.
 - `API_ORIGIN` (the Fly app origin, e.g. `https://<app>.fly.dev`) is read by `next.config.ts` at build time and baked into the `/api/*` rewrite. In CI it is the GitHub environment variable `STAGING_API_ORIGIN`; changing it needs a redeploy.
 - The release CDN base (`cdn.<domain>` or an `r2.dev` URL, Q2) is configuration, never hardcoded. The web client does not use it yet (W08).

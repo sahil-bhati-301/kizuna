@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/study' }));
+const path = vi.hoisted(() => ({ now: '/study' }));
+vi.mock('next/navigation', () => ({ usePathname: () => path.now }));
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...rest}>
@@ -36,5 +37,13 @@ describe('AppFrame', () => {
     const { container } = render(<AppFrame>content</AppFrame>);
     expect(screen.getByRole('main').textContent).toBe('content');
     expect(container.querySelector('[lang="ja"]')!.textContent).toBe('絆');
+  });
+
+  it('leaves the whole screen to a running session', () => {
+    path.now = '/study/0193e000-0000-7000-8000-0000000000f1';
+    render(<AppFrame>content</AppFrame>);
+    path.now = '/study';
+    expect(screen.queryAllByRole('navigation', { hidden: true })).toEqual([]);
+    expect(screen.getByRole('main').textContent).toBe('content');
   });
 });

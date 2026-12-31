@@ -1,0 +1,133 @@
+import type { AnswerResponse } from '@kizuna/drills/grading';
+import { Button, Card, CardContent, Input, Label } from '@kizuna/ui';
+import { useEffect, useState, type FormEvent } from 'react';
+import type { SessionExercise } from './session-machine';
+import { useFocusOnMount } from './use-focus-on-mount';
+
+type Spec = SessionExercise['spec'];
+type Answer = (response: AnswerResponse) => void;
+
+const QUESTIONS: Record<Spec['type'], string> = {
+  E1: 'What does this kanji mean?',
+  E4: 'How do you read this word?',
+  E5: 'What does this word mean?',
+};
+
+/** One exercise: the Japanese text, then options or a text field, and always a way to pass. */
+export function Question({ spec, onAnswer }: { spec: Spec; onAnswer: Answer }) {
+  const heading = useFocusOnMount<HTMLHeadingElement>(spec.input === 'choice');
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-6 p-6">
+        <h1
+          id="question"
+          ref={heading}
+          tabIndex={-1}
+          className="flex flex-col gap-2 text-center outline-none"
+        >
+          <span className="text-base text-muted-foreground">{QUESTIONS[spec.type]}</span>
+          <span lang="ja" className="text-7xl leading-tight">
+            {spec.prompt.text}
+          </span>
+          {'gloss' in spec.prompt && spec.prompt.gloss ? (
+            <span className="text-base">meaning “{spec.prompt.gloss}”</span>
+          ) : null}
+        </h1>
+        {spec.input === 'choice' ? (
+          <Choices options={spec.options} onAnswer={onAnswer} />
+        ) : (
+          <TypedAnswer isReading={spec.type === 'E4'} onAnswer={onAnswer} />
+        )}
+        <Button variant="ghost" onClick={() => onAnswer({ kind: 'dont_know' })}>
+          I don’t know
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+type Options = Extract<Spec, { input: 'choice' }>['options'];
+
+function Choices({ options, onAnswer }: { options: Options; onAnswer: Answer }) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+      const option = /^[1-9]$/.test(event.key) ? options[Number(event.key) - 1] : undefined;
+      if (option) onAnswer({ kind: 'choice', optionId: option.id });
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [options, onAnswer]);
+
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2">
+      {options.map((option, i) => (
+        <li key={option.id}>
+          <Button
+            variant="outline"
+            className="h-auto min-h-14 w-full justify-start gap-3 whitespace-normal px-4 py-3 text-left text-base"
+            aria-keyshortcuts={String(i + 1)}
+            onClick={() => onAnswer({ kind: 'choice', optionId: option.id })}
+          >
+            <span
+              aria-hidden
+              className="flex size-6 shrink-0 items-center justify-center rounded-sm border border-border text-xs text-muted-foreground"
+            >
+              {i + 1}
+            </span>
+            {option.text}
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function TypedAnswer({ isReading, onAnswer }: { isReading: boolean; onAnswer: Answer }) {
+  const [text, setText] = useState('');
+  const [isEmpty, setIsEmpty] = useState(false);
+  const field = useFocusOnMount<HTMLInputElement>();
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (text.trim() === '') setIsEmpty(true);
+    else onAnswer({ kind: 'text', text });
+  }
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+      <div>
+        <Label htmlFor="answer">{isReading ? 'Reading, in kana or romaji' : 'Meaning'}</Label>
+        <Input
+          ref={field}
+          id="answer"
+          {...(isReading ? { lang: 'ja' } : {})}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setIsEmpty(false);
+          }}
+          onKeyDown={(e) => {
+            // The Enter that ends a Japanese input conversion must not send the answer.
+            if (e.key === 'Enter' && (e.nativeEvent.isComposing || e.keyCode === 229))
+              e.preventDefault();
+          }}
+          maxLength={200}
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="done"
+          aria-describedby="question answer-hint"
+          className="h-12 text-lg"
+        />
+        <p id="answer-hint" role="status" className="mt-1 min-h-5 text-sm text-muted-foreground">
+          {isEmpty ? 'Type an answer, or choose “I don’t know”.' : null}
+        </p>
+      </div>
+      <Button type="submit" size="lg">
+        Check
+      </Button>
+    </form>
+  );
+}

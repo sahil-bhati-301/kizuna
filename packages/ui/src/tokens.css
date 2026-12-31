@@ -20,6 +20,7 @@
   --accent-foreground: oklch(0.25 0.06 265);
   --destructive: oklch(0.5 0.2 27);
   --destructive-foreground: oklch(0.99 0 0);
+  --success: oklch(0.45 0.11 150);
   --ring: oklch(0.5 0.17 265);
 }
 
@@ -40,6 +41,7 @@
   --accent-foreground: oklch(0.96 0.005 85);
   --destructive: oklch(0.72 0.17 25);
   --destructive-foreground: oklch(0.18 0.02 25);
+  --success: oklch(0.8 0.13 150);
   --ring: oklch(0.75 0.12 265);
 }
 
@@ -60,6 +62,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
   --color-ring: var(--ring);
 
   /* Type scale (1.2 ratio). */
