@@ -120,6 +120,10 @@ export function wordItem(ix: ReleaseIndex, word: WordRow): MeaningItem {
   };
 }
 
+/** The kanji a word is written with, in a fixed order. */
+export const kanjiOfWord = (ix: ReleaseIndex, itemId: string): string[] =>
+  (ix.wordKanjiByWord.get(Number(itemId)) ?? []).map((k) => k.kanjiLiteral).sort(byText);
+
 /** The items that supply wrong choices and meanings to reject: all in one fixed order. */
 export interface Catalogue {
   readonly all: readonly MeaningItem[];

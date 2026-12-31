@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { healthRoute, readyRoute, routes } from './routes.js';
-import { submittedAnswerSchema } from './sessions.js';
+import { reasonCodeSchema, sessionSchema, submittedAnswerSchema } from './sessions.js';
 import { problemSchema } from '../problem/problem.js';
 
 describe('route table', () => {
@@ -21,6 +21,32 @@ describe('route table', () => {
       release: { semver: '0.1.1' },
     };
     expect(readyRoute.response.parse(ready)).toEqual(ready);
+  });
+});
+
+describe('session (W09-2)', () => {
+  const session = {
+    id: '0193e000-0000-7000-8000-0000000000f1',
+    mode: 'daily',
+    status: 'active',
+    startedAt: '2026-12-31T08:00:00.000Z',
+    completedAt: null,
+    items: [],
+    progress: {},
+  };
+  it('may have the order to show its exercises in', () => {
+    // A session stored before W09-2 has none.
+    expect(sessionSchema.parse(session)).toEqual(session);
+    for (const order of [[], ['x2', 'x1']])
+      expect(sessionSchema.parse({ ...session, order })).toEqual({ ...session, order });
+    for (const order of [null, 'x1', [1]])
+      expect(sessionSchema.safeParse({ ...session, order }).success).toBe(false);
+  });
+
+  it('gives a reason for a new word; a repeat is not in the plan', () => {
+    for (const reason of ['DUE', 'OVERDUE', 'NEW', 'CONTEXT_UNLOCK'])
+      expect(reasonCodeSchema.safeParse(reason).success).toBe(true);
+    expect(reasonCodeSchema.safeParse('RELEARN').success).toBe(false);
   });
 });
 

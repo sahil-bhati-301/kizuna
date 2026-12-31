@@ -2,7 +2,7 @@ import type { ReleaseIndex } from '@kizuna/content';
 import type { ExerciseSpec, LessonCard } from '@kizuna/contracts';
 import { createSeededRng } from '@kizuna/kernel';
 import type { MemorySnapshot, SnapshotTrace } from '@kizuna/memory';
-import { newKanjiOrder } from './exercises/content.js';
+import { kanjiOfWord, newKanjiOrder } from './exercises/content.js';
 import {
   canAsk,
   ExerciseUnavailableError,
@@ -14,6 +14,7 @@ import {
   EXERCISE_TYPE,
   itemKey,
   kanjiStartedToday,
+  LEARNING_RECALL,
   selectItems,
   type KnownItem,
   type PlannerConfig,
@@ -22,9 +23,10 @@ import {
   type StudyItem,
   type Workload,
 } from './select.js';
+import { sequence, type SequenceItem } from './sequence.js';
 
 /** Stored with every session. Change it with any change that can alter a plan. */
-export const PLANNER_VERSION = 'planner-2';
+export const PLANNER_VERSION = 'planner-3';
 
 export type SessionFacet = 'meaning' | 'context' | 'word_meaning';
 
@@ -53,7 +55,13 @@ export interface PlannedItem {
 export interface SessionPlan {
   /** The content release the texts come from. */
   readonly release: string;
+  /** What is due first, then what is new: the order they were chosen in, not shown in. */
   readonly items: readonly PlannedItem[];
+  /**
+   * The IDs of all exercises in the order to show them. Absent in plans of `planner-0` to
+   * `planner-2`, which are shown item by item.
+   */
+  readonly order?: readonly string[];
   /** Absent in plans of `planner-0`. */
   readonly workload?: Workload;
 }
@@ -64,9 +72,9 @@ const hasExercise = (trace: SnapshotTrace): trace is OfSession<SnapshotTrace> =>
   trace.facet === 'meaning' || trace.facet === 'context' || trace.facet === 'word_meaning';
 
 /**
- * Plans one session: `selectItems` chooses, the generators make the exercises. Pure: the same input
- * and seed give the same plan. An item the release does not have is left out as if it had no trace;
- * only a kanji started today still uses up the daily limit.
+ * Plans one session: `selectItems` chooses, the generators make the exercises, `sequence` puts them
+ * in order. Pure: the same input and seed give the same plan. An item the release does not have is
+ * left out as if it had no trace; only a kanji started today still uses up the daily limit.
  */
 export function planSession(
   snapshot: MemorySnapshot,
@@ -79,6 +87,9 @@ export function planSession(
   const startedToday = kanjiStartedToday(traces, config, now);
   const learnt = new Set(traces.filter((t) => t.facet === 'meaning').map((t) => t.itemId));
   const graduatedIds = new Set(traces.filter((t) => t.state === 'graduated').map((t) => t.id));
+  const recallOf = new Map(
+    traces.map((t) => [t.id, t.state === 'learning' ? LEARNING_RECALL : t.belief.recall]),
+  );
   let known = traces
     .filter((t) => canAsk(content, EXERCISE_TYPE[t.facet], t.itemId))
     .map((t): KnownItem => ({ ...t, recall: t.belief.recall }));
@@ -129,9 +140,34 @@ export function planSession(
         unavailable.add(itemKey({ itemType, itemId, facet }));
       }
     }
-    if (unavailable.size === 0) return { release: content.semver, items, workload };
+    if (unavailable.size === 0) {
+      const order = sequence(
+        items.map((i) => sequenceItemOf(i, content, recallOf)),
+        seed,
+      );
+      return { release: content.semver, items, order, workload };
+    }
     // Rare: too few wrong choices in the release. Choose again without it.
     known = known.filter((t) => !unavailable.has(itemKey(t)));
     fresh = fresh.filter((t) => !unavailable.has(itemKey(t)));
   }
+}
+
+/** What `sequence` has to know about an item. */
+function sequenceItemOf(
+  { itemType, itemId, traceId, exercises }: PlannedItem,
+  content: ReleaseIndex,
+  recallOf: ReadonlyMap<string, number>,
+): SequenceItem {
+  return {
+    itemType,
+    itemId,
+    kanji: itemType === 'word' ? kanjiOfWord(content, itemId) : [],
+    recall: traceId === null ? null : recallOf.get(traceId)!,
+    exercises: exercises.map(({ id, spec }) => ({
+      id,
+      kind: `${spec.type} ${spec.input}`,
+      input: spec.input,
+    })),
+  };
 }

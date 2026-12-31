@@ -68,6 +68,7 @@ const sessionBody = (s: SessionView) => ({
     lessonCard,
     exercises,
   })),
+  ...(s.order && { order: [...s.order] }),
   progress: Object.fromEntries(
     Object.entries(s.progress).map(([id, { answers, firstTryCorrect, correct }]) => [
       id,

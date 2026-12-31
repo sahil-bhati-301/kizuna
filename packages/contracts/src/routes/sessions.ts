@@ -6,8 +6,11 @@ import type { Route } from './route.js';
 // Study sessions (W08-3; web.md §7.3, drills.md §6.1, §6.2). Until content comes from the CDN
 // (W10-4) a session carries the texts and answer keys it needs.
 
-/** Why an item is in the session (drills.md §6.2); `FOCUS`, `PROBE` and others come later. */
-export const reasonCodeSchema = z.enum(['DUE', 'OVERDUE', 'NEW']);
+/**
+ * Why an item is in the session (drills.md §6.2); `FOCUS`, `PROBE` and others come later.
+ * `CONTEXT_UNLOCK`: a new word. `RELEARN` is not here: the client gives it to its own repeats.
+ */
+export const reasonCodeSchema = z.enum(['DUE', 'OVERDUE', 'NEW', 'CONTEXT_UNLOCK']);
 
 export const sessionExerciseSchema = z
   .object({
@@ -26,7 +29,7 @@ export const sessionItemSchema = z
     reason: reasonCodeSchema,
     /** Only for a new kanji: shown before its first exercise. */
     lessonCard: lessonCardSchema.nullable(),
-    /** In the order to show them: a choice, if any, comes before the typed exercise. */
+    /** A choice, if any, comes before the typed exercise. The session's `order` says when. */
     exercises: z.array(sessionExerciseSchema).min(1),
   })
   .meta({ id: 'SessionItem' });
@@ -52,6 +55,11 @@ export const sessionSchema = z
     completedAt: z.iso.datetime().nullable(),
     /** Empty once the session has expired. */
     items: z.array(sessionItemSchema),
+    /**
+     * The IDs of all exercises in the order to show them; empty once the session has expired. A
+     * session planned before W09-2 has none: show it item by item.
+     */
+    order: z.array(z.string()).optional(),
     /** By exercise ID; an exercise without an answer has no entry. */
     progress: z.record(z.string(), exerciseProgressSchema),
   })

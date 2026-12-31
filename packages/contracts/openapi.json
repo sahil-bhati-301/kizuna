@@ -1073,6 +1073,12 @@
               "$ref": "#/components/schemas/SessionItem"
             }
           },
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "progress": {
             "type": "object",
             "propertyNames": {
@@ -1120,7 +1126,8 @@
             "enum": [
               "DUE",
               "OVERDUE",
-              "NEW"
+              "NEW",
+              "CONTEXT_UNLOCK"
             ]
           },
           "lessonCard": {

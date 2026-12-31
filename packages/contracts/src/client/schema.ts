@@ -335,6 +335,7 @@ export interface components {
             items: components["schemas"]["SessionItem"][];
             /** @enum {string} */
             mode: "daily";
+            order?: string[];
             progress: {
                 [key: string]: components["schemas"]["ExerciseProgress"];
             };
@@ -356,7 +357,7 @@ export interface components {
             itemType: "kanji" | "word";
             lessonCard: components["schemas"]["LessonCard"] | null;
             /** @enum {string} */
-            reason: "DUE" | "OVERDUE" | "NEW";
+            reason: "DUE" | "OVERDUE" | "NEW" | "CONTEXT_UNLOCK";
         };
         SessionSummary: {
             answers: number;
