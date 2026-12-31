@@ -27,8 +27,9 @@ export interface SimConfig {
   /** Q2a, Q3: share of failed typed recalls answered "I don't know". MC always guesses. */
   readonly dontKnowRate: number;
   /**
-   * Q1a ground-truth memory: R = exp(−t / s), growth s · (1 + a · e^(−b·s) · (e^(c·(1 − R)) − 1)),
-   * a lapse sets s to `lapseFraction · s`. The lesson starts s at `initialStability` days.
+   * Q1a ground-truth memory: R = 0.9^(t / s), so s is the days until recall is 90% (W09-6);
+   * growth s · (1 + a · e^(−b·s) · (e^(c·(1 − R)) − 1)); a lapse sets s to `lapseFraction · s`.
+   * The lesson starts s at `initialStability` days.
    * The growth factor `a` is per learner (see `learner`).
    */
   readonly memory: {
@@ -55,7 +56,8 @@ function deepFreeze<T>(value: T): T {
 
 /**
  * Defaults. Latency, adherence and "I don't know" are the owner's Q2a values. The memory, learner,
- * item and facet values are provisional starting points (not fitted to data; W04-4 may sweep them).
+ * item and facet values are not fitted to data. W09-6 (Q1a) set `memory.c` and fixed all of them:
+ * a change needs an ADR.
  */
 export const DEFAULT_SIM_CONFIG: SimConfig = deepFreeze({
   latency: {
@@ -69,7 +71,7 @@ export const DEFAULT_SIM_CONFIG: SimConfig = deepFreeze({
     longBreakEveryDays: 90,
   },
   dontKnowRate: 0.3,
-  memory: { b: 0.01, c: 2, lapseFraction: 0.3, initialStability: 3 },
+  memory: { b: 0.01, c: 5.5, lapseFraction: 0.3, initialStability: 3 },
   learner: { abilityMedian: 3, abilitySigma: 0.25 },
   item: { difficultyMean: 0.3 },
   facetDifficulty: {

@@ -18,6 +18,11 @@ export interface DayItem {
   readonly latencyMs: number;
   /** Ground-truth stability in days after this prompt (Q8a: at most one lapse a day). */
   readonly truthStability: number;
+  /**
+   * `review` only: prompt time minus the due time before the prompt, in fractional days (negative
+   * when early). Null for every other kind.
+   */
+  readonly lateDays: number | null;
 }
 
 export interface DayTime {

@@ -2,7 +2,10 @@ import type { SimConfig } from './population.js';
 
 const DAY_MS = 86_400_000;
 
-/** Hidden ground-truth state of one (learner, item, facet). Time is in days. */
+/**
+ * Hidden ground-truth state of one (learner, item, facet). Time is in days. `stability` has the
+ * scheduler's meaning: at difficulty 0, days until recall is 90%.
+ */
 export interface GroundTruthTrace {
   readonly stability: number;
   readonly lastReviewAt: Date;
@@ -17,9 +20,12 @@ export interface GrowthParams {
   readonly c: number;
 }
 
-/** Q1a: exponential forgetting, R = exp(−t / s). Deliberately not the FSRS power law. */
+/**
+ * W09-6 Q1a: exponential forgetting, R = 0.9^(t / s), so recall is 90% after s days, as in FSRS.
+ * Deliberately not the FSRS power law: the two curves part after t = s.
+ */
 export function forgettingCurve(t: number, s: number): number {
-  return Math.exp(-t / s);
+  return Math.pow(0.9, t / s);
 }
 
 /** Q1a: stability after a correct review at recall R: s · (1 + a · e^(−b·s) · (e^(c·(1 − R)) − 1)). */
@@ -34,7 +40,7 @@ export function startGroundTruth(at: Date, memory: SimConfig['memory']): GroundT
 
 /**
  * Ground-truth recall probability at `at`. Q5: difficulty d shrinks stability,
- * R = exp(−t / (s · e^(−d))), t in elapsed days (never negative).
+ * R = 0.9^(t / (s · e^(−d))), t in elapsed days (never negative).
  */
 export function recallProbability(
   trace: GroundTruthTrace,

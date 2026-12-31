@@ -42,6 +42,7 @@ import {
   drawLearner,
   type SimConfig,
 } from './population.js';
+import { createRecallTally, type RecallSummary } from './recall.js';
 
 // W04-3: day-by-day workload simulation with the stub planner and the W04-1 scheduler, and the
 // workload gate (platform §8.6; Q1–Q7). Pure: the RNG is injected and every time derives from
@@ -352,6 +353,8 @@ export function simulateLearner(
       const correct = result === 'correct';
       const grade = gradeAnswer({ result, hinted: false, attempt: 1 });
 
+      const lateDays =
+        entry.kind === 'review' ? (at.getTime() - st.trace.dueAt.getTime()) / DAY_MS : null;
       st.trace = nextTrace(st, entry.kind, mode, grade, at, config.retention);
       const truth = reviewTruthForDay(
         st.truth,
@@ -377,6 +380,7 @@ export function simulateLearner(
         correct,
         latencyMs,
         truthStability: st.truth.stability,
+        lateDays,
       });
       atMs += latencyMs;
       elapsed += latencyMs;
@@ -573,6 +577,8 @@ export interface WorkloadSummary {
   /** Q2a: total study time (lessons included), reported alongside. */
   readonly p50TotalMinutes: number;
   readonly p90TotalMinutes: number;
+  /** W09-6 AC2, AC4: simulated recall over the gated learners (the adherent one left out). */
+  readonly recall: RecallSummary;
   /** Q3b: one fully adherent learner at median ability, reported alongside (not gated). */
   readonly adherent: LearnerSummary & { readonly kanjiIntroduced: number };
   readonly learners: readonly (LearnerSummary & { readonly kanjiIntroduced: number })[];
@@ -600,6 +606,8 @@ export function runWorkloadGate(
 
   const reviewMs: number[] = [];
   const totalMs: number[] = [];
+  // Tallied one learner at a time: a run's items are too large to keep for the whole population.
+  const recall = createRecallTally();
   const describe = (run: LearnerRun) => ({
     ...summariseLearner(run.days, { goalMs }),
     kanjiIntroduced: run.days.reduce((n, d) => n + d.newKanji.length, 0),
@@ -611,6 +619,7 @@ export function runWorkloadGate(
       reviewMs.push(day.reviewMs);
       totalMs.push(day.totalMs);
     }
+    recall.add(run);
     return describe(run);
   });
   const adherent = describe(
@@ -637,6 +646,7 @@ export function runWorkloadGate(
     p90DailyMinutes: percentileMinutes(reviewMs, 90),
     p50TotalMinutes: percentileMinutes(totalMs, 50),
     p90TotalMinutes: percentileMinutes(totalMs, 90),
+    recall: recall.summary(),
     adherent,
     learners,
   };

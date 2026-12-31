@@ -1,5 +1,12 @@
 import { createSeededRng } from '@kizuna/kernel';
-import type { FacetFamily } from '@kizuna/memory';
+import {
+  applyAnswer,
+  gradeAnswer,
+  startTrace,
+  type FacetFamily,
+  type LearningDay,
+  type Trace,
+} from '@kizuna/memory';
 import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dayTime } from './day.js';
@@ -461,6 +468,64 @@ describe('simulateLearner invariants (Test plan)', { timeout: 30_000 }, () => {
     expect(repeats).toBeGreaterThan(0);
   });
 
+  it('gives lateDays to graduated reviews only: prompt time minus the due time before it (W09-6)', () => {
+    // Independent replay of the scheduler: a trace starts at its lesson prompt, prompts follow each
+    // other by their latency, and relearn steps move only the MC step of a Learning trace.
+    const DAY_MS = 86_400_000;
+    const DAY_START_MS = 4 * 3_600_000;
+    const learningDay: LearningDay = (from, n) =>
+      new Date((Math.floor((from.getTime() - DAY_START_MS) / DAY_MS) + n) * DAY_MS + DAY_START_MS);
+    const start = Date.parse(DEFAULT_WORKLOAD_CONFIG.startAt);
+    let reviews = 0;
+    let fractional = 0;
+    fc.assert(
+      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
+        const traces = new Map<string, Trace>();
+        for (const day of run.days) {
+          let atMs = start + day.day * DAY_MS;
+          for (const item of day.items) {
+            const at = new Date(atMs);
+            atMs += item.latencyMs;
+            const trace = traces.get(item.traceId) ?? startTrace(at, { learningDay });
+            if (item.kind === 'review') {
+              const expected = (at.getTime() - trace.dueAt.getTime()) / DAY_MS;
+              expect(item.lateDays).toBeCloseTo(expected, 9);
+              reviews++;
+              if (!Number.isInteger(item.lateDays)) fractional++;
+            } else {
+              expect(item.lateDays, item.kind).toBeNull();
+            }
+            const rated =
+              item.kind !== 'relearn' || (trace.state === 'learning' && item.mode === 'mc');
+            const grade = gradeAnswer({
+              result: item.correct ? 'correct' : 'wrong',
+              hinted: false,
+              attempt: 1,
+            });
+            traces.set(
+              item.traceId,
+              rated
+                ? applyAnswer(
+                    trace,
+                    { mode: item.mode, grade, at },
+                    {
+                      family: item.facet,
+                      retention: DEFAULT_WORKLOAD_CONFIG.retention,
+                      learningDay,
+                    },
+                  ).trace
+                : trace,
+            );
+          }
+        }
+      }),
+      { numRuns: 5 },
+    );
+    expect(reviews).toBeGreaterThan(0);
+    // Not rounded to whole days.
+    expect(fractional).toBeGreaterThan(0);
+  });
+
   it('daily time is the sum of item latencies (Q2a)', () => {
     fc.assert(
       fc.property(runs(LAUNCH_FACETS), ({ run }) => {
@@ -547,6 +612,19 @@ describe('runWorkloadGate (AC4)', () => {
       expect(Math.round(p * 100) / 100).toBe(p);
     // Q3: the fully adherent learner (option b) is reported alongside.
     expect(summary.adherent.daysStudied).toBe(30);
+  });
+
+  it('reports recall in the summary and its JSON, byte-identical per seed (W09-6 AC2, AC4, AC5)', () => {
+    const a = runWorkloadGate(createSeededRng(42), small, SMALL);
+    const b = runWorkloadGate(createSeededRng(42), small, SMALL);
+    expect(a.summary.format).toBe('kizuna-sim-workload@1');
+    expect(a.summary.recall).toBeDefined();
+    expect(a.summary.recall.due.answered).toBeGreaterThan(0);
+    expect(a.summary.recall.stuck.items).toBeGreaterThan(0);
+    const parsed = JSON.parse(a.json) as { recall: unknown };
+    expect(parsed.recall).toEqual(a.summary.recall);
+    expect(JSON.stringify(b.summary.recall)).toBe(JSON.stringify(a.summary.recall));
+    expect(b.json).toBe(a.json);
   });
 
   it('matches the 3-learner, 30-day golden byte for byte', async () => {
