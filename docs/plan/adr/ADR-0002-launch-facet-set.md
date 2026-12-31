@@ -30,7 +30,7 @@ Default desired retention (0.85 vs 0.90, §14 item 4): not borderline, so no ext
 The figures above used simulated learners who forgot far too fast: they were right on 29.5% of due reviews, when the scheduler aims for 90%. W09-6 corrected them to 86.1% and then fixed their values; a change now needs an ADR. With the same stub planner and 10 new kanji a day, the launch set still fails (0 of 200 learners pass), but daily review time falls from p50 20.90 and p90 32.81 minutes to 12.40 and 16.15. The decision stands until W09-4 reruns all 30 settings with the real planner. Values tried: [W09-6](../wp/W09-6.md).
 
 ## Update, 2026-12-31 (W09-4): real planner, corrected learners
-Status of this update: proposed; it changes no default. The owner accepts it before any default for learners changes.
+Status of this update: accepted by the owner, 2026-12-31. It keeps every default for learners as it was.
 
 All 30 settings were run again with the planner the app uses and the learners of W09-6 (200 learners, 180 days, seed 20260302). The gate now checks three things: time, recall (at least 80% of due reviews right) and progress (the middle learner meets at least 200 kanji). Evidence: [W09-facet-experiment.md](../reports/W09-facet-experiment.md), three seeds and the comparisons in [W09-4](../wp/W09-4.md).
 
