@@ -126,7 +126,21 @@ describe('sessionReducer', () => {
     const { answerKey } = state.feedback;
     const confirm = (k: string, correct: boolean) =>
       sessionReducer(state, { type: 'confirmed', answerKey: k, correct });
-    expect(confirm(answerKey, true)).toMatchObject({ feedback: { correct: true } });
+    expect(confirm(answerKey, true)).toMatchObject({
+      feedback: { correct: true, returns: false },
+    });
+    // The queue follows the verdict, both ways.
+    expect(names(next(state))).toEqual(['x2', 'x1']);
+    expect(names(next(confirm(answerKey, true)))).toEqual(['x2']);
+    const taken = answer(load(reviews(2)), text('one'));
+    if (taken.phase !== 'feedback') throw new Error('no feedback');
+    const refused = sessionReducer(taken, {
+      type: 'confirmed',
+      answerKey: taken.feedback.answerKey,
+      correct: false,
+    });
+    expect(names(next(taken))).toEqual(['x2']);
+    expect(names(next(refused))).toEqual(['x2', 'x1']);
     expect(confirm(answerKey, false)).toBe(state);
     expect(confirm('other', true)).toBe(state);
   });

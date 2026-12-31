@@ -1,4 +1,10 @@
-import { GoneError, NotFoundError, type DomainEvent, type EventDeps } from '@kizuna/kernel';
+import {
+  createFixedClock,
+  GoneError,
+  NotFoundError,
+  type DomainEvent,
+  type EventDeps,
+} from '@kizuna/kernel';
 import type { UserTx } from '@kizuna/kernel/db';
 import {
   clampOccurredAt,
@@ -106,6 +112,8 @@ export async function submitAnswers(
   const session = await sessionRepo.lockById(tx, sessionId);
   if (!session) throw new NotFoundError('No such session.');
   const receivedAt = deps.clock.now();
+  // One receive time for the whole batch: progress and memory must clamp to the same moment.
+  const clock = createFixedClock(receivedAt);
   const { startedAt } = session;
   if (!acceptsAnswers(startedAt, receivedAt))
     throw new GoneError('This session is too old: its answers can no longer be saved.');
@@ -135,7 +143,13 @@ export async function submitAnswers(
     return [{ answer, ...place }];
   });
 
-  const newTraceIds = await startNewItems(tx, deps, learner, session.id, placedAnswers);
+  const newTraceIds = await startNewItems(
+    tx,
+    { ...deps, clock },
+    learner,
+    session.id,
+    placedAnswers,
+  );
   const known = placedAnswers.flatMap(({ answer, item, exercise }) => {
     const traceId = item.traceId ?? newTraceIds.get(itemKey(item));
     // No trace and nothing started: every answer to this item had a key from elsewhere.
@@ -166,7 +180,7 @@ export async function submitAnswers(
   const engineVersions = { grader: GRADER_VERSION, planner: session.plannerVersion };
   const { outcomes: recorded, events } = await recordReviews(
     tx,
-    { clock: deps.clock, newId: deps.newId, engineVersions },
+    { clock, newId: deps.newId, engineVersions },
     learner,
     { sessionId: session.id, sessionStartedAt: startedAt, answers: reviews },
   );

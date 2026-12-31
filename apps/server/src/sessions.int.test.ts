@@ -118,6 +118,8 @@ describe.skipIf(!run)('/v1/sessions', () => {
   beforeAll(async () => {
     container = await new PostgreSqlContainer('postgres:16-alpine').start();
     owner = new pg.Pool({ connectionString: container.getConnectionUri() });
+    // `end()` returns before the sockets close: a stopping server may still report on them.
+    owner.on('error', () => {});
     await runMigrations(owner);
     const password = randomBytes(18).toString('base64url');
     await setAppRolePassword(owner, password);
