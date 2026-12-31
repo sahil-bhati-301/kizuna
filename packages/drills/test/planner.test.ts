@@ -350,7 +350,7 @@ describe('exercises (AC4)', () => {
     expect(ids(without.items)).toHaveLength(7);
     expect(ids(withGone.items)).toEqual(ids(without.items));
     expect(withGone.workload).toEqual(without.workload);
-    expect(without.workload).toMatchObject({ catchUp: false, limitSeconds: 270 });
+    expect(without.workload).toMatchObject({ catchUp: false, limitSeconds: 210 });
 
     // A new kanji that cannot be asked for: the next one takes its place in the daily limit.
     const noMeaning = indexOf({

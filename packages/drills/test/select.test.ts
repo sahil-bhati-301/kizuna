@@ -396,34 +396,34 @@ describe('selectItems: the workload (AC3, AC5, AC6)', () => {
     const table = { E1: normal, E2: normal, E3: normal, E4: normal, E5: normal };
     expect(select([]).workload).toEqual({
       forecastSeconds: 0,
-      limitSeconds: 270,
+      limitSeconds: 210,
       speeds: table,
       catchUp: false,
     });
     const speeds = [typed('E1', 10), ...own.slice(1)];
-    // "Clear all due": 45% of 200 typed answers. The session's own time does not matter.
+    // "Clear all due": 35% of 200 typed answers. The session's own time does not matter.
     const all = { dailyGoalSeconds: null, budgetSeconds: 60, speeds };
     expect(select([], [], all).workload).toMatchObject({
-      limitSeconds: expect.closeTo(900, 9) as number,
+      limitSeconds: expect.closeTo(700, 9) as number,
       speeds: { ...table, E1: { typed: 10, choice: 4 }, E5: { typed: 7, choice: 2 } },
     });
   });
 
-  it('adds new items only while the forecast with them stays under 45% of the goal', () => {
-    // A goal of 300 s: 945 s in the week. Each review of tomorrow is 8.555547 s, each new item
-    // 12.3594569 s. 107 and 2 make 940.2; 108 and 1 make 936.4; 109 and 1 make 944.9.
+  it('adds new items only while the forecast with them stays under 35% of the goal', () => {
+    // A goal of 300 s: 735 s in the week. Each review of tomorrow is 8.555547 s, each new item
+    // 12.3594569 s. 82 and 2 make 726.3; 83 and 2 make 734.8; 84 and 1 make 731.0.
     const added = (n: number, over: Partial<PlannerConfig> = {}) =>
       select(many(n, { reviewAt: day(1) }), kanji(9), { dailyGoalSeconds: 300, ...over });
-    expect([107, 108, 109, 110].map((n) => newIn(added(n)))).toEqual([2, 1, 1, 0]);
-    expect(added(107).workload.forecastSeconds * 7).toBeCloseTo(940.1624428, 6);
+    expect([82, 83, 84, 85].map((n) => newIn(added(n)))).toEqual([2, 2, 1, 0]);
+    expect(added(83).workload.forecastSeconds * 7).toBeCloseTo(734.8293148, 6);
     // Over the limit, what is due is still planned.
     const full = select([...many(120, { reviewAt: day(1) }), known()], kanji(9), {
       dailyGoalSeconds: 300,
     });
     expect(full.items.map((i) => i.reason)).toEqual(['DUE']);
-    // "Clear all due": 4,410 s; 514 reviews make 4,397.6 and one new item 4,409.9.
+    // "Clear all due": 3,430 s; 399 reviews make 3,413.7 and one new item 3,426.0.
     const clearAll = { dailyGoalSeconds: null, budgetSeconds: null };
-    expect([514, 515].map((n) => newIn(added(n, clearAll)))).toEqual([1, 0]);
+    expect([399, 400].map((n) => newIn(added(n, clearAll)))).toEqual([1, 0]);
   });
 
   it('the daily limit is what is left after the kanji started today', () => {
@@ -607,17 +607,17 @@ describe('selectItems: new kanji and new words take turns (W10-2 AC2)', () => {
   });
 
   it('nor do later ones follow a turn that the brake stops', () => {
-    // 945 s in the week. Each review of tomorrow is 8.555547 s; a kanji adds 12.3594569 s, a word
-    // twice that. 107 and a word make 940.2; 108 and a word 948.7, 108 and a kanji 936.4.
+    // 735 s in the week. Each review of tomorrow is 8.555547 s; a kanji adds 12.3594569 s, a word
+    // twice that. 83 and a word make 734.8; 84 and a word 743.4, 84 and a kanji 731.0.
     const at = (n: number, fresh: readonly Fresh[]) =>
       turns(select(many(n, { reviewAt: day(1) }), fresh, { dailyGoalSeconds: 300 }));
     const both = [...kanji(3), ...words(3)];
-    expect(at(107, both)).toBe('W0');
-    expect(at(108, both)).toBe('');
-    expect(at(108, kanji(3))).toBe('K0');
-    // Words alone are braked too: 105 and two of them make 947.8.
-    expect([106, 105].map((n) => at(n, words(9)))).toEqual(['W0', 'W0']);
-    expect(at(104, words(9))).toBe('W0 W1');
+    expect(at(83, both)).toBe('W0');
+    expect(at(84, both)).toBe('');
+    expect(at(84, kanji(3))).toBe('K0');
+    // Words alone are braked too: 81 and two of them make 742.4.
+    expect([82, 81].map((n) => at(n, words(9)))).toEqual(['W0', 'W0']);
+    expect(at(80, words(9))).toBe('W0 W1');
   });
 
   it('a word needs two of the 200 places', () => {
@@ -690,7 +690,7 @@ describe('selectItems: new kanji and new words take turns (W10-2 AC2)', () => {
   it('no new words in catch-up, nor before everything due is planned', () => {
     const due = many(21, { recall: 1 });
     expect(turns(select(due, words(3), { dailyGoalSeconds: 70 }))).toBe('');
-    expect(turns(select(due.slice(0, 20), words(3), { dailyGoalSeconds: 70 }))).toBe('W0 W1 W2');
+    expect(turns(select(due.slice(0, 20), words(3), { dailyGoalSeconds: 70 }))).toBe('W0');
     const long = { budgetSeconds: 100, dailyGoalSeconds: 600 };
     expect(turns(select(due.slice(0, 13), words(3), long))).toBe('');
   });

@@ -141,11 +141,10 @@ describe('CI wiring (AC5)', () => {
     );
   });
 
-  // The gate fails on recall (W09-4 AC 5), so it must not block yet.
-  it('runs the CI step report-only while the gate fails', () => {
+  it('blocks CI: the step fails when the gate does (W10-2)', () => {
     const ci = readFileSync(`${ROOT}.github/workflows/ci.yml`, 'utf8');
     const calls = ci.split('\n').filter((l) => /pnpm (-s |--silent )?sim:workload/.test(l));
-    for (const line of calls) expect(line).toMatch(/sim:workload\b.*--report-only/);
+    for (const line of calls) expect(line).not.toContain('--report-only');
   });
 
   it('silences the pnpm banner when CI pipes the JSON summary to a file', () => {

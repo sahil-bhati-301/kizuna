@@ -198,7 +198,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
     const usual = { typed: 7, choice: 4 };
     expect((stored[0] as { plan: { workload: unknown } }).plan.workload).toEqual({
       forecastSeconds: expect.closeTo((5 * 12.3594569) / 7, 6) as number,
-      limitSeconds: expect.closeTo(270, 6) as number,
+      limitSeconds: expect.closeTo(210, 6) as number,
       speeds: { E1: usual, E2: usual, E3: usual, E4: usual, E5: usual },
       catchUp: false,
     });
@@ -325,7 +325,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
     // f = 8 days, so one new kanji adds 0.3 × L(1) = 0.3 × 18.2 × (1 − 0.3⁶) / 0.7 s.
     expect(stored[0]!.workload).toMatchObject({
       forecastSeconds: expect.closeTo(7.7943138 / 7, 6) as number,
-      limitSeconds: expect.closeTo(135, 6) as number,
+      limitSeconds: expect.closeTo(105, 6) as number,
       speeds: { E1: { typed: 14, choice: 4 } },
     });
   });

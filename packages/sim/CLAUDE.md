@@ -19,7 +19,7 @@ Synthetic learners for simulation and benchmarks (arch §8.2, §8.6). **Dev and 
 - Teaching again (W10-5): the app's rule decides; `missedDays` from `memory` counts. What the card does to the hidden memory is `memory.reteachStrength` (0.5; ADR-0003, an assumption). `pnpm sim:workload --reteach 0` shows the gate without it: report both.
 - The choice after a card shown again has the kind `reteach`: review time, but not in the recall report.
 - `brakeShare` tries another brake than the planner's. `hardStop` ends a session at the time limit, which the app does not do.
-- The gate (`judgeGate`) has three parts: time, recall (≥ 80% of due reviews) and progress (≥ 200 kanji in 180 days for the middle learner). It fails on time today, through catch-up after a week off: docs/plan/wp/W10-2.md, Handoff. Do not change the learners to make it pass.
+- The gate (`judgeGate`) has three parts: time, recall (≥ 80% of due reviews) and progress (≥ 200 kanji in 180 days for the middle learner). It passes since W10-2 and blocks CI (one seed); run all three seeds after a change of the planner. It leans on ADR-0003: with `--reteach 0` recall is 75%. Do not change the learners to make it pass.
 - `pnpm sim:workload` runs three seeds, `pnpm sim:facets` 30 settings, on all processor cores (`cli/run-gates.ts`); the result does not depend on how many. About 0.5 s per learner on four cores.
 
 ## Ground-truth model (W04-2 Q1a, Q5; W09-6 Q1a; deliberately not FSRS)

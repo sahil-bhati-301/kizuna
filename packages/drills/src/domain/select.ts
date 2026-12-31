@@ -20,8 +20,8 @@ export const WORD_CARD_SECONDS = 10;
 export const LEARNING_RECALL = 0.7;
 /** The rest of the time stays free: slow answers take longer than the median suggests (Q3a). */
 const FILL_SHARE = 0.88;
-/** New items stop when expected reviews reach this share of the daily capacity (Q1a). */
-export const BRAKE_SHARE = 0.45;
+/** New items stop when expected reviews reach this share of the daily capacity (W09-1 Q1a, W10-2). */
+export const BRAKE_SHARE = 0.35;
 /** A due item missed on this many learning days in a row is taught again (W10-5 Q1a). */
 export const RETEACH_AFTER_DAYS = 3;
 const FORECAST_DAYS = 7;

@@ -35,6 +35,8 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - A word that lacks one of its two questions in the release is not offered.
 - `wordsStarted` in the summary needs the word's card in the plan, so completing a half-started word does not count. The event `SessionCompleted` has no such number.
 
+- `BRAKE_SHARE` went from 0.45 to 0.35: words add more reviews, and with 45% the backlog after a week away took more than the three study days that the workload gate allows. Figures: ADR-0002, update of W10-2.
+
 ## Decisions (W10-1)
 
 - `PLANNER_VERSION` is `planner-6`. `domain/curriculum.ts` has the rules: frequency rank, each kanji after its parts of every depth, lessons of 5 to 8 around one part, looking at most 30 kanji ahead.
@@ -77,7 +79,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 
 - Cost: the answer times × (2 − chance of a right answer), plus 20 s for a lesson card (a word card: W10-7). The chance is the recall, or 70% in Learning and for new items (Q3a). Speeds are the learner's own, else typed 7 s and choice 4 s. A plan fills at most 88% of the session's time.
 - Daily capacity: the daily goal, or 200 typed E1 answers for "clear all due"; never the time of this one session.
-- Brake (Q1a): new items stop before the expected review time a day over 7 learning days, today included, reaches 45% of the capacity (`BRAKE_SHARE`; W09-4 compared 40% to 60%). The simulation can set another value with `PlannerConfig.brakeShare`; the app never does. The forecast comes from one small table per facet (`weekOf`), so it is O(traces).
+- Brake (Q1a): new items stop before the expected review time a day over 7 learning days, today included, reaches 35% of the capacity (`BRAKE_SHARE`; 45% until W10-2). The simulation can set another value with `PlannerConfig.brakeShare`; the app never does. The forecast comes from one small table per facet (`weekOf`), so it is O(traces).
 - Catch-up: due work above twice the capacity means no new items, and graduated items with recall of 50% or more go first.
 - What the release lacks is taken out before choosing. If a chosen item turns out to have no exercise (no meanings), `planSession` chooses again without it, with a fresh RNG from the same seed. A kanji started today still uses up the daily limit.
 

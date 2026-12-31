@@ -48,14 +48,17 @@ jobs:
         run: pnpm verify
 
       # W04-3 AC5, W09-4: workload gate on the launch facet set (platform 8.6) with the app's
-      # planner. Report-only while it fails on recall (docs/plan/wp/W09-4.md): the parts of the
-      # verdict go to the job log, exit 0. One of the three seeds, to stay under 2 minutes.
-      - name: Workload gate (report-only)
+      # planner. Blocking since W10-2: a failed verdict fails the job, and its parts go to the job log
+      # either way. One of the three seeds, to stay under 2 minutes; run all three by hand after a
+      # change of the planner.
+      - name: Workload gate
         run: |
           start=$(date +%s)
-          pnpm -s sim:workload --seed 20260302 --report-only > "$RUNNER_TEMP/workload.json"
+          verdict=0
+          pnpm -s sim:workload --seed 20260302 > "$RUNNER_TEMP/workload.json" || verdict=$?
           echo "workload gate took $(( $(date +%s) - start )) s"
           node -e 'const { summary: s } = require(process.argv[1]).runs[0]; console.log(`verdict ${s.verdict}, p50 ${s.p50DailyMinutes} min, p90 ${s.p90DailyMinutes} min`, s.gate)' "$RUNNER_TEMP/workload.json"
+          exit $verdict
 
   # W08-5: a learner's whole path in a real browser. apps/web/e2e/global-setup.ts starts Postgres
   # (Testcontainers), the API and the web app.

@@ -302,7 +302,7 @@ function expectedNew(l: Learner, planner: Planner, reviews: readonly StudyItem[]
   let kanjiLeft =
     newPerDayMax - l.traces.filter((t) => t.facet === 'meaning' && t.startedAt >= today).length;
   const met = metBy(l, planner);
-  const limit = 0.45 * capacityOf(l);
+  const limit = 0.35 * capacityOf(l);
   /** What one more new item adds to the forecast. */
   const adds = new Map([...planner.facets].map((f) => [f, weekOf(l, f).afterLearning(0) / 7]));
 
@@ -361,7 +361,7 @@ rule('never has more new kanji than the daily limit leaves; words do not count',
 
 rule('has new items only while the coming week has room', (l, plan, planner) => {
   const expected = forecast(l, newIn(plan), planner);
-  const limit = 0.45 * capacityOf(l);
+  const limit = 0.35 * capacityOf(l);
   expect(plan.workload.forecastSeconds).toBeCloseTo(expected, 6);
   expect(plan.workload.limitSeconds).toBeCloseTo(limit, 6);
   if (newIn(plan).length > 0) expect(expected).toBeLessThan(limit + ROUNDING);

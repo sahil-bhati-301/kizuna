@@ -24,7 +24,7 @@
       ],
       "workload": {
         "forecastSeconds": 8.828183,
-        "limitSeconds": 270,
+        "limitSeconds": 210,
         "speeds": {
           "E1": {
             "typed": 7,
@@ -130,7 +130,7 @@
       ],
       "workload": {
         "forecastSeconds": 58.828519,
-        "limitSeconds": 270,
+        "limitSeconds": 210,
         "speeds": {
           "E1": {
             "typed": 7,
@@ -256,7 +256,7 @@
       ],
       "workload": {
         "forecastSeconds": 102.829775,
-        "limitSeconds": 270,
+        "limitSeconds": 210,
         "speeds": {
           "E1": {
             "typed": 7,
@@ -344,7 +344,7 @@
       ],
       "workload": {
         "forecastSeconds": 167.944678,
-        "limitSeconds": 135,
+        "limitSeconds": 105,
         "speeds": {
           "E1": {
             "typed": 7,
@@ -856,7 +856,7 @@
       ],
       "workload": {
         "forecastSeconds": 398.410737,
-        "limitSeconds": 630,
+        "limitSeconds": 489.99999999999994,
         "speeds": {
           "E1": {
             "typed": 7,
@@ -922,7 +922,7 @@
       ],
       "workload": {
         "forecastSeconds": 34.942865,
-        "limitSeconds": 270,
+        "limitSeconds": 210,
         "speeds": {
           "E1": {
             "typed": 7,

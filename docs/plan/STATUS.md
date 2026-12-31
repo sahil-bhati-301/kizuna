@@ -1,11 +1,11 @@
 # STATUS
 
-Phase 1 · Week W10 (Curriculum and lessons): W10-7, W10-5 and W10-1 done, four WPs to go · Updated: W10-1 (2026-12-31)
+Phase 1 · Week W10 (Curriculum and lessons): W10-7, W10-5, W10-1 and W10-2 done, three WPs to go · Updated: W10-2 (2026-12-31)
 
 ## Next step
-- Next: W10-2 (docs/plan/wp/W10-2.md). Then W10-4, 3, 6, one at a time, each in its own session and merged before the next starts.
+- Next: W10-4 (docs/plan/wp/W10-4.md). Then W10-3, 6, one at a time, each in its own session and merged before the next starts.
 - The owner asked for all W10 jobs, merged one by one as they finish, with every recommended option taken (2026-12-31). Merge without asking once the checks pass.
-- The workload gate now passes on recall (88%, needs 80%; without the assumption of ADR-0003 77%) and **fails** on time (79% to 85% of learners, needs 90%), mostly through catch-up days. W10-2 shares the time between words and kanji and makes the gate blocking if it passes. Figures: docs/plan/wp/W10-5.md, Handoff; with the new track, docs/plan/wp/W10-1.md.
+- The workload gate passes on all three parts since W10-2 (95% within time, recall 88%, 387 kanji) and **blocks CI**. The brake went from 45% to 35% for it, which costs about 13% of the new kanji. Without the assumption of ADR-0003 recall is 75%. Figures: docs/plan/adr/ADR-0002-launch-facet-set.md, last update.
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
 
 ## Active WPs
@@ -18,9 +18,10 @@ Phase 1 · Week W10 (Curriculum and lessons): W10-7, W10-5 and W10-1 done, four 
 - `memory`: `startTraces`, `recordReviews`, `getSnapshot`, `getAnswerSpeeds`. Lock order in `recordReviews`: engine version set, traces by ID, keys ascending. Check IDs and dates before calling; a trace ID that is not a UUID fails the whole batch.
 - `drills`: `selectItems` (pure, `domain/select.ts`), `planSession` (pure, `domain/planner.ts`), `sequence` (pure, `domain/sequence.ts`), `startSession`, `getSession`, `submitAnswers`, `completeSession`; `grade` in `drills/grading`. Session screen: apps/web `features/session`; the reducer puts a miss back. Browser test: apps/web/e2e/session.spec.ts.
 - `drills` may import `memory`, `content` and `kernel`, not `account`; `apps/server` passes in retention, goal, daily limit and learning days.
-- Planner: `PLANNER_VERSION` is `planner-6`; golden plans change only with a new version. A failed property test prints how to repeat it (packages/drills/CLAUDE.md). The simulated learners' values are fixed; a change needs an ADR.
-- Word card (W10-7): `buildWordCard`, `PlannedItem.wordCard` on one item of a new word, `WORD_CARD_SECONDS`; `PlannerConfig.newWords` is empty in the app until W10-2.
+- Planner: `PLANNER_VERSION` is `planner-7`; golden plans change only with a new version. A failed property test prints how to repeat it (packages/drills/CLAUDE.md). The simulated learners' values are fixed; a change needs an ADR.
+- Word card (W10-7): `buildWordCard`, `PlannedItem.wordCard` on one item of a new word, `WORD_CARD_SECONDS`; words are offered since W10-2.
 - New kanji (W10-1): `defaultTrack`, `offerNew`; `lesson` on each new item of a session, for the lesson screen (W10-3). After a change of the track run `pnpm sim:snapshot`.
+- Words (W10-2): `curriculumWords`, `waitingWords`, `offerWords`, `isCurriculumWord` (for `kanjiMastery`); turns in `selectItems`; `wordsStarted` in the summary.
 - Teaching again (W10-5): `SnapshotTrace.missedDays`, reason `RETEACH`, `RETEACH_AFTER_DAYS`; the card is a `lesson` exposure. Report the gate with and without `--reteach 0`.
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`.
 
