@@ -27,6 +27,7 @@ export type {
   SimCurriculum,
 } from './domain/planner.js';
 export type { DayItem, DayTime } from './domain/day.js';
+export type { RecallSummary, Share } from './domain/recall.js';
 export type {
   LearnerRun,
   LearnerSummary,

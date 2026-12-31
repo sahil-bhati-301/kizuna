@@ -11,15 +11,16 @@ import {
 } from './memory.js';
 import { DEFAULT_SIM_CONFIG } from './population.js';
 
-// W04-2 AC1, Q1a: ground-truth memory, deliberately not FSRS (spec platform.md#86).
+// W04-2 AC1, Q1a, W09-6 AC1: ground-truth memory, deliberately not FSRS (spec platform.md#86).
+// Stability has the scheduler's meaning: at difficulty 0, recall is 90% after `s` days.
 // Expected API (memory.ts), time in days:
 //   interface GroundTruthTrace { stability: number; lastReviewAt: Date }   // one per (learner, item, facet)
-//   forgettingCurve(t: number, s: number): number           // R = exp(−t / s)
+//   forgettingCurve(t: number, s: number): number           // R = 0.9^(t / s)
 //   growStability(s: number, r: number, p: { a: number; b: number; c: number }): number
 //     // spacing effect: s · (1 + a · e^(−b·s) · (e^(c·(1 − R)) − 1)); a is the learner's ability
 //   startGroundTruth(at: Date, memory: SimConfig['memory']): GroundTruthTrace  // s = initialStability
 //   recallProbability(trace, at: Date, item: { difficulty: number }): number
-//     // Q5 (owner): R = exp(−t / (s·e^(−d))), t in elapsed days, d = item difficulty
+//     // R = 0.9^(t / (s·e^(−d))), t in elapsed days, d = item difficulty
 //   reviewGroundTruth(trace, review: { correct: boolean; at: Date; difficulty: number },
 //                     params: SimConfig['memory'] & { a: number }): GroundTruthTrace
 //     // correct: s ← growStability(s, R at review time); wrong: s ← s · lapseFraction; lastReviewAt = at.
@@ -36,12 +37,14 @@ const elapsed = fc.double({ min: 0, max: 3650, noNaN: true });
 const difficulty = fc.double({ min: -3, max: 3, noNaN: true });
 const recall = fc.double({ min: 0, max: 1, noNaN: true });
 
-describe('forgettingCurve: R = exp(−t / s) (Q1a)', () => {
+describe('forgettingCurve: R = 0.9^(t / s) (W09-6 AC1)', () => {
   it.each([
     [0, 5, 1],
-    [5, 5, Math.exp(-1)], // 0.36787944117144233
-    [1, 2, Math.exp(-0.5)], // 0.6065306597126334
-    [3, 10, Math.exp(-0.3)], // 0.7408182206817179
+    [5, 5, 0.9],
+    [10, 5, 0.81],
+    [15, 5, 0.729],
+    [1, 2, 0.9486832980505138], // sqrt(0.9)
+    [3, 10, 0.9688861611972633], // e^(0.3·ln 0.9) = e^−0.03160815
   ])('t=%d, s=%d → %f', (t, s, expected) => {
     expect(forgettingCurve(t, s)).toBeCloseTo(expected, 12);
   });
@@ -61,6 +64,19 @@ describe('growStability: spacing effect (Q1a)', () => {
     expect(growStability(5, 1, { a: 3, b: 0.1, c: 2 })).toBeCloseTo(5, 12);
   });
 
+  it('property: a right answer never shrinks stability, whatever the settings', () => {
+    fc.assert(
+      fc.property(
+        stability,
+        recall,
+        fc.double({ min: 0, max: 20, noNaN: true }),
+        fc.double({ min: 0, max: 1, noNaN: true }),
+        fc.double({ min: 0, max: 10, noNaN: true }),
+        (s, r, a, b, c) => growStability(s, r, { a, b, c }) >= s,
+      ),
+    );
+  });
+
   it('property: lower R at review gives more growth (spacing effect)', () => {
     fc.assert(
       fc.property(stability, recall, recall, (s, r1, r2) => {
@@ -71,40 +87,46 @@ describe('growStability: spacing effect (Q1a)', () => {
   });
 });
 
-describe('curve shape differs from FSRS (AC1)', () => {
-  // Match both curves at R(S) = 0.9 (FSRS's anchor): s = S / ln(1/0.9). Then at t = 10·S
-  // ground truth = 0.9^10 = 0.34868; FSRS-6 power law (default decay w[20] = 0.1542) ≈ 0.69283.
-  // Set margin: 0.10.
-  const MARGIN = 0.1;
-  it('differs from FSRS R(t) by more than the margin at some t', () => {
-    const S = 10;
-    const decay = FAMILY_PARAMS.meaning.w[20]!;
-    const s = S / Math.log(1 / 0.9);
-    expect(forgettingCurve(S, s)).toBeCloseTo(retrievability(S, S, decay), 9);
-    const gaps = [2, 5, 10, 20].map((k) =>
-      Math.abs(forgettingCurve(k * S, s) - retrievability(k * S, S, decay)),
+describe('curve shape differs from FSRS (W09-6 AC1)', () => {
+  // Both curves pass through R(S) = 0.9, so one stability compares directly. At t = 3·S the ground
+  // truth is 0.9^3 = 0.729; the FSRS-6 power law (default decay w[20] = 0.1542) gives 0.80938.
+  const decay = FAMILY_PARAMS.meaning.w[20]!;
+
+  it.each([1, 3, 10, 120])('agrees with FSRS at t = S (S=%d): 90%%', (S) => {
+    expect(forgettingCurve(S, S)).toBeCloseTo(0.9, 12);
+    expect(forgettingCurve(S, S)).toBeCloseTo(retrievability(S, S, decay), 9);
+  });
+
+  it.each([1, 3, 10, 120])('is at least 5 points below FSRS at t = 3·S (S=%d)', (S) => {
+    expect(forgettingCurve(3 * S, S)).toBeCloseTo(0.729, 12);
+    expect(retrievability(3 * S, S, decay) - forgettingCurve(3 * S, S)).toBeGreaterThanOrEqual(
+      0.05,
     );
-    expect(Math.max(...gaps)).toBeGreaterThan(MARGIN);
-    expect(forgettingCurve(10 * S, s)).toBeCloseTo(0.3486784401, 9);
   });
 });
 
 describe('recallProbability (AC1)', () => {
-  it('with difficulty 0 equals exp(−elapsed days / s)', () => {
+  it('an item of difficulty 0 is recalled at 90% after s days (W09-6 AC1)', () => {
+    for (const s of [1, 3, 4, 30])
+      expect(recallProbability(trace(s), plusDays(s), { difficulty: 0 })).toBeCloseTo(0.9, 12);
+  });
+
+  it('with difficulty 0 equals 0.9^(elapsed days / s)', () => {
+    // s=4, t=2: sqrt(0.9).
     expect(recallProbability(trace(4), plusDays(2), { difficulty: 0 })).toBeCloseTo(
-      Math.exp(-0.5),
+      0.9486832980505138,
       12,
     );
     expect(recallProbability(trace(4), T0, { difficulty: 0 })).toBeCloseTo(1, 12);
   });
 
-  // Q5 (owner): R = exp(−t / (s·e^(−d))). Hand-computed:
-  //   s=4, t=2, d=0.5:  4·e^−0.5 = 2.42612264; 2 / 2.42612264 = 0.82436064; e^−0.82436064 = 0.43851527
-  //   s=5, t=3, d=1:    5·e^−1 = 1.83939721; 3 / 1.83939721 = 1.63096910; e^−1.63096910 = 0.19573979
+  // Difficulty shrinks stability: R = 0.9^(t / (s·e^(−d))). Hand-computed:
+  //   s=4, t=2, d=0.5:  4·e^−0.5 = 2.42612264; 2 / 2.42612264 = 0.82436064; 0.9^0.82436064 = 0.91680997
+  //   s=5, t=3, d=1:    5·e^−1 = 1.83939721; 3 / 1.83939721 = 1.63096910; 0.9^1.63096910 = 0.84211412
   it.each([
-    [4, 2, 0.5, 0.43851527401900714],
-    [5, 3, 1, 0.19573979132346603],
-  ])('s=%d, t=%d, d=%f → R=%f (exp(−t / (s·e^(−d))))', (s, t, d, expected) => {
+    [4, 2, 0.5, 0.9168099669474317],
+    [5, 3, 1, 0.8421141152775262],
+  ])('s=%d, t=%d, d=%f → R=%f (0.9^(t / (s·e^(−d))))', (s, t, d, expected) => {
     expect(recallProbability(trace(s), plusDays(t), { difficulty: d })).toBeCloseTo(expected, 12);
   });
 
@@ -153,15 +175,15 @@ describe('startGroundTruth', () => {
 
 describe('reviewGroundTruth (AC1: grows on review)', () => {
   it('correct review: s ← growStability(s, R at review time)', () => {
-    // s=2, reviewed 2 days later at difficulty 0: R = e^−1.
+    // s=2, reviewed 2 days later at difficulty 0: R = 0.9.
     const next = reviewGroundTruth(
       trace(2),
       { correct: true, at: plusDays(2), difficulty: 0 },
       params,
     );
-    expect(next.stability).toBeCloseTo(growStability(2, Math.exp(-1), params), 9);
-    // Hand-computed: 2·(1 + 3·e^−0.2·(e^(2·(1 − e^−1)) − 1)) = 14.47944602
-    expect(next.stability).toBeCloseTo(14.479446023515527, 9);
+    expect(next.stability).toBeCloseTo(growStability(2, 0.9, params), 9);
+    // Hand-computed: 2·(1 + 3·e^−0.2·(e^(2·0.1) − 1)) = 2·(1 + 3·(1 − e^−0.2)) = 3.08761548
+    expect(next.stability).toBeCloseTo(3.087615481532109, 9);
     expect(next.lastReviewAt.getTime()).toBe(plusDays(2).getTime());
   });
 

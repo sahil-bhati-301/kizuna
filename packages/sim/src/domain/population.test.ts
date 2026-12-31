@@ -55,6 +55,15 @@ describe('DEFAULT_SIM_CONFIG (Q2a values, one object)', () => {
     expect(m.initialStability).toBeGreaterThan(0);
   });
 
+  it('grows stability with c = 5.5 and leaves the other memory values alone (W09-6 AC2, AC3)', () => {
+    expect(DEFAULT_SIM_CONFIG.memory).toEqual({
+      b: 0.01,
+      c: 5.5,
+      lapseFraction: 0.3,
+      initialStability: 3,
+    });
+  });
+
   it('is frozen, so a sweep must build a new config instead of mutating the default', () => {
     expect(Object.isFrozen(DEFAULT_SIM_CONFIG)).toBe(true);
     expect(Object.isFrozen(DEFAULT_SIM_CONFIG.latency)).toBe(true);

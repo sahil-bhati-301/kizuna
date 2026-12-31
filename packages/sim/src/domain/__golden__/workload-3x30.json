@@ -16,38 +16,84 @@
   "verdict": "fail",
   "learnersPassed": 0,
   "passRate": 0,
-  "p50DailyMinutes": 10.08,
-  "p90DailyMinutes": 23.07,
-  "p50TotalMinutes": 10.09,
-  "p90TotalMinutes": 23.07,
+  "p50DailyMinutes": 7.33,
+  "p90DailyMinutes": 12.49,
+  "p50TotalMinutes": 10.03,
+  "p90TotalMinutes": 12.49,
+  "recall": {
+    "due": {
+      "answered": 1582,
+      "correct": 1459,
+      "share": 0.9222503160556258
+    },
+    "byFacet": {
+      "meaning": {
+        "answered": 551,
+        "correct": 505,
+        "share": 0.9165154264972777
+      },
+      "context": {
+        "answered": 525,
+        "correct": 478,
+        "share": 0.9104761904761904
+      },
+      "word_meaning": {
+        "answered": 506,
+        "correct": 476,
+        "share": 0.9407114624505929
+      }
+    },
+    "byReview": {
+      "first": {
+        "answered": 1158,
+        "correct": 1085,
+        "share": 0.9369602763385146
+      },
+      "second": {
+        "answered": 256,
+        "correct": 228,
+        "share": 0.890625
+      },
+      "later": {
+        "answered": 168,
+        "correct": 146,
+        "share": 0.8690476190476191
+      }
+    },
+    "stuck": {
+      "items": 1560,
+      "stuck": 16,
+      "share": 0.010256410256410256
+    }
+  },
   "adherent": {
     "daysStudied": 30,
-    "daysWithinGoal": 13,
+    "daysWithinGoal": 21,
     "catchUpDays": 0,
     "passed": false,
-    "kanjiIntroduced": 125
+    "kanjiIntroduced": 198
   },
   "learners": [
     {
       "daysStudied": 25,
-      "daysWithinGoal": 11,
+      "daysWithinGoal": 16,
       "catchUpDays": 0,
       "passed": false,
-      "kanjiIntroduced": 110
+      "kanjiIntroduced": 156
     },
     {
       "daysStudied": 29,
-      "daysWithinGoal": 14,
+      "daysWithinGoal": 19,
       "catchUpDays": 0,
       "passed": false,
-      "kanjiIntroduced": 135
+      "kanjiIntroduced": 185
     },
     {
       "daysStudied": 23,
-      "daysWithinGoal": 13,
+      "daysWithinGoal": 14,
       "catchUpDays": 0,
       "passed": false,
-      "kanjiIntroduced": 130
+      "kanjiIntroduced": 140
     }
   ]
 }

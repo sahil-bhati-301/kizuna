@@ -110,7 +110,7 @@ export function renderReport(rows: readonly RunRow[], meta: ReportMeta): string 
     '',
     '## OPEN-Q answers used',
     '- W04-1 Q5-Q7: ts-fsrs 5.4.2 (FSRS-6), `enable_short_term=false`; lesson-day typed misses keep the next learning day.',
-    '- W04-2 Q3-Q6: "I don\'t know" on typed answers only; 85% study rate includes 7-day breaks; R = exp(-t / (s e^-d)); ground-truth defaults provisional.',
+    '- W04-2 Q3-Q6: "I don\'t know" on typed answers only; 85% study rate includes 7-day breaks; R = 0.9^(t / (s e^-d)); ground-truth defaults not fitted to data, fixed by W09-6.',
     '- W04-3 Q4-Q11: capacity = goal / median latency; lessons spend budget; grace = first 3 study days after a break of 3+ days; pooled nearest-rank p50/p90; one lapse per trace per day.',
     '',
     '## Limits',
