@@ -1,3 +1,7 @@
+import { matchMeaning } from './meaning.js';
+import { isBlank } from './normalise.js';
+import { matchReading } from './reading.js';
+
 /** Bump on any change that can alter a result: it is stored with every answer (engine version set). */
 export const GRADER_VERSION = 'grading-1/wanakana-5.3.1';
 
@@ -35,6 +39,39 @@ export interface GradedAnswer {
   readonly typoTolerated: boolean;
 }
 
-export function grade(_key: AnswerKey, _response: AnswerResponse): GradedAnswer {
-  throw new Error('not implemented');
+const wrong = (normalised: string): GradedAnswer => ({
+  result: 'wrong',
+  normalised,
+  matched: null,
+  typoTolerated: false,
+});
+
+/** Decides whether an answer is right. Pure and total: any text gives a result, nothing throws. */
+export function grade(key: AnswerKey, response: AnswerResponse): GradedAnswer {
+  if (response.kind === 'dont_know' || (response.kind === 'text' && isBlank(response.text))) {
+    return { result: 'dont_know', normalised: '', matched: null, typoTolerated: false };
+  }
+  if (response.kind === 'choice') {
+    const { optionId } = response;
+    if (key.kind !== 'choice' || optionId !== key.correctOptionId) return wrong(optionId);
+    return { result: 'correct', normalised: optionId, matched: optionId, typoTolerated: false };
+  }
+  switch (key.kind) {
+    case 'meaning': {
+      const match = matchMeaning(response.text, key.accept, key.rejects ?? []);
+      return { result: match.matched === null ? 'wrong' : 'correct', ...match };
+    }
+    case 'reading': {
+      const { normalised, matched, isAlternative } = matchReading(
+        response.text,
+        key.accept,
+        key.alternatives ?? [],
+      );
+      if (matched === null) return wrong(normalised);
+      const result = isAlternative ? 'alt_valid' : 'correct';
+      return { result, normalised, matched, typoTolerated: false };
+    }
+    case 'choice':
+      return wrong(response.text);
+  }
 }
