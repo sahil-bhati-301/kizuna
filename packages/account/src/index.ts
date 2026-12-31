@@ -1,4 +1,8 @@
-export { learningDayOf, learningDayBounds } from './identity/domain/learning-day.js';
+export {
+  learningDayOf,
+  learningDayBounds,
+  nthLearningDayStart,
+} from './identity/domain/learning-day.js';
 export type { LocalDate, LearningDayBounds } from './identity/domain/learning-day.js';
 export { changeSchedule } from './identity/domain/schedule.js';
 export type { Schedule, ScheduleEntry, ScheduleChange } from './identity/domain/schedule.js';
@@ -37,3 +41,6 @@ export { userProfileRepo } from './identity/infra/user-profile-repo.js';
 export type { UserProfile } from './identity/infra/user-profile-repo.js';
 export { scheduleHistoryRepo } from './identity/infra/schedule-history-repo.js';
 export type { SettingsRecord } from './identity/infra/user-settings-repo.js';
+// W08-3: what planning a session needs (server only: takes a `UserTx`).
+export { getStudySettings } from './identity/app/get-study-settings.js';
+export type { StudySettings } from './identity/app/get-study-settings.js';

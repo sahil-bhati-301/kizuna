@@ -102,6 +102,21 @@ export const traceRepo = {
     return rows;
   },
 
+  /** The traces of these items and facets, in no fixed order, without a lock. */
+  async getByItems(
+    tx: UserTx,
+    items: readonly Pick<TraceRecord, 'itemType' | 'itemId' | 'facet'>[],
+  ): Promise<TraceRecord[]> {
+    const { rows } = await tx.query<TraceRecord>(
+      `SELECT ${COLUMNS} FROM memory.memory_trace
+        WHERE user_id = ${CURRENT_USER}
+          AND (item_type, item_id, facet) IN
+              (SELECT * FROM unnest($1::text[], $2::text[], $3::text[]))`,
+      [items.map((i) => i.itemType), items.map((i) => i.itemId), items.map((i) => i.facet)],
+    );
+    return rows;
+  },
+
   async listForUser(tx: UserTx): Promise<TraceRecord[]> {
     const { rows } = await tx.query<TraceRecord>(
       `SELECT ${COLUMNS} FROM memory.memory_trace WHERE user_id = ${CURRENT_USER} ORDER BY id`,

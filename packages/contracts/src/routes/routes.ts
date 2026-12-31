@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { problemSchema } from '../problem/problem.js';
 import { getMeRoute, updateSettingsRoute } from './me.js';
 import type { Route } from './route.js';
+import { getSessionRoute, startSessionRoute } from './sessions.js';
 
 export type { HttpMethod, Route } from './route.js';
 
@@ -40,6 +41,8 @@ export const routes = [
   readyRoute,
   getMeRoute,
   updateSettingsRoute,
+  startSessionRoute,
+  getSessionRoute,
 ] as const satisfies readonly Route[];
 
 /** Schema every route may return on failure, served as application/problem+json. */

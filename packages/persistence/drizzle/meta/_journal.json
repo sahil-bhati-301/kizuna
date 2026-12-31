@@ -92,6 +92,13 @@
       "when": 1798697906569,
       "tag": "0012_drills_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798698757022,
+      "tag": "0013_drills_session",
+      "breakpoints": true
     }
   ]
 }

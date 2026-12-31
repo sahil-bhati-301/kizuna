@@ -312,7 +312,7 @@ describe('request context and logs', () => {
 });
 
 describe('route table contract', () => {
-  it('real table: health, ready and the /v1/me routes are registered, nothing else', async () => {
+  it('real table: health, ready, the /v1/me and the /v1/sessions routes are registered, nothing else', async () => {
     const stream = new PassThrough();
     const clock = createFakeClock(NOW);
     const { app, registered } = buildApp({
@@ -328,7 +328,9 @@ describe('route table contract', () => {
       'get /health',
       'get /ready',
       'get /v1/me',
+      'get /v1/sessions/:id',
       'patch /v1/me/settings',
+      'post /v1/sessions',
     ]);
   });
 

@@ -53,6 +53,17 @@ export {
   userSettingsSchema,
   pendingScheduleSchema,
 } from './routes/me.js';
+export {
+  exerciseProgressSchema,
+  getSessionRoute,
+  reasonCodeSchema,
+  sessionExerciseSchema,
+  sessionItemSchema,
+  sessionSchema,
+  startSessionBodySchema,
+  startSessionResponseSchema,
+  startSessionRoute,
+} from './routes/sessions.js';
 export { createApiClient } from './client/client.js';
 export type { paths, components, operations } from './client/client.js';
 export {

@@ -26,6 +26,7 @@
     "@kizuna/content": "workspace:*",
     "@kizuna/contracts": "workspace:*",
     "@kizuna/kernel": "workspace:*",
+    "@kizuna/memory": "workspace:*",
     "wanakana": "5.3.1"
   },
   "devDependencies": {

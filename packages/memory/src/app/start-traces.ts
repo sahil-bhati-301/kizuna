@@ -30,6 +30,8 @@ export interface StartedTrace extends LessonItem {
 export interface StartTracesResult {
   /** The traces this call created, in the order of `items`. */
   readonly created: StartedTrace[];
+  /** The traces that were there already, unchanged, in the order of `items`. */
+  readonly existing: StartedTrace[];
 }
 
 const traceKey = (i: LessonItem) => JSON.stringify([i.itemType, i.itemId, i.facet]);
@@ -88,5 +90,18 @@ export async function startTraces(
       occurredAt: now,
     });
   }
-  return { created };
+
+  const others = [...wanted].filter(([key]) => !started.has(key)).map(([, item]) => item);
+  const found = new Map(
+    (others.length === 0 ? [] : await traceRepo.getByItems(tx, others)).map((t) => [
+      traceKey(t),
+      t,
+    ]),
+  );
+  const existing = others.map((item): StartedTrace => {
+    const row = found.get(traceKey(item));
+    if (!row?.dueAt) throw new Error('memory_trace: an existing trace is not readable');
+    return { ...item, id: row.id, dueAt: row.dueAt };
+  });
+  return { created, existing };
 }

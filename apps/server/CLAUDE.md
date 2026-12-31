@@ -40,6 +40,10 @@
 ## Me routes (W06-5)
 - `createHandlers` gained `clock`, `newId` and `dispatcher`. `getMe` reads through `withUserTx`; `updateSettings` runs in `runCommand` and emits `SettingsChanged` only when something changed (Q2b: no Idempotency-Key). A kernel `ValidationError` with `details.field` answers 400 with `errors: [{ path: 'body.<field>' }]`. Test: `me.int.test.ts` (stub auth reads `x-test-user`).
 
+## Session routes (W08-3)
+- `startSession` and `getSession` call `@kizuna/drills`; `account` gives the study settings and learning days. `newSeed` (default `node:crypto`) seeds each plan. Without loaded content `POST /v1/sessions` is 503. Test: `sessions.int.test.ts`.
+- `buildApp` lower-cases the header names of a route's `headers` schema, because Node does so with the request.
+
 ## Environment and staging deploy (W06-4)
 Staging is one Fly app (`apps/server/fly.toml`) with two process groups from one image (`apps/server/Dockerfile`, built from the repo root): `api` (`node dist/main.js`, scales to zero) and `worker` (`node dist/worker.js`, always on). Both groups share the app's Fly secrets. Region is a placeholder (`primary_region = "REPLACE_ME"`) until the owner picks one. Sources: **Fly secret** = `fly secrets set -a <app> NAME=value`; **Fly env** = `[env]` in fly.toml; **GitHub secret** = repository secret used only by `.github/workflows/deploy-staging.yml`.
 

@@ -1,0 +1,826 @@
+{
+  "firstDay": [
+    {
+      "itemType": "kanji",
+      "itemId": "日",
+      "facet": "meaning",
+      "reason": "NEW",
+      "traceId": null,
+      "lessonCard": {
+        "kanji": "日",
+        "keyword": "sun",
+        "meanings": [
+          "day",
+          "Japan",
+          "counter for days"
+        ],
+        "readings": [
+          {
+            "kind": "on",
+            "kana": "にち",
+            "okurigana": null
+          },
+          {
+            "kind": "on",
+            "kana": "じつ",
+            "okurigana": null
+          },
+          {
+            "kind": "kun",
+            "kana": "ひ",
+            "okurigana": null
+          },
+          {
+            "kind": "kun",
+            "kana": "か",
+            "okurigana": null
+          }
+        ],
+        "words": [
+          {
+            "text": "日米",
+            "reading": "にちべい",
+            "gloss": "Japan and the United States"
+          },
+          {
+            "text": "毎日",
+            "reading": "まいにち",
+            "gloss": "every day"
+          },
+          {
+            "text": "同日",
+            "reading": "どうじつ",
+            "gloss": "the same day"
+          }
+        ]
+      },
+      "exercises": [
+        {
+          "id": "x1",
+          "spec": {
+            "version": 1,
+            "type": "E1",
+            "input": "choice",
+            "prompt": {
+              "text": "日"
+            },
+            "options": [
+              {
+                "id": "日",
+                "text": "sun",
+                "relation": "correct"
+              },
+              {
+                "id": "右",
+                "text": "right",
+                "relation": "random"
+              },
+              {
+                "id": "森",
+                "text": "forest",
+                "relation": "random"
+              },
+              {
+                "id": "王",
+                "text": "king",
+                "relation": "random"
+              }
+            ],
+            "key": {
+              "kind": "choice",
+              "correctOptionId": "日"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "spec": {
+            "version": 1,
+            "type": "E1",
+            "input": "typed",
+            "prompt": {
+              "text": "日"
+            },
+            "key": {
+              "kind": "meaning",
+              "accept": [
+                "sun",
+                "day",
+                "Japan",
+                "counter for days"
+              ],
+              "rejects": [
+                "counter for bags"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "一",
+      "facet": "meaning",
+      "reason": "NEW",
+      "traceId": null,
+      "lessonCard": {
+        "kanji": "一",
+        "keyword": "one",
+        "meanings": [],
+        "readings": [
+          {
+            "kind": "on",
+            "kana": "いち",
+            "okurigana": null
+          },
+          {
+            "kind": "on",
+            "kana": "いつ",
+            "okurigana": null
+          },
+          {
+            "kind": "kun",
+            "kana": "ひと",
+            "okurigana": null
+          },
+          {
+            "kind": "kun",
+            "kana": "ひと",
+            "okurigana": "つ"
+          }
+        ],
+        "words": [
+          {
+            "text": "一つ",
+            "reading": "ひとつ",
+            "gloss": "one"
+          },
+          {
+            "text": "一般",
+            "reading": "いっぱん",
+            "gloss": "general"
+          },
+          {
+            "text": "一番",
+            "reading": "いちばん",
+            "gloss": "number one"
+          }
+        ]
+      },
+      "exercises": [
+        {
+          "id": "x3",
+          "spec": {
+            "version": 1,
+            "type": "E1",
+            "input": "choice",
+            "prompt": {
+              "text": "一"
+            },
+            "options": [
+              {
+                "id": "水",
+                "text": "water",
+                "relation": "random"
+              },
+              {
+                "id": "田",
+                "text": "paddy",
+                "relation": "random"
+              },
+              {
+                "id": "一",
+                "text": "one",
+                "relation": "correct"
+              },
+              {
+                "id": "大",
+                "text": "big",
+                "relation": "random"
+              }
+            ],
+            "key": {
+              "kind": "choice",
+              "correctOptionId": "一"
+            }
+          }
+        },
+        {
+          "id": "x4",
+          "spec": {
+            "version": 1,
+            "type": "E1",
+            "input": "typed",
+            "prompt": {
+              "text": "一"
+            },
+            "key": {
+              "kind": "meaning",
+              "accept": [
+                "one"
+              ],
+              "rejects": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "人",
+      "facet": "meaning",
+      "reason": "NEW",
+      "traceId": null,
+      "lessonCard": {
+        "kanji": "人",
+        "keyword": "person",
+        "meanings": [],
+        "readings": [
+          {
+            "kind": "on",
+            "kana": "じん",
+            "okurigana": null
+          },
+          {
+            "kind": "on",
+            "kana": "にん",
+            "okurigana": null
+          },
+          {
+            "kind": "kun",
+            "kana": "ひと",
+            "okurigana": null
+          }
+        ],
+        "words": [
+          {
+            "text": "外国人",
+            "reading": "がいこくじん",
+            "gloss": "foreigner"
+          },
+          {
+            "text": "個人",
+            "reading": "こじん",
+            "gloss": "individual"
+          },
+          {
+            "text": "人間",
+            "reading": "にんげん",
+            "gloss": "human being"
+          }
+        ]
+      },
+      "exercises": [
+        {
+          "id": "x5",
+          "spec": {
+            "version": 1,
+            "type": "E1",
+            "input": "choice",
+            "prompt": {
+              "text": "人"
+            },
+            "options": [
+              {
+                "id": "七",
+                "text": "seven",
+                "relation": "random"
+              },
+              {
+                "id": "立",
+                "text": "stand",
+                "relation": "random"
+              },
+              {
+                "id": "十",
+                "text": "ten",
+                "relation": "random"
+              },
+              {
+                "id": "人",
+                "text": "person",
+                "relation": "correct"
+              }
+            ],
+            "key": {
+              "kind": "choice",
+              "correctOptionId": "人"
+            }
+          }
+        },
+        {
+          "id": "x6",
+          "spec": {
+            "version": 1,
+            "type": "E1",
+            "input": "typed",
+            "prompt": {
+              "text": "人"
+            },
+            "key": {
+              "kind": "meaning",
+              "accept": [
+                "person"
+              ],
+              "rejects": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "年",
+      "facet": "meaning",
+      "reason": "NEW",
+      "traceId": null,
+      "lessonCard": {
+        "kanji": "年",
+        "keyword": "year",
+        "meanings": [
+          "counter for years"
+        ],
+        "readings": [
+          {
+            "kind": "on",
+            "kana": "ねん",
+            "okurigana": null
+          },
+          {
+            "kind": "kun",
+            "kana": "とし",
+            "okurigana": null
+          }
+        ],
+        "words": [
+          {
+            "text": "昨年",
+            "reading": "さくねん",
+            "gloss": "last year"
+          },
+          {
+            "text": "前年",
+            "reading": "ぜんねん",
+            "gloss": "the preceding year"
+          },
+          {
+            "text": "年間",
+            "reading": "ねんかん",
+            "gloss": "(period of) a year"
+          }
+        ]
+      },
+      "exercises": [
+        {
+          "id": "x7",
+          "spec": {
+            "version": 1,
+            "type": "E1",
+            "input": "choice",
+            "prompt": {
+              "text": "年"
+            },
+            "options": [
+              {
+                "id": "大",
+                "text": "big",
+                "relation": "random"
+              },
+              {
+                "id": "上",
+                "text": "up",
+                "relation": "random"
+              },
+              {
+                "id": "年",
+                "text": "year",
+                "relation": "correct"
+              },
+              {
+                "id": "先",
+                "text": "ahead",
+                "relation": "random"
+              }
+            ],
+            "key": {
+              "kind": "choice",
+              "correctOptionId": "年"
+            }
+          }
+        },
+        {
+          "id": "x8",
+          "spec": {
+            "version": 1,
+            "type": "E1",
+            "input": "typed",
+            "prompt": {
+              "text": "年"
+            },
+            "key": {
+              "kind": "meaning",
+              "accept": [
+                "year",
+                "counter for years"
+              ],
+              "rejects": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "大",
+      "facet": "meaning",
+      "reason": "NEW",
+      "traceId": null,
+      "lessonCard": {
+        "kanji": "大",
+        "keyword": "big",
+        "meanings": [
+          "large"
+        ],
+        "readings": [
+          {
+            "kind": "on",
+            "kana": "だい",
+            "okurigana": null
+          },
+          {
+            "kind": "on",
+            "kana": "たい",
+            "okurigana": null
+          },
+          {
+            "kind": "kun",
+            "kana": "おお",
+            "okurigana": null
+          },
+          {
+            "kind": "kun",
+            "kana": "おお",
+            "okurigana": "いに"
+          },
+          {
+            "kind": "kun",
+            "kana": "おお",
+            "okurigana": "きい"
+          }
+        ],
+        "words": [
+          {
+            "text": "拡大",
+            "reading": "かくだい",
+            "gloss": "expansion"
+          },
+          {
+            "text": "最大",
+            "reading": "さいだい",
+            "gloss": "biggest"
+          },
+          {
+            "text": "大会",
+            "reading": "たいかい",
+            "gloss": "mass meeting"
+          }
+        ]
+      },
+      "exercises": [
+        {
+          "id": "x9",
+          "spec": {
+            "version": 1,
+            "type": "E1",
+            "input": "choice",
+            "prompt": {
+              "text": "大"
+            },
+            "options": [
+              {
+                "id": "大",
+                "text": "big",
+                "relation": "correct"
+              },
+              {
+                "id": "名",
+                "text": "name",
+                "relation": "random"
+              },
+              {
+                "id": "校",
+                "text": "school",
+                "relation": "random"
+              },
+              {
+                "id": "水",
+                "text": "water",
+                "relation": "random"
+              }
+            ],
+            "key": {
+              "kind": "choice",
+              "correctOptionId": "大"
+            }
+          }
+        },
+        {
+          "id": "x10",
+          "spec": {
+            "version": 1,
+            "type": "E1",
+            "input": "typed",
+            "prompt": {
+              "text": "大"
+            },
+            "key": {
+              "kind": "meaning",
+              "accept": [
+                "big",
+                "large"
+              ],
+              "rejects": []
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "normal": [
+    {
+      "itemType": "kanji",
+      "itemId": "日",
+      "facet": "meaning",
+      "reason": "DUE",
+      "traceId": "t00002",
+      "lessonCard": null,
+      "exercises": [
+        {
+          "id": "x1",
+          "spec": {
+            "version": 1,
+            "type": "E1",
+            "input": "choice",
+            "prompt": {
+              "text": "日"
+            },
+            "options": [
+              {
+                "id": "日",
+                "text": "sun",
+                "relation": "correct"
+              },
+              {
+                "id": "右",
+                "text": "right",
+                "relation": "random"
+              },
+              {
+                "id": "森",
+                "text": "forest",
+                "relation": "random"
+              },
+              {
+                "id": "王",
+                "text": "king",
+                "relation": "random"
+              }
+            ],
+            "key": {
+              "kind": "choice",
+              "correctOptionId": "日"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "spec": {
+            "version": 1,
+            "type": "E1",
+            "input": "typed",
+            "prompt": {
+              "text": "日"
+            },
+            "key": {
+              "kind": "meaning",
+              "accept": [
+                "sun",
+                "day",
+                "Japan",
+                "counter for days"
+              ],
+              "rejects": [
+                "counter for bags"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "海",
+      "facet": "meaning",
+      "reason": "OVERDUE",
+      "traceId": "t00001",
+      "lessonCard": null,
+      "exercises": [
+        {
+          "id": "x3",
+          "spec": {
+            "version": 1,
+            "type": "E1",
+            "input": "typed",
+            "prompt": {
+              "text": "海"
+            },
+            "key": {
+              "kind": "meaning",
+              "accept": [
+                "sea",
+                "ocean"
+              ],
+              "rejects": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "itemType": "word",
+      "itemId": "1201260",
+      "facet": "context",
+      "reason": "DUE",
+      "traceId": "t00003",
+      "lessonCard": null,
+      "exercises": [
+        {
+          "id": "x4",
+          "spec": {
+            "version": 1,
+            "type": "E4",
+            "input": "typed",
+            "prompt": {
+              "text": "海外"
+            },
+            "key": {
+              "kind": "reading",
+              "accept": [
+                "かいがい"
+              ],
+              "altValid": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "itemType": "word",
+      "itemId": "1201260",
+      "facet": "word_meaning",
+      "reason": "DUE",
+      "traceId": "t00004",
+      "lessonCard": null,
+      "exercises": [
+        {
+          "id": "x5",
+          "spec": {
+            "version": 1,
+            "type": "E5",
+            "input": "typed",
+            "prompt": {
+              "text": "海外"
+            },
+            "key": {
+              "kind": "meaning",
+              "accept": [
+                "foreign",
+                "abroad",
+                "overseas"
+              ],
+              "rejects": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "itemType": "kanji",
+      "itemId": "一",
+      "facet": "meaning",
+      "reason": "NEW",
+      "traceId": null,
+      "lessonCard": {
+        "kanji": "一",
+        "keyword": "one",
+        "meanings": [],
+        "readings": [
+          {
+            "kind": "on",
+            "kana": "いち",
+            "okurigana": null
+          },
+          {
+            "kind": "on",
+            "kana": "いつ",
+            "okurigana": null
+          },
+          {
+            "kind": "kun",
+            "kana": "ひと",
+            "okurigana": null
+          },
+          {
+            "kind": "kun",
+            "kana": "ひと",
+            "okurigana": "つ"
+          }
+        ],
+        "words": [
+          {
+            "text": "一つ",
+            "reading": "ひとつ",
+            "gloss": "one"
+          },
+          {
+            "text": "一般",
+            "reading": "いっぱん",
+            "gloss": "general"
+          },
+          {
+            "text": "一番",
+            "reading": "いちばん",
+            "gloss": "number one"
+          }
+        ]
+      },
+      "exercises": [
+        {
+          "id": "x6",
+          "spec": {
+            "version": 1,
+            "type": "E1",
+            "input": "choice",
+            "prompt": {
+              "text": "一"
+            },
+            "options": [
+              {
+                "id": "水",
+                "text": "water",
+                "relation": "random"
+              },
+              {
+                "id": "田",
+                "text": "paddy",
+                "relation": "random"
+              },
+              {
+                "id": "一",
+                "text": "one",
+                "relation": "correct"
+              },
+              {
+                "id": "大",
+                "text": "big",
+                "relation": "random"
+              }
+            ],
+            "key": {
+              "kind": "choice",
+              "correctOptionId": "一"
+            }
+          }
+        },
+        {
+          "id": "x7",
+          "spec": {
+            "version": 1,
+            "type": "E1",
+            "input": "typed",
+            "prompt": {
+              "text": "一"
+            },
+            "key": {
+              "kind": "meaning",
+              "accept": [
+                "one"
+              ],
+              "rejects": []
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "catchUp": [
+    "乾",
+    "亀",
+    "了",
+    "予",
+    "争",
+    "事",
+    "二",
+    "互"
+  ]
+}

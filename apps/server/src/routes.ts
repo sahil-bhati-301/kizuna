@@ -1,16 +1,21 @@
-import { getMe, updateSettings, type SettingsRecord } from '@kizuna/account';
+import { getMe, getStudySettings, updateSettings, type SettingsRecord } from '@kizuna/account';
 import {
   getMeRoute,
+  getSessionRoute,
   healthRoute,
   readyRoute,
+  startSessionRoute,
+  type startSessionBodySchema,
   updateSettingsRoute,
   type Route,
 } from '@kizuna/contracts';
+import { getSession, startSession, type SessionView } from '@kizuna/drills';
 import { runCommand, withUserTx, type Dispatcher } from '@kizuna/kernel/db';
 import type { Clock } from '@kizuna/kernel';
 import type { ReleaseIndex } from '@kizuna/content';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
+import type { z } from 'zod';
 import { requireUser } from './ctx.js';
 import { UnavailableError } from './errors.js';
 import { toKernelLogger, type AppLogger } from './logger.js';
@@ -24,6 +29,8 @@ export interface HandlerDeps {
   readonly content: () => ReleaseIndex | undefined;
   readonly clock: Clock;
   readonly newId: () => string;
+  /** An unsigned 32-bit random number: the seed of a new session's plan. */
+  readonly newSeed: () => number;
   /** Post-commit in-process dispatch for commands (no handlers until a consumer exists). */
   readonly dispatcher: Dispatcher;
 }
@@ -37,17 +44,44 @@ const settingsBody = (s: SettingsRecord) => ({
   ui: { ...s.ui },
 });
 
+const sessionBody = (s: SessionView) => ({
+  id: s.id,
+  mode: s.mode,
+  status: s.status,
+  startedAt: s.startedAt.toISOString(),
+  completedAt: s.completedAt?.toISOString() ?? null,
+  // Without the trace IDs: they are the server's own.
+  items: s.items.map(({ itemType, itemId, facet, reason, lessonCard, exercises }) => ({
+    itemType,
+    itemId,
+    facet,
+    reason,
+    lessonCard,
+    exercises,
+  })),
+  progress: s.progress,
+});
+
 /**
  * Handlers by operationId. A route in the contracts table with no handler here stops start-up;
  * feature WPs add their entries next to their routes.
  */
 export function createHandlers(deps: HandlerDeps): Record<string, RouteHandler> {
+  const loadedContent = (): ReleaseIndex => {
+    const index = deps.content();
+    if (!index) throw new UnavailableError('The content release is not loaded yet.');
+    return index;
+  };
+  const command = {
+    pool: deps.pool,
+    dispatcher: deps.dispatcher,
+    logger: toKernelLogger(deps.logger),
+  };
   return {
     [healthRoute.operationId]: () => ({ status: 'ok' }),
     [getMeRoute.operationId]: async (request) => {
       const ctx = requireUser(request.ctx);
-      const index = deps.content();
-      if (!index) throw new UnavailableError('The content release is not loaded yet.');
+      const index = loadedContent();
       const me = await withUserTx(deps.pool, ctx, (tx) => getMe(tx));
       return {
         user: me.user,
@@ -61,15 +95,11 @@ export function createHandlers(deps: HandlerDeps): Record<string, RouteHandler> 
       const ctx = requireUser(request.ctx);
       const body = request.body as Record<string, unknown>;
       const eventDeps = { newId: deps.newId, clock: deps.clock };
-      const result = await runCommand(
-        { pool: deps.pool, dispatcher: deps.dispatcher, logger: toKernelLogger(deps.logger) },
-        ctx,
-        async (tx, emit) => {
-          const r = await updateSettings(tx, eventDeps, body);
-          if (r.event) await emit(r.event);
-          return r;
-        },
-      );
+      const result = await runCommand(command, ctx, async (tx, emit) => {
+        const r = await updateSettings(tx, eventDeps, body);
+        if (r.event) await emit(r.event);
+        return r;
+      });
       return {
         user: result.user,
         settings: settingsBody(result.settings),
@@ -83,6 +113,29 @@ export function createHandlers(deps: HandlerDeps): Record<string, RouteHandler> 
           : null,
       };
     },
+    [startSessionRoute.operationId]: async (request) => {
+      const ctx = requireUser(request.ctx);
+      const content = loadedContent();
+      const body = request.body as z.infer<typeof startSessionBodySchema>;
+      // Checked by the route's header schema.
+      const idempotencyKey = request.headers['idempotency-key'] as string;
+      const result = await runCommand(command, ctx, async (tx) =>
+        startSession(tx, { ...deps, content }, await getStudySettings(tx), {
+          ...body,
+          idempotencyKey,
+        }),
+      );
+      return {
+        session: result.session && sessionBody(result.session),
+        nextReviewAt: result.nextReviewAt?.toISOString() ?? null,
+      };
+    },
+    [getSessionRoute.operationId]: async (request) => {
+      const ctx = requireUser(request.ctx);
+      const { id } = request.params as { id: string };
+      const now = deps.clock.now();
+      return sessionBody(await withUserTx(deps.pool, ctx, (tx) => getSession(tx, now, id)));
+    },
     [readyRoute.operationId]: async (request) => {
       try {
         // Through the app role (the pool's login), so it proves the credentials work too.
@@ -91,8 +144,7 @@ export function createHandlers(deps: HandlerDeps): Record<string, RouteHandler> 
         request.log.warn({ err: cause }, 'readiness check failed');
         throw new UnavailableError('The database is not reachable.', { cause });
       }
-      const index = deps.content();
-      if (!index) throw new UnavailableError('The content release is not loaded yet.');
+      const index = loadedContent();
       return {
         status: 'ready',
         checks: { db: 'up', content: 'up' },
