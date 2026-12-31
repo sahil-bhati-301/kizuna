@@ -70,6 +70,7 @@ interface Given {
   readonly result: ReviewAnswer['result'];
   readonly hints: number;
   readonly attempt: number;
+  readonly practice: boolean;
 }
 interface Sent extends Given {
   readonly key: string;
@@ -91,9 +92,13 @@ const gap = fc.oneof(
   fc.integer({ min: 12 * HOUR, max: 40 * DAY }),
   fc.integer({ min: YEAR, max: 3 * YEAR }),
 );
-/** Typed twice as often as multiple choice; two thirds of the typed answers count as Good. */
+/**
+ * Typed twice as often as multiple choice; two thirds of the typed answers count as Good. One in
+ * three is practice (W09-5), at any place in the history and also in Learning.
+ */
 const deed = {
   mode: fc.constantFrom<ReviewAnswer['mode']>('typed', 'typed', 'mc'),
+  practice: fc.constantFrom(false, false, true),
   how: fc.constantFrom<Pick<Given, 'result' | 'hints' | 'attempt'>>(
     { result: 'correct', hints: 0, attempt: 1 },
     { result: 'correct', hints: 0, attempt: 1 },
@@ -138,6 +143,7 @@ const inTurn = fc
         trace: a.trace % who.facets.length,
         at: at + a.skew,
         mode: a.mode,
+        practice: a.practice,
         ...a.how,
       };
       return Array.from({ length: 1 + a.extraCopies }, () => sent);
@@ -200,8 +206,9 @@ const atOnce = fc
       receivedAt: received,
       answers: picks.map((pick): Sent => {
         const trace = (only ?? pick.trace) % who.facets.length;
-        const { mode, how, at, skew: off } = table[pick.key * TRACES + trace]!;
-        return { key: `k${pick.key}`, trace, at: T0.getTime() + at + off, mode, ...how };
+        const { mode, practice, how, at, skew: off } = table[pick.key * TRACES + trace]!;
+        const sentAt = T0.getTime() + at + off;
+        return { key: `k${pick.key}`, trace, at: sentAt, mode, practice, ...how };
       }),
     })),
   }));
@@ -230,6 +237,7 @@ interface StoredEvent extends pg.QueryResultRow {
   trace_id: string;
   occurred_at: Date;
   received_at: Date;
+  mode: string;
   counts_for_scheduling: boolean;
   correct: boolean;
   grade: string;
@@ -288,6 +296,7 @@ describe.skipIf(reason !== undefined)('memory properties (W07-5)', () => {
             idempotencyKey: a.key,
             traceId: traces[a.trace]!,
             mode: a.mode,
+            practice: a.practice,
             occurredAt: new Date(a.at),
             exerciseType: 'E1',
             exerciseSpecHash: new Uint8Array([1]),
@@ -310,7 +319,7 @@ describe.skipIf(reason !== undefined)('memory properties (W07-5)', () => {
   const eventsOf = (userId: string) =>
     q<StoredEvent>(
       `SELECT id, idempotency_key AS key, trace_id, occurred_at, received_at,
-              counts_for_scheduling, correct, grade
+              mode, counts_for_scheduling, correct, grade
          FROM memory.review_event WHERE user_id = $1`,
       [userId],
     );
@@ -379,7 +388,8 @@ describe.skipIf(reason !== undefined)('memory properties (W07-5)', () => {
       const at = clamped(from.at, e.received_at);
       expect(e).toMatchObject({
         occurred_at: at,
-        counts_for_scheduling: from.mode === 'typed',
+        mode: from.mode,
+        counts_for_scheduling: from.mode === 'typed' && !from.practice,
         correct: from.result === 'correct',
         grade: gradeOf(from),
       });
@@ -394,7 +404,12 @@ describe.skipIf(reason !== undefined)('memory properties (W07-5)', () => {
       const mine = saved.filter((a) => a.trace === i);
       const context = { family, retention: who.retention, learningDay };
       const pure = mine.reduce(
-        (t, a) => applyAnswer(t, { mode: a.mode, grade: gradeOf(a), at: a.at }, context).trace,
+        (t, a) =>
+          applyAnswer(
+            t,
+            { mode: a.mode, practice: a.practice, grade: gradeOf(a), at: a.at },
+            context,
+          ).trace,
         startTrace(T0, { learningDay }),
       );
       expect(traces[i]!.columns).toMatchObject({

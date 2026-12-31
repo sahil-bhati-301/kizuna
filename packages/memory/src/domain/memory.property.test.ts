@@ -1,5 +1,6 @@
 // W07-5 AC1 and AC2: the pure memory module over random histories. Spec: platform.md §8.6 (S never
-// negative, intervals monotonic in grade), memory.md §4.3 and §7.5 (replay, checkpoints).
+// negative, intervals monotonic in grade), memory.md §4.3 and §7.5 (replay, checkpoints). Practice
+// answers (W09-5) are part of every history.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Grade } from './grade.js';
@@ -89,6 +90,7 @@ const history = fc
         idRank: fc.nat(99),
         mode: fc.constantFrom<Answer['mode']>('typed', 'typed', 'mc'),
         grade: fc.constantFrom<Grade>('good', 'good', 'again'),
+        practice: fc.constantFrom(undefined, false, true),
       }),
       { minLength: 1, maxLength: 14 },
     ),
@@ -101,6 +103,7 @@ const history = fc
         id: `${String(a.idRank).padStart(2, '0')}-${i}`,
         mode: a.mode,
         grade: a.grade,
+        practice: a.practice,
         at: new Date(ms),
         receivedAt: new Date(ms + a.receivedLater * HOUR),
       };
@@ -127,7 +130,9 @@ const oneByOne = (base: Trace, answers: readonly HistoryAnswer[], ctx: LearningC
   });
   return { trace, steps };
 };
-const typedOf = (answers: readonly HistoryAnswer[]) => answers.filter((a) => a.mode === 'typed');
+/** The answers that count: typed and no practice. */
+const countingOf = (answers: readonly HistoryAnswer[]) =>
+  answers.filter((a) => a.mode === 'typed' && !a.practice);
 const asEvent = ({ id, at, receivedAt, grade }: HistoryAnswer): SchedulingEvent => ({
   id,
   occurredAt: at,
@@ -158,7 +163,12 @@ describe('W07-5 AC1: scheduling over random histories', () => {
     fc.record({ history, context, wait: gap }),
     ({ history: answers, context: ctx, wait }) => {
       // A last Good typed answer, so that every history reaches a graduated state.
-      const graduates = { ...answers.at(-1)!, mode: 'typed', grade: 'good' } as const;
+      const graduates = {
+        ...answers.at(-1)!,
+        mode: 'typed',
+        grade: 'good',
+        practice: false,
+      } as const;
       for (const { after: state } of oneByOne(start, [...answers, graduates], ctx).steps) {
         if (state.state !== 'graduated') continue;
         const at = new Date(state.memory!.lastReviewAt.getTime() + wait);
@@ -171,36 +181,43 @@ describe('W07-5 AC1: scheduling over random histories', () => {
   );
 
   property(
-    'multiple choice added or removed changes no S, D or due date',
+    'multiple choice and practice added or removed change no S, D or due date',
     fc.record({
       history,
       context,
       extra: fc.array(
-        fc.record({ place: fc.nat(14), grade: fc.constantFrom<Grade>('good', 'again') }),
+        fc.record({
+          place: fc.nat(14),
+          grade: fc.constantFrom<Grade>('good', 'again'),
+          kind: fc.constantFrom(
+            { mode: 'mc' as const },
+            { mode: 'typed' as const, practice: true },
+          ),
+        }),
         { maxLength: 5 },
       ),
     }),
     ({ history: answers, context: ctx, extra }) => {
-      /** S, D and due date after each typed answer, and at the end. */
+      /** S, D and due date after each answer that counts, and at the end. */
       const schedule = (list: readonly HistoryAnswer[]) => {
         const figures = (t: Trace) => ({
           s: t.memory?.stability,
           d: t.memory?.difficulty,
           dueAt: t.dueAt,
         });
-        const typed = new Set(typedOf(list).map((a) => a.id));
+        const counting = new Set(countingOf(list).map((a) => a.id));
         const { trace, steps } = oneByOne(start, list, ctx);
         return [
-          ...steps.filter((s) => typed.has(s.eventId)).map((s) => figures(s.after)),
+          ...steps.filter((s) => counting.has(s.eventId)).map((s) => figures(s.after)),
           figures(trace),
         ];
       };
       const more = [...answers];
-      for (const [i, { place, grade }] of extra.entries()) {
+      for (const [i, { place, grade, kind }] of extra.entries()) {
         const at = more[Math.min(place, more.length - 1)]!.at;
-        more.splice(place, 0, { id: `extra-${i}`, mode: 'mc', grade, at, receivedAt: at });
+        more.splice(place, 0, { id: `extra-${i}`, ...kind, grade, at, receivedAt: at });
       }
-      const expected = schedule(typedOf(answers));
+      const expected = schedule(countingOf(answers));
       expect(schedule(answers)).toEqual(expected);
       expect(schedule(more)).toEqual(expected);
     },
@@ -209,7 +226,7 @@ describe('W07-5 AC1: scheduling over random histories', () => {
 
 describe('W07-5 AC2: replay over random histories', () => {
   const shuffledHistory = history.chain((answers) => {
-    const typed = typedOf(answers);
+    const typed = countingOf(answers);
     return fc.record({
       typed: fc.constant(typed),
       delivered: fc.shuffledSubarray(typed.map(asEvent), { minLength: typed.length }),

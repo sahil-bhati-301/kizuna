@@ -1,4 +1,4 @@
-// W08-3 AC5 and AC6, and W08-6, through HTTP: Testcontainers Postgres as kizuna_app, Fastify inject, a stub
+// W08-3 AC5 and AC6, W08-6 and W09-5, through HTTP: Testcontainers Postgres as kizuna_app, Fastify inject, a stub
 // auth service (`x-test-user`) and a clock the tests move.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -175,6 +175,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
     expect(first).toMatchObject({ reason: 'NEW', lessonCard: { kanji: '日', keyword: 'sun' } });
     expect(first!.exercises.map((e) => e.spec.input)).toEqual(['choice', 'typed']);
     expect(first).not.toHaveProperty('traceId');
+    expect(first).not.toHaveProperty('graduated');
 
     const { rows: stored } = await owner.query('SELECT * FROM drills.session');
     expect(stored).toHaveLength(1);
@@ -182,7 +183,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
       id: session!.id,
       user_id: A,
       budget_s: 600,
-      planner_version: 'planner-1',
+      planner_version: 'planner-2',
       plan: { release: '9.9.9' },
     });
     // W09-1 AC6: five new kanji add 12.3594569 s each over the week. The API does not show it.
@@ -506,6 +507,148 @@ describe.skipIf(!run)('/v1/sessions', () => {
       }
       clock.set(new Date(nextDay));
       expect((await startOne(A)).items[0]).toMatchObject({ itemId: '日', reason: 'DUE' });
+    });
+
+    describe('a missed question that comes back (W09-5)', () => {
+      const REPEAT = { repeat: true };
+      /** A new session on 日 when it is due again: graduated in the first one, or missed there. */
+      const dueAgain = async (user: string, first: 'graduated' | 'missed') => {
+        clock.set(T0);
+        const { id, items } = await startOne(user, { budgetMinutes: 1 });
+        const [choice, typed] = items[0]!.exercises;
+        await submit(user, id, [answer(choice!)]);
+        clock.set(at(60_000));
+        const answers = [answer(typed!, first === 'missed' ? WRONG : {})];
+        // Of a new kanji the repeat counts, right or wrong.
+        if (first === 'missed') answers.push(answer(typed!, { ...WRONG, ...REPEAT }));
+        const last = (await submit(user, id, answers)).at(-1)!;
+        if (last.status !== 'recorded') throw new Error('not recorded');
+        const dueAt = new Date(last.reviewAt);
+        clock.set(dueAt);
+        const session = await startOne(user, { budgetMinutes: 1 });
+        expect(session.items[0]).toMatchObject({ itemId: '日', reason: 'DUE' });
+        const { rows: plans } = await owner.query<{ graduated: unknown }>(
+          `SELECT plan #> '{items,0,graduated}' AS graduated FROM drills.session WHERE id = $1`,
+          [session.id],
+        );
+        expect(plans[0]!.graduated).toBe(first === 'graduated');
+        const exercise = session.items[0]!.exercises[0]!;
+        const after = (ms: number) => ({
+          occurredAt: new Date(dueAt.getTime() + ms).toISOString(),
+        });
+        const setTime = (ms: number) => clock.set(new Date(dueAt.getTime() + ms));
+        return { session, exercise, after, setTime };
+      };
+      /** The trace of 日 without what every answer moves: the evidence and the time of saving. */
+      const traceOf = async (user: string) => {
+        const trace = (await stateOf(user)).traces[0]!;
+        for (const name of ['n_eff', 'n_eff_at', 'updated_at']) {
+          expect(trace).toHaveProperty(name);
+          delete trace[name];
+        }
+        return trace;
+      };
+      const countsOf = async (user: string) =>
+        (await stateOf(user)).reviews
+          .filter((r) => r.mode === 'typed')
+          .map((r) => r.counts_for_scheduling as boolean);
+
+      it.each([
+        ['wrong', WRONG, false],
+        ['right', {}, true],
+      ])('the %s repeat of a graduated kanji is practice', async (_name, response, correct) => {
+        const { session, exercise, setTime } = await dueAgain(A, 'graduated');
+        const [miss] = await submit(A, session.id, [answer(exercise, WRONG)]);
+        const [before, events] = [await traceOf(A), (await outbox(A)).length];
+        expect(before).toMatchObject({ reps: 2 });
+        setTime(120_000);
+        const [repeat] = await submit(A, session.id, [
+          answer(exercise, { ...response, ...REPEAT }),
+        ]);
+        if (miss?.status !== 'recorded') throw new Error('not recorded');
+        const { stage, reviewAt } = miss;
+        expect(repeat).toMatchObject({ status: 'recorded', correct, stage, reviewAt });
+        expect(await traceOf(A)).toEqual(before);
+        expect(await countsOf(A)).toEqual([true, true, false]);
+        expect((await outbox(A)).slice(events)).toMatchObject([
+          { type: 'ReviewRecorded', payload: { correct, countsForScheduling: false } },
+        ]);
+        const { summary } = await complete(A, session.id);
+        expect(summary).toMatchObject({ answers: 2, firstTryCorrect: 0, kanjiGraduated: 0 });
+      });
+
+      it('the repeat of a kanji in Learning counts and graduates it', async () => {
+        const { session, exercise, setTime } = await dueAgain(A, 'missed');
+        await submit(A, session.id, [answer(exercise, WRONG)]);
+        expect(await traceOf(A)).toMatchObject({ state: 'learning', reps: 3 });
+        setTime(120_000);
+        await submit(A, session.id, [answer(exercise, REPEAT)]);
+        expect(await traceOf(A)).toMatchObject({ state: 'review', reps: 4 });
+        expect(await countsOf(A)).toEqual([true, true, true, true]);
+        const { summary } = await complete(A, session.id);
+        expect(summary).toMatchObject({ firstTryCorrect: 0, kanjiGraduated: 1 });
+      });
+
+      it('late, reversed or from two devices at once: the same trace and progress', async () => {
+        type Send = (batches: readonly (readonly Sent[])[]) => Promise<unknown>;
+        const outcome = async (
+          deliver: (send: Send, miss: Sent, repeat: Sent) => Promise<void>,
+        ) => {
+          const user = await newUser();
+          const { session, exercise, after, setTime } = await dueAgain(user, 'graduated');
+          setTime(DAY);
+          await deliver(
+            (batches) => Promise.all(batches.map((batch) => submit(user, session.id, batch))),
+            answer(exercise, { ...WRONG, ...after(0) }),
+            answer(exercise, { ...WRONG, ...REPEAT, ...after(120_000) }),
+          );
+          const trace = { ...(await traceOf(user)), id: null, user_id: null };
+          const { progress } = (await get(user, session.id)).json<Session>();
+          return { trace, progress, counts: (await countsOf(user)).sort() };
+        };
+        const expected = await outcome(async (send, miss, repeat) => {
+          await send([[miss]]);
+          await send([[repeat]]);
+        });
+        expect(expected).toMatchObject({ trace: { reps: 2 }, counts: [false, true, true] });
+        for (const deliver of [
+          async (send: Send, miss: Sent, repeat: Sent) => {
+            await send([[repeat]]);
+            await send([[miss]]);
+            await send([[repeat, miss]]);
+          },
+          async (send: Send, miss: Sent, repeat: Sent) => void (await send([[repeat, miss]])),
+          async (send: Send, miss: Sent, repeat: Sent) => void (await send([[miss], [repeat]])),
+        ])
+          expect(await outcome(deliver)).toEqual(expected);
+      });
+
+      it('a repeat without its first answer is saved, and the next session asks again', async () => {
+        const { session, exercise } = await dueAgain(A, 'graduated');
+        const before = await traceOf(A);
+        expect(await submit(A, session.id, [answer(exercise, REPEAT)])).toMatchObject([
+          { status: 'recorded', correct: true },
+        ]);
+        expect(await traceOf(A)).toEqual(before);
+        expect(await countsOf(A)).toEqual([true, false]);
+        expect((await complete(A, session.id)).summary).toMatchObject({ firstTryCorrect: 1 });
+        expect((await startOne(A)).items[0]).toMatchObject({ itemId: '日', reason: 'DUE' });
+      });
+
+      it('in a session planned by planner-1 every typed answer still counts', async () => {
+        const { session, exercise, setTime } = await dueAgain(A, 'graduated');
+        await owner.query(
+          `UPDATE drills.session
+              SET planner_version = 'planner-1', plan = plan #- '{items,0,graduated}'
+            WHERE id = $1`,
+          [session.id],
+        );
+        await submit(A, session.id, [answer(exercise, WRONG)]);
+        setTime(120_000);
+        await submit(A, session.id, [answer(exercise, { ...WRONG, ...REPEAT })]);
+        expect(await countsOf(A)).toEqual([true, true, true]);
+        expect(await traceOf(A)).toMatchObject({ reps: 3 });
+      });
     });
 
     it('answers in order, rejects only what is not in the plan, and grades by itself', async () => {

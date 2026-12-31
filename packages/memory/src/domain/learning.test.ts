@@ -215,6 +215,30 @@ describe('Learning flow (Q4a)', () => {
   });
 });
 
+describe('practice: a repeat that does not count (W09-5)', () => {
+  it.each([
+    ['not answered yet', started],
+    ['missed in Learning, now due', afterComeBackMiss],
+    ['graduated, now due', graduated],
+  ])('%s: a typed answer leaves the trace as it is', (_name, from) => {
+    for (const grade of ['again', 'good'] as const)
+      expect(
+        applyAnswer(from, { ...answer('typed', grade, from.dueAt), practice: true }, ctx),
+      ).toEqual({ trace: from, countsForScheduling: false });
+  });
+
+  it('changes nothing for multiple choice, and false is the same as absent', () => {
+    const [mc, typed] = (['mc', 'typed'] as const).map((m) => answer(m, 'good', lessonMissAt));
+    expect(applyAnswer(started, { ...mc!, practice: true }, ctx)).toEqual({
+      trace: { ...started, step: 'typed' },
+      countsForScheduling: false,
+    });
+    expect(applyAnswer(started, { ...typed!, practice: false }, ctx)).toEqual(
+      applyAnswer(started, typed!, ctx),
+    );
+  });
+});
+
 describe('Learning flow invariants (property)', () => {
   const steps = fc.array(
     fc.record({

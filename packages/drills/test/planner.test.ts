@@ -5,7 +5,13 @@ import { sessionItemSchema } from '@kizuna/contracts';
 import type { MemorySnapshot, SnapshotTrace } from '@kizuna/memory';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { MAX_ITEMS, planSession, type PlannedItem, type PlannerConfig } from '../src/index.js';
+import {
+  MAX_ITEMS,
+  PLANNER_VERSION,
+  planSession,
+  type PlannedItem,
+  type PlannerConfig,
+} from '../src/index.js';
 import { fixtureRows, indexOf } from './fixture.js';
 
 const DAY = 86_400_000;
@@ -222,6 +228,16 @@ describe('exercises (AC4)', () => {
     expect(item!.traceId).toBeNull();
     expect(plan([trace({ itemId: '海' })])[0]!.lessonCard).toBeNull();
     for (const i of plan([])) expect(sessionItemSchema.safeParse(i).success).toBe(true);
+  });
+
+  it('says whether an item had graduated when it was planned (W09-5)', () => {
+    const items = plan([trace({ itemId: '海' }), trace({ itemId: '森', state: 'learning' })]);
+    expect(items.slice(0, 3).map((i) => [i.itemId, i.reason, i.graduated])).toEqual([
+      ['森', 'DUE', false],
+      ['海', 'DUE', true],
+      ['日', 'NEW', false],
+    ]);
+    expect(PLANNER_VERSION).toBe('planner-2');
   });
 
   it('leaves out what the release or the catalogue does not have', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { healthRoute, readyRoute, routes } from './routes.js';
+import { submittedAnswerSchema } from './sessions.js';
 import { problemSchema } from '../problem/problem.js';
 
 describe('route table', () => {
@@ -20,6 +21,25 @@ describe('route table', () => {
       release: { semver: '0.1.1' },
     };
     expect(readyRoute.response.parse(ready)).toEqual(ready);
+  });
+});
+
+describe('submitted answer (W09-5)', () => {
+  const answer = {
+    idempotencyKey: '0193e000-0000-7000-8000-0000000000f1',
+    exerciseId: 'x1',
+    occurredAt: '2026-12-31T08:00:00.000Z',
+    response: { kind: 'dont_know' },
+    attempt: 1,
+    hints: 0,
+    latencyMs: 1500,
+  };
+  it('may say whether the question was already answered in this session', () => {
+    expect(submittedAnswerSchema.parse(answer)).toEqual(answer);
+    for (const repeat of [true, false])
+      expect(submittedAnswerSchema.parse({ ...answer, repeat })).toEqual({ ...answer, repeat });
+    for (const repeat of ['true', 1, null])
+      expect(submittedAnswerSchema.safeParse({ ...answer, repeat }).success).toBe(false);
   });
 });
 
