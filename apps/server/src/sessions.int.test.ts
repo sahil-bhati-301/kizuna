@@ -160,7 +160,8 @@ describe.skipIf(!run)('/v1/sessions', () => {
   });
 
   it('starts a first session: five new kanji with cards and exercises, stored with their specs', async () => {
-    const { session, nextReviewAt } = startSessionResponseSchema.parse(await start(A));
+    const reply = await start(A);
+    const { session, nextReviewAt } = startSessionResponseSchema.parse(reply);
     expect(nextReviewAt).toBeNull();
     expect(session).toMatchObject({
       mode: 'daily',
@@ -181,9 +182,18 @@ describe.skipIf(!run)('/v1/sessions', () => {
       id: session!.id,
       user_id: A,
       budget_s: 600,
-      planner_version: 'planner-0',
+      planner_version: 'planner-1',
       plan: { release: '9.9.9' },
     });
+    // W09-1 AC6: five new kanji add 12.3594569 s each over the week. The API does not show it.
+    const usual = { typed: 7, choice: 4 };
+    expect((stored[0] as { plan: { workload: unknown } }).plan.workload).toEqual({
+      forecastSeconds: expect.closeTo((5 * 12.3594569) / 7, 6) as number,
+      limitSeconds: expect.closeTo(270, 6) as number,
+      speeds: { E1: usual, E2: usual, E3: usual, E4: usual, E5: usual },
+      catchUp: false,
+    });
+    expect(JSON.stringify(reply)).not.toContain('workload');
     const { rows: specs } = await owner.query<{ hash: Buffer }>(
       'SELECT hash FROM drills.exercise_spec',
     );
@@ -205,6 +215,78 @@ describe.skipIf(!run)('/v1/sessions', () => {
       [A],
     );
     expect((await start(A)).session!.items).toHaveLength(8);
+  });
+
+  it('plans by the goal, the retention and the speed of the learner (W09-1)', async () => {
+    // 120 more kanji, so that the release holds what the learner knows.
+    const base = rows();
+    const more = Array.from({ length: 120 }, (_, i) => String.fromCodePoint(0x5000 + i));
+    index = buildReleaseIndex(
+      { semver: '9.9.9', contentSha256: 'x' },
+      {
+        ...base,
+        kanji: [
+          ...base.kanji,
+          ...more.map((literal, i) => ({
+            ...base.kanji[0]!,
+            literal,
+            codepoint: literal.codePointAt(0)!,
+            freqRank: 100 + i,
+            meanings: [{ lang: 'en', text: `meaning ${i}` }],
+          })),
+        ],
+      },
+    );
+    await owner.query(
+      `UPDATE identity.user_settings SET daily_goal_minutes = '5' WHERE user_id = ANY($1)`,
+      [[A, B]],
+    );
+    // S of one day, reviewed now: due tomorrow. 107 reviews of 8.555547 s and two new kanji make
+    // 940.2 of the 945 s that a goal of five minutes allows in a week; a third does not fit.
+    await owner.query(
+      `INSERT INTO memory.memory_trace
+         (id, user_id, item_type, item_id, facet, state, stability, difficulty, last_review_at,
+          due_at, reps, prior_p, learning_step, source, initial_state, scheduler_version,
+          created_at, updated_at)
+       SELECT gen_random_uuid(), $1, 'kanji', k, 'meaning', 'review', 1, 5, $2, $2, 1, 0.5,
+              'typed', 'lesson', '{}', 'test', $2::timestamptz - interval '30 days', $2
+         FROM unnest($3::text[]) AS k`,
+      [A, T0, more.slice(0, 107)],
+    );
+    const newItems = async (user: string) =>
+      (await start(user)).session!.items.filter((i) => i.reason === 'NEW').length;
+    expect(await newItems(A)).toBe(2);
+    expect(await newItems(B)).toBe(5);
+
+    // Twenty typed answers of 14 s: from now on B's reviews count for 14 s each.
+    await owner.query(
+      `INSERT INTO memory.review_event
+         (id, received_at, user_id, trace_id, session_id, occurred_at, exercise_type, mode,
+          exercise_spec_hash, correct, grade, latency_ms, counts_for_scheduling,
+          engine_version_set_id, idempotency_key)
+       SELECT gen_random_uuid(), $2, $1, gen_random_uuid(), gen_random_uuid(),
+              $2::timestamptz - i * interval '1 minute', 'E1', 'typed', '\\x01', true, 'good',
+              14000, true, gen_random_uuid(), i::text
+         FROM generate_series(1, 20) AS i`,
+      [B, T0],
+    );
+    await owner.query(
+      'UPDATE identity.user_settings SET desired_retention = 0.8 WHERE user_id = $1',
+      [B],
+    );
+    // This session's time is not the goal.
+    const { session } = await start(B, { budgetMinutes: 1 });
+    expect(session!.items).toHaveLength(1);
+    const { rows: stored } = await owner.query<{ workload: object }>(
+      `SELECT plan->'workload' AS workload FROM drills.session WHERE id = $1`,
+      [session!.id],
+    );
+    // f = 8 days, so one new kanji adds 0.3 × L(1) = 0.3 × 18.2 × (1 − 0.3⁶) / 0.7 s.
+    expect(stored[0]!.workload).toMatchObject({
+      forecastSeconds: expect.closeTo(7.7943138 / 7, 6) as number,
+      limitSeconds: expect.closeTo(135, 6) as number,
+      speeds: { E1: { typed: 14, choice: 4 } },
+    });
   });
 
   it('the same key returns the same session; another key makes another one', async () => {
@@ -373,9 +455,9 @@ describe.skipIf(!run)('/v1/sessions', () => {
       if (second?.status !== 'recorded') throw new Error('not recorded');
       expect(second).toMatchObject({ correct: true, stage: 'young' });
       const { reviews } = await stateOf(A);
-      expect(reviews.map((r) => [r.exercise_type, r.grade, r.counts_for_scheduling])).toEqual([
-        ['E1', 'good', false],
-        ['E1', 'good', true],
+      expect(reviews.map((r) => [r.mode, r.grade, r.counts_for_scheduling])).toEqual([
+        ['mc', 'good', false],
+        ['typed', 'good', true],
       ]);
       expect(reviews.map((r) => (r.exercise_spec_hash as Buffer).toString('hex'))).toEqual(
         [choice!, typed!].map((e) => Buffer.from(hashSpec(e.spec)).toString('hex')),
@@ -396,7 +478,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
       expect((await startOne(A)).items[0]).toMatchObject({ itemId: '日', reason: 'DUE' });
     });
 
-    it('a new kanji missed once: right the second time it graduates, but comes back sooner', async () => {
+    it('a new kanji missed once: right the second time it graduates, and comes back the next learning day (W09-1 Q2)', async () => {
       const session = await startOne(A, { budgetMinutes: 1 });
       const [choice, typed] = session.items[0]!.exercises;
       await submit(A, session.id, [answer(choice!)]);
@@ -407,17 +489,22 @@ describe.skipIf(!run)('/v1/sessions', () => {
       const [again] = await submit(A, session.id, [answer(typed!)]);
       if (again?.status !== 'recorded') throw new Error('not recorded');
       expect(again.correct).toBe(true);
-      expect(new Date(again.reviewAt).getTime()).toBeLessThan(at(DAY).getTime());
-      expect(new Date(again.reviewAt).getTime()).toBeGreaterThan(at(120_000).getTime());
+      // Recall falls to 90% this evening; the learning day begins at 04:00.
+      const nextDay = '2027-01-01T04:00:00.000Z';
+      expect(again.reviewAt).toBe(nextDay);
       const { summary } = await complete(A, session.id);
       expect(summary).toMatchObject({
         answers: 3,
         exercisesAnswered: 2,
         firstTryCorrect: 1,
         kanjiGraduated: 1,
+        items: [{ itemId: '日', reviewAt: nextDay }],
       });
-      expect((await startOne(A)).items.map((i) => i.itemId)).not.toContain('日');
-      clock.set(new Date(again.reviewAt));
+      for (const time of ['2026-12-31T20:00:00Z', '2027-01-01T03:59:59.999Z']) {
+        clock.set(new Date(time));
+        expect((await startOne(A)).items.map((i) => i.itemId)).not.toContain('日');
+      }
+      clock.set(new Date(nextDay));
       expect((await startOne(A)).items[0]).toMatchObject({ itemId: '日', reason: 'DUE' });
     });
 
@@ -538,6 +625,22 @@ describe.skipIf(!run)('/v1/sessions', () => {
         [reviews[0]!.engine_version_set_id],
       );
       expect(versions[0]!.versions).toMatchObject({ planner: 'planner-old' });
+    });
+
+    it('a session planned by planner-0 still loads and can be finished (W09-1 AC6)', async () => {
+      const session = await startOne(A, { budgetMinutes: 1 });
+      const { rowCount } = await owner.query(
+        `UPDATE drills.session SET planner_version = 'planner-0', plan = plan - 'workload'
+          WHERE id = $1 AND plan ? 'workload'`,
+        [session.id],
+      );
+      expect(rowCount).toBe(1);
+      expect((await get(A, session.id)).json()).toEqual(session);
+      const [choice, typed] = session.items[0]!.exercises;
+      await submit(A, session.id, [answer(choice!)]);
+      clock.set(at(1000));
+      await submit(A, session.id, [answer(typed!)]);
+      expect((await complete(A, session.id)).summary).toMatchObject({ kanjiGraduated: 1 });
     });
 
     it('a failure at any step saves nothing', async () => {

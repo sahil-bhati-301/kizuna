@@ -21,10 +21,8 @@ import { skipReason, startTestDatabase, type TestDatabase } from './harness.js';
 const DAY = 86_400_000;
 const T0 = new Date('2026-12-10T09:00:00.000Z');
 const day = (n: number) => new Date(T0.getTime() + n * DAY);
-const learner = (userId: string) => ({
-  userId,
-  learningDay: (from: Date, n: number) => new Date(from.getTime() + n * DAY),
-});
+const learningDay = (from: Date, n: number) => new Date(from.getTime() + n * DAY);
+const learner = (userId: string) => ({ userId, learningDay });
 
 const clock = createFakeClock(T0);
 const deps: MemoryDeps = {
@@ -206,7 +204,7 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
     it('a user without traces gets an empty list', async () => {
       await lesson(randomUUID());
       const u = randomUUID();
-      expect(await as(u, (tx) => getSnapshot(tx, T0))).toEqual({ traces: [] });
+      expect(await as(u, (tx) => getSnapshot(tx, T0, { learningDay }))).toEqual({ traces: [] });
     });
 
     it('returns stage, due date, recall and belief of each trace, by ID', async () => {
@@ -219,7 +217,7 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
       await review(u, day(0), [answer(rated!, 'typed', day(0))]);
       const [unratedRow, row] = [await traceOf(u, unrated!), await traceOf(u, rated!)];
 
-      const { traces } = await as(u, (tx) => getSnapshot(tx, day(6)));
+      const { traces } = await as(u, (tx) => getSnapshot(tx, day(6), { learningDay }));
       expect(traces.map((t) => t.id)).toEqual([unrated!, rated!].sort());
 
       // No S: the prior 0.5 without evidence, so Beta(1, 1).
@@ -257,7 +255,7 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
         // At the default target of 90% that is S days after the answer, to the millisecond.
         reviewAt: new Date(T0.getTime() + Math.ceil(row.stability! * DAY)),
       });
-      const lower = await as(u, (tx) => getSnapshot(tx, day(6), { retention: 0.8 }));
+      const lower = await as(u, (tx) => getSnapshot(tx, day(6), { learningDay, retention: 0.8 }));
       expect(lower.traces.find((t) => t.id === rated)!.reviewAt > second.reviewAt).toBe(true);
       expect(second.belief.recall).toBeCloseTo(r, 6);
       expect(second.belief.alpha).toBeCloseTo(r * kappa, 6);
@@ -285,7 +283,7 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
       );
       const { traces, queries } = await as(u, async (tx) => {
         const { counted, count } = counting(tx);
-        const result = await getSnapshot(counted, day(10));
+        const result = await getSnapshot(counted, day(10), { learningDay });
         return { traces: result.traces, queries: count.queries };
       });
       expect(queries).toBe(1);

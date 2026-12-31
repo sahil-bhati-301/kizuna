@@ -60,6 +60,7 @@ const event = (over: Partial<ReviewEventRecord> = {}): ReviewEventRecord => ({
   sessionId: randomUUID(),
   occurredAt: at,
   exerciseType: 'E1',
+  mode: 'typed',
   exerciseSpecHash: new Uint8Array([0, 255, 7]),
   responseRaw: 'sea',
   responseNorm: 'sea',
@@ -147,7 +148,7 @@ describe.skipIf(reason !== undefined)('memory schema (W07-1, Testcontainers)', (
         review_event: `id received_at user_id trace_id session_id occurred_at exercise_type
           exercise_spec_hash response_raw response_norm correct grade latency_ms hints
           error_classes confused_with counts_for_scheduling pre_s pre_d pre_r post_s post_d
-          engine_version_set_id experiment_arm idempotency_key`,
+          engine_version_set_id experiment_arm idempotency_key mode`,
         review_idempotency: 'idempotency_key user_id review_event_id received_at',
         exposure_event: 'id user_id item_type item_id kind session_id occurred_at',
         scheduler_params: `id user_id facet_family version params n_reviews log_loss fitted_at
@@ -215,6 +216,9 @@ describe.skipIf(reason !== undefined)('memory schema (W07-1, Testcontainers)', (
       await bad({ itemType: 'radical' });
       await expect(
         as(u, (tx) => reviewEventRepo.insert(tx, event({ grade: 'hard' as 'good' }))),
+      ).rejects.toThrow(/check constraint/);
+      await expect(
+        as(u, (tx) => reviewEventRepo.insert(tx, event({ mode: 'choice' as 'mc' }))),
       ).rejects.toThrow(/check constraint/);
       await expect(
         as(u, (tx) =>
@@ -471,7 +475,8 @@ describe.skipIf(reason !== undefined)('memory schema (W07-1, Testcontainers)', (
 
     it('stores an event and reads it back by reference', async () => {
       const u = randomUUID();
-      const e = event();
+      // The input is stored as given, not worked out from `countsForScheduling`.
+      const e = event({ mode: 'mc' });
       const read = await as(u, async (tx) => {
         await reviewEventRepo.insert(tx, e);
         return reviewEventRepo.getByRef(tx, { reviewEventId: e.id, receivedAt: e.receivedAt });
