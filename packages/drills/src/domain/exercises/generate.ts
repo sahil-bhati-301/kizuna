@@ -6,6 +6,7 @@ import {
   englishGlosses,
   kanjiItem,
   oncePerIndex,
+  sameSpelling,
   schoolKanji,
   wordItem,
 } from './content.js';
@@ -81,14 +82,13 @@ function wordReading(ix: ReleaseIndex, word: WordRow): ExerciseSpec {
 
 function meaning(
   { type, input }: { readonly type: 'E1' | 'E5'; readonly input: 'choice' | 'typed' },
-  text: string,
+  prompt: { readonly text: string; readonly reading?: string },
   item: MeaningItem,
   catalogue: Catalogue,
   near: () => NearMeanings,
   rng: Rng,
 ): ExerciseSpec {
   if (item.meanings.length === 0) throw new ExerciseUnavailableError(`${item.id} has no meaning`);
-  const prompt = { text };
   if (input === 'typed') return { version, type, input, prompt, key: meaningKey(item, near()) };
   const options = buildOptions(item, catalogue, rng);
   if (!options) throw new ExerciseUnavailableError(`too few wrong choices for ${item.id}`);
@@ -117,7 +117,7 @@ export function generateExercise(
       const item = kanjiItem(ix, kanji);
       return meaning(
         request,
-        kanji.literal,
+        { text: kanji.literal },
         item,
         schoolKanji(ix),
         () => nearKanjiMeanings(ix),
@@ -129,9 +129,15 @@ export function generateExercise(
     case 'E5': {
       const word = findWord(ix, request.itemId);
       const item = wordItem(ix, word);
+      // The reading tells 生物 (せいぶつ) from 生物 (なまもの). Also when the other word is not
+      // common, as なまもの is not: a few words more than "another common word".
+      const prompt = {
+        text: word.headword,
+        ...(sameSpelling(ix, word).length > 0 && { reading: word.kana }),
+      };
       return meaning(
         request,
-        word.headword,
+        prompt,
         item,
         commonWords(ix),
         () => nearWordMeanings(ix),

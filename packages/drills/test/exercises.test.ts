@@ -2,6 +2,7 @@
 import {
   exerciseSpecSchema,
   lessonCardSchema,
+  wordCardSchema,
   type ExerciseAnswerKey,
   type ExerciseSpec,
 } from '@kizuna/contracts';
@@ -10,6 +11,7 @@ import { createSeededRng } from '@kizuna/kernel';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   buildLessonCard,
+  buildWordCard,
   ExerciseUnavailableError,
   generateExercise,
   grade,
@@ -73,6 +75,7 @@ describe('AC2: generators', () => {
       kanji: GOLDEN_KANJI.map((k, i) => [choice('E1', k, i), typed('E1', k)]),
       words: GOLDEN_WORDS.map((w, i) => [choice('E5', w, i), typed('E5', w), reading(w)]),
       cards: GOLDEN_KANJI.map((k) => buildLessonCard(ix, k)),
+      wordCards: GOLDEN_WORDS.map((w) => buildWordCard(ix, w)),
     };
     await expect(JSON.stringify(golden, null, 2)).toMatchFileSnapshot('__golden__/exercises.json');
   });
@@ -91,6 +94,7 @@ describe('AC2: generators', () => {
       expect(choice('E5', w, 7, other)).toEqual(choice('E5', w, 7));
       expect(typed('E5', w, other)).toEqual(typed('E5', w));
       expect(reading(w, other)).toEqual(reading(w));
+      expect(buildWordCard(other, w)).toEqual(buildWordCard(ix, w));
     }
   });
 
@@ -200,6 +204,108 @@ describe('AC3: answer keys', () => {
     const index = (info: string[]) => withRows({ word: [...rows.word, other(info)] });
     expect(reading('1201260', index([])).key.altValid).toContain('べつ');
     expect(reading('1201260', index(['sK'])).key.altValid).toEqual([]);
+  });
+});
+
+describe('W10-7: kana forms that count as a reading', () => {
+  const souvenir = {
+    ...rows.word[0]!,
+    entSeq: 1002500,
+    headword: 'お土産',
+    kana: 'おみやげ',
+    altForms: [
+      { kind: 'kanji', text: '御土産', info: ['sK'] },
+      { kind: 'kana', text: 'おみあげ', info: ['sk'] },
+    ],
+  };
+
+  it('a search-only form is wrong, the main one right', () => {
+    const spec = reading('1002500', withRows({ word: [...rows.word, souvenir] }));
+    expect(spec.key.accept).toEqual(['おみやげ']);
+    expect(answer(spec, 'おみあげ').result).toBe('wrong');
+    expect(answer(spec, 'おみやげ').result).toBe('correct');
+  });
+
+  it('an irregular form is wrong', () => {
+    const word = rows.word.find((w) => w.headword === '決して')!;
+    const spec = reading(String(word.entSeq));
+    expect(spec.key.accept).toContain('けっして');
+    expect(answer(spec, 'けして').result).toBe('wrong');
+  });
+
+  it('an old form still counts, and the main form always does', () => {
+    const word = {
+      ...souvenir,
+      altForms: [
+        { kind: 'kana', text: 'つと', info: ['ok'] },
+        { kind: 'kana', text: 'みや', info: ['rk', 'gikun'] },
+      ],
+    };
+    expect(reading('1002500', withRows({ word: [...rows.word, word] })).key.accept).toEqual([
+      'おみやげ',
+      'つと',
+      'みや',
+    ]);
+  });
+
+  it("another entry's unaccepted forms are not a real reading either", () => {
+    const other = { ...souvenir, entSeq: 1, headword: '海外', kana: 'べつ' };
+    const index = withRows({ word: [...rows.word, other] });
+    expect(reading('1201260', index).key.altValid).toEqual(['べつ']);
+  });
+});
+
+describe('W10-7: the reading in the meaning question', () => {
+  it('is shown when another word has the same spelling, common or not', () => {
+    const living = rows.word.filter((w) => w.headword === '生物');
+    expect(living.map((w) => w.kana).sort()).toEqual(['せいぶつ', 'なまもの']);
+    for (const w of living)
+      for (const spec of [choice('E5', String(w.entSeq)), typed('E5', String(w.entSeq))])
+        expect(spec.prompt).toEqual({ text: '生物', reading: w.kana });
+  });
+
+  it('is not shown otherwise', () => {
+    for (const spec of [choice('E5', '1201260'), typed('E5', '1201260')])
+      expect(spec.prompt).toEqual({ text: '海外' });
+  });
+});
+
+describe('W10-7: word card', () => {
+  it('has the word, its reading, meanings and kanji with keywords', () => {
+    expect(buildWordCard(ix, '1379430')).toEqual({
+      text: '生物',
+      reading: 'せいぶつ',
+      meanings: ['living thing', 'organism', 'creature'],
+      kanji: [
+        { kanji: '生', keyword: buildLessonCard(ix, '生').keyword },
+        { kanji: '物', keyword: buildLessonCard(ix, '物').keyword },
+      ],
+    });
+  });
+
+  it('lists a repeated kanji once, and leaves out one without a meaning', () => {
+    const word = { ...rows.word[0]!, entSeq: 1, headword: '海一海', senses: [] };
+    const wordKanji = ['海', '一', '海', '々'].map((kanjiLiteral, position) => ({
+      ...rows.wordKanji[0]!,
+      wordEntSeq: 1,
+      position,
+      kanjiLiteral,
+    }));
+    const card = buildWordCard(
+      withRows({ word: [...rows.word, word], wordKanji: [...wordKanji].reverse() }),
+      '1',
+    );
+    expect(card.meanings).toEqual([]);
+    expect(card.kanji.map((k) => k.kanji)).toEqual(['海', '一']);
+  });
+
+  it('fits the schema for every word, and names a word the release does not have', () => {
+    for (const { entSeq } of rows.word) {
+      const card = buildWordCard(ix, String(entSeq));
+      expect(wordCardSchema.parse(card)).toEqual(card);
+    }
+    expect(() => buildWordCard(ix, '1')).toThrow(ExerciseUnavailableError);
+    expect(() => buildWordCard(ix, '海')).toThrow(ExerciseUnavailableError);
   });
 });
 

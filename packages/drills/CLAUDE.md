@@ -1,6 +1,6 @@
 # drills: rules for Claude
 
-Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5), the order of a session (W09-2), rules checked with random learners (W09-3).
+Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5), the order of a session (W09-2), rules checked with random learners (W09-3), the card of a new word (W10-7).
 
 ## Public API
 
@@ -8,11 +8,12 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `grade(key, response)` returns `{ result, normalised, matched, typoTolerated }`. Pure, deterministic and total: any string gives a result, nothing throws. The browser uses it for instant feedback; the server's decision counts.
 - Types `AnswerKey` (`meaning`, `reading`, `choice`), `AnswerResponse`, `GradeResult`, `GradedAnswer`. Key texts are raw; `matched` is the raw entry.
 - `GRADER_VERSION`: change it with any change that can alter a result, WanaKana updates included (`wanakana` is pinned exactly).
-- `generateExercise(ix, { type, input, itemId }, rng)` returns an `ExerciseSpec` (schema in `contracts`); `buildLessonCard(ix, kanji)` a `LessonCard`. Both pure. `ExerciseUnavailableError`: the release lacks the item, its meanings or enough wrong choices.
+- `generateExercise(ix, { type, input, itemId }, rng)` returns an `ExerciseSpec` (schema in `contracts`); `buildLessonCard(ix, kanji)` a `LessonCard`; `buildWordCard(ix, itemId)` a `WordCard`. All pure. `ExerciseUnavailableError`: the release lacks the item, its meanings or enough wrong choices.
 - `putSpecs(tx, specs)` stores specs once each and returns their hashes in the order given; `hashSpec(spec)` is SHA-256 over canonical JSON. Server only. Call `putSpecs` once per transaction (lock order).
 - `selectItems({ known, fresh }, config, now)` returns `{ items, workload }`: which items a session takes, with reason, inputs and planned seconds. Pure, for all six facets, without a content release. `known` holds every trace, due or not; `fresh` the new items in order, without known ones.
 - `planSession(snapshot, content, config, now, seed)` is pure: `selectItems`, then the generators, then `sequence`. `SessionPlan.workload` (forecast, limit, speeds, `catchUp`) is absent in `planner-0` plans and not in the API. `PLANNER_VERSION`: change it with any change that can alter a plan.
-- For `sim` only: `BRAKE_SHARE`, `EXERCISE_TYPE`, `LEARNING_RECALL`, `LESSON_CARD_SECONDS`, `isPractice`.
+- For `sim` only: `BRAKE_SHARE`, `EXERCISE_TYPE`, `LEARNING_RECALL`, `LESSON_CARD_SECONDS`, `isPractice`. `WORD_CARD_SECONDS` is exported too.
+- `PlannerConfig.newWords`: new words for `planSession` to offer after the new kanji. None in the app until W10-2.
 - `sequence(items, seed)` returns the exercise IDs in the order to show them. Pure; it knows nothing of the release or the traces.
 - `startSession(tx, deps, learner, { idempotencyKey, mode, budgetMinutes? })` returns `{ session, nextReviewAt }`; `getSession(tx, now, id)`. Server only, on the caller's `UserTx`. `learner` comes from `account.getStudySettings`: `apps/server` passes it in.
 - `submitAnswers(tx, deps, learner, sessionId, answers)` returns `{ outcomes, events }`; `completeSession(tx, deps, learner, sessionId)` returns `{ completedAt, summary, event }` (`event` null on a repeat). The caller emits the events in the same transaction. `judge` is the pure verdict on one answer.
@@ -22,17 +23,27 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 
 - `src/grading/`: `index.ts` (types, `grade`), `normalise.ts` (shared helpers), `meaning.ts`, `reading.ts`.
 - `src/grading/` imports only its own folder and `wanakana` (rule `drills-grading-wanakana-only`; tests are exempt).
-- `src/domain/exercises/`: `content.ts` (what is read from the release index), `keys.ts` (answer keys), `options.ts` (choices), `generate.ts`, `lesson-card.ts`, `canonical-json.ts`.
+- `src/domain/exercises/`: `content.ts` (what is read from the release index), `keys.ts` (answer keys), `options.ts` (choices), `generate.ts`, `lesson-card.ts`, `word-card.ts`, `canonical-json.ts`.
 - `src/infra/exercise-spec-repo.ts` (raw SQL), `src/schema/tables.ts` (drizzle-kit only). The store's test is `packages/persistence/test/exercise-spec.test.ts`.
+
+## Decisions (W10-7)
+
+- `PLANNER_VERSION` is `planner-4`. Plans without words are the same as before.
+- A new word is one with no trace in the `known` of `selectItems`, facet and due date aside. Its card costs 10 s once, on the first item taken. `PlannedItem.wordCard` goes on one item, the one asked first in `order`, so it is chosen after `sequence`; the key is absent elsewhere.
+- How words count towards `newPerDayMax`, and the order, are unchanged (W10-2).
+- Kana forms marked `ik` or `sk` are neither `accept` nor `altValid`; `ok`, `rk` and `gikun` are, and the main form always is. `GRADER_VERSION` stays: grading is the same.
+- An E5 prompt has a `reading` when another entry has the same spelling, common or not. "Common only" would miss the owner's example 生物: なまもの is not marked common. In release 0.1.1 this adds only 22 words to 452.
+- The reading is optional, so `EXERCISE_SPEC_VERSION` stays 1 and stored specs stay valid.
+- The word card shows up to three meanings, and each kanji once in the order written; one without a keyword or meaning is left out.
 
 ## Decisions (W09-2)
 
-- `PLANNER_VERSION` is `planner-3`: `SessionPlan.order` holds every exercise ID once. Older plans have no `order`; the client shows them item by item. `items` stay in the order chosen (due, then new).
+- `planner-3` added `SessionPlan.order`, which holds every exercise ID once. Older plans have no `order`; the client shows them item by item. `items` stay in the order chosen (due, then new).
 - Related: exercises of one kanji or word, or of a word and a kanji in it. Two words with a common kanji are not.
 - What wins, in this order: a choice before its typed exercise; the largest smallest gap between related exercises, up to 5; the easiest reviews first, last, second and second-last; then the middle (typed as soon as its gap allows, new items evenly spread, reviews drawn from the seed with kinds mixed).
 - `sequence` searches place by place and counts steps, never time. Up to 10 exercises it has no limit, so gap and ends are the best possible; above that it may settle for less. Changing a limit can change plans: new `PLANNER_VERSION`.
 - Recall in the order: 0.7 in Learning, null for a new item.
-- Reasons: a new word is `CONTEXT_UNLOCK` and has no lesson card, but the 20 s for one stay in its cost until W10-2. `RELEARN` is the client's own and never in a plan.
+- Reasons: a new word is `CONTEXT_UNLOCK` and has no lesson card (its card is `wordCard`, W10-7). `RELEARN` is the client's own and never in a plan.
 
 ## Decisions (W09-5)
 
@@ -42,7 +53,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 
 ## Decisions (W09-1)
 
-- Cost: the answer times × (2 − chance of a right answer), plus 20 s for a lesson card. The chance is the recall, or 70% in Learning and for new items (Q3a). Speeds are the learner's own, else typed 7 s and choice 4 s. A plan fills at most 88% of the session's time.
+- Cost: the answer times × (2 − chance of a right answer), plus 20 s for a lesson card (a word card: W10-7). The chance is the recall, or 70% in Learning and for new items (Q3a). Speeds are the learner's own, else typed 7 s and choice 4 s. A plan fills at most 88% of the session's time.
 - Daily capacity: the daily goal, or 200 typed E1 answers for "clear all due"; never the time of this one session.
 - Brake (Q1a): new items stop before the expected review time a day over 7 learning days, today included, reaches 45% of the capacity (`BRAKE_SHARE`; W09-4 compared 40% to 60%). The simulation can set another value with `PlannerConfig.brakeShare`; the app never does. The forecast comes from one small table per facet (`weekOf`), so it is O(traces).
 - Catch-up: due work above twice the capacity means no new items, and graduated items with recall of 50% or more go first.

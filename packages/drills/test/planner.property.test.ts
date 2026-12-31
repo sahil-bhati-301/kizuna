@@ -140,11 +140,20 @@ const capacityOf = (l: Learner) =>
 const isCatchUp = (l: Learner, planner: Planner) =>
   dueOf(l, planner).reduce((sum, t) => sum + reviewCost(l, t), 0) > 2 * capacityOf(l);
 /** What the planned items cost, and how much there is to fill. */
-const spent = (l: Learner, { items }: Plan) =>
-  items.reduce((sum, i) => {
+const spent = (l: Learner, { items }: Plan) => {
+  // A new word has one card of 10 s, whatever the number of its items; a met word has none.
+  const carded = new Set(l.traces.filter((t) => t.itemType === 'word').map((t) => t.itemId));
+  const cardOf = ({ itemType, itemId }: StudyItem) => {
+    if (itemType === 'kanji') return 20;
+    if (carded.has(itemId)) return 0;
+    carded.add(itemId);
+    return 10;
+  };
+  return items.reduce((sum, i) => {
     const trace = l.traces.find((t) => t.id === i.traceId);
-    return sum + (trace ? reviewCost(l, trace) : 20 + costOf(l, i.facet, i.inputs, 0.7));
+    return sum + (trace ? reviewCost(l, trace) : cardOf(i) + costOf(l, i.facet, i.inputs, 0.7));
   }, 0);
+};
 const timeOf = ({ config }: Learner) => 0.88 * (config.budgetSeconds ?? Infinity);
 const ROUNDING = 1e-6;
 
