@@ -7,7 +7,6 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `grade(key, response)` returns `{ result, normalised, matched, typoTolerated }`. Pure, deterministic and total: any string gives a result, nothing throws. The browser uses it for instant feedback; the server's decision counts.
 - Types `AnswerKey` (`meaning`, `reading`, `choice`), `AnswerResponse`, `GradeResult`, `GradedAnswer`. Key texts are raw; `matched` is the raw entry.
 - `GRADER_VERSION`: change it with any change that can alter a result, WanaKana updates included (`wanakana` is pinned exactly).
-
 - `generateExercise(ix, { type, input, itemId }, rng)` returns an `ExerciseSpec` (schema in `contracts`); `buildLessonCard(ix, kanji)` a `LessonCard`. Both pure. `ExerciseUnavailableError`: the release lacks the item, its meanings or enough wrong choices.
 - `putSpecs(tx, specs)` stores specs once each and returns their hashes in the order given; `hashSpec(spec)` is SHA-256 over canonical JSON. Server only. Call `putSpecs` once per transaction (lock order).
 

@@ -26,12 +26,16 @@ export function buildLessonCard(ix: ReleaseIndex, literal: string): LessonCard {
     core.filter((r) => r.kind === kind).map(({ kana, okurigana }) => ({ kind, kana, okurigana })),
   );
 
+  // 市場 is two entries (いちば and しじょう): the card shows a spelling once.
+  const shown = new Set<string>();
   const words = wordsOfKanji(ix, literal)
     .filter((w) => w.isCommon)
     .sort((a, b) => (a.freqRank ?? Infinity) - (b.freqRank ?? Infinity) || a.entSeq - b.entSeq)
     .flatMap((w) => {
       const gloss = englishGlosses(w)[0];
-      return gloss === undefined ? [] : [{ text: w.headword, reading: w.kana, gloss }];
+      if (gloss === undefined || shown.has(w.headword)) return [];
+      shown.add(w.headword);
+      return [{ text: w.headword, reading: w.kana, gloss }];
     })
     .slice(0, MAX_WORDS);
 

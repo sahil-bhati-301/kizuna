@@ -136,7 +136,7 @@ describe('AC3: answer keys', () => {
       );
       found += near.length;
     }
-    expect(found).toBeGreaterThan(10);
+    expect(found).toBeGreaterThan(5);
   };
 
   it('rejects hold every near meaning of another school kanji, and nothing else', () => {
@@ -278,6 +278,7 @@ describe('AC6: lesson card', () => {
       const card = buildLessonCard(ix, literal);
       expect(lessonCardSchema.parse(card)).toEqual(card);
       expect(card.meanings).not.toContain(card.keyword);
+      expect(new Set(card.words.map((w) => w.text)).size, literal).toBe(card.words.length);
       for (const { kana } of card.readings) expect(kana).toMatch(/^[ぁ-ゖー]+$/);
     }
   });

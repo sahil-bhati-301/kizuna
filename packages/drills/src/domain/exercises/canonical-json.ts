@@ -1,6 +1,6 @@
 import { byText } from './content.js';
 
-/** JSON with object keys in code-unit order and no spaces: equal values give equal text. */
+/** JSON with object keys in one fixed order and no spaces: equal values give equal text. */
 export function canonicalJson(value: unknown): string {
   return JSON.stringify(value, (_key, v: unknown) =>
     typeof v === 'object' && v !== null && !Array.isArray(v)

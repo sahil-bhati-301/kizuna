@@ -1,6 +1,7 @@
 // Rewrites test/fixtures/release.json.gz from a built release (`pnpm --filter @kizuna/pipeline
 // release:build`): every school kanji and the most common words, with only the columns that the
 // exercises read. Usage: node packages/drills/scripts/build-fixture.mjs [release.json.gz]
+/* global console, process, URL */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
