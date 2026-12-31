@@ -88,6 +88,21 @@ module.exports = {
       to: { pathNot: ['^packages/$1/src/$2/domain/', '^packages/kernel/src/index\\.ts$'] },
     },
     {
+      name: 'drills-grading-wanakana-only',
+      comment:
+        'drills/grading runs in the browser and on the server: it imports only its own folder and wanakana (arch 8.2, W08-1 AC1). Tests may import their runners.',
+      severity: 'error',
+      from: { path: '^packages/drills/src/grading/', pathNot: '\\.test\\.ts$' },
+      to: {
+        pathNot: [
+          '^packages/drills/src/grading/',
+          // Bare when unresolved (the fixture tree), else its real path in the pnpm store.
+          '^wanakana$',
+          '(^|/)node_modules/wanakana/',
+        ],
+      },
+    },
+    {
       name: 'contracts-imports-no-domain-module',
       comment: 'contracts imports only kernel types and Zod (arch 2.3).',
       severity: 'error',
