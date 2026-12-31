@@ -1,833 +1,539 @@
 {
-  "firstDay": [
-    {
-      "itemType": "kanji",
-      "itemId": "日",
-      "facet": "meaning",
-      "reason": "NEW",
-      "traceId": null,
-      "graduated": false,
-      "lessonCard": {
-        "kanji": "日",
-        "keyword": "sun",
-        "meanings": [
-          "day",
-          "Japan",
-          "counter for days"
-        ],
-        "readings": [
-          {
-            "kind": "on",
-            "kana": "にち",
-            "okurigana": null
+  "planner": "planner-3",
+  "release": "0.1.1",
+  "plans": {
+    "first day": {
+      "items": [
+        "日 meaning NEW",
+        "一 meaning NEW",
+        "人 meaning NEW",
+        "年 meaning NEW",
+        "大 meaning NEW"
+      ],
+      "order": [
+        "日 E1 choice",
+        "一 E1 choice",
+        "人 E1 choice",
+        "年 E1 choice",
+        "大 E1 choice",
+        "日 E1 typed",
+        "一 E1 typed",
+        "人 E1 typed",
+        "年 E1 typed",
+        "大 E1 typed"
+      ],
+      "workload": {
+        "forecastSeconds": 8.828183,
+        "limitSeconds": 270,
+        "speeds": {
+          "E1": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "kind": "on",
-            "kana": "じつ",
-            "okurigana": null
+          "E2": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "kind": "kun",
-            "kana": "ひ",
-            "okurigana": null
+          "E3": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "kind": "kun",
-            "kana": "か",
-            "okurigana": null
-          }
-        ],
-        "words": [
-          {
-            "text": "日米",
-            "reading": "にちべい",
-            "gloss": "Japan and the United States"
+          "E4": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "text": "毎日",
-            "reading": "まいにち",
-            "gloss": "every day"
-          },
-          {
-            "text": "同日",
-            "reading": "どうじつ",
-            "gloss": "the same day"
-          }
-        ]
-      },
-      "exercises": [
-        {
-          "id": "x1",
-          "spec": {
-            "version": 1,
-            "type": "E1",
-            "input": "choice",
-            "prompt": {
-              "text": "日"
-            },
-            "options": [
-              {
-                "id": "日",
-                "text": "sun",
-                "relation": "correct"
-              },
-              {
-                "id": "右",
-                "text": "right",
-                "relation": "random"
-              },
-              {
-                "id": "森",
-                "text": "forest",
-                "relation": "random"
-              },
-              {
-                "id": "王",
-                "text": "king",
-                "relation": "random"
-              }
-            ],
-            "key": {
-              "kind": "choice",
-              "correctOptionId": "日"
-            }
+          "E5": {
+            "typed": 7,
+            "choice": 4
           }
         },
-        {
-          "id": "x2",
-          "spec": {
-            "version": 1,
-            "type": "E1",
-            "input": "typed",
-            "prompt": {
-              "text": "日"
-            },
-            "key": {
-              "kind": "meaning",
-              "accept": [
-                "sun",
-                "day",
-                "Japan",
-                "counter for days"
-              ],
-              "rejects": [
-                "counter for bags"
-              ]
-            }
-          }
-        }
-      ]
+        "catchUp": false
+      },
+      "textsSha256": "86f66972b0b09f109f3a5d48fe8f04dd96385ad8d811070dc13acd9963d44297"
     },
-    {
-      "itemType": "kanji",
-      "itemId": "一",
-      "facet": "meaning",
-      "reason": "NEW",
-      "traceId": null,
-      "graduated": false,
-      "lessonCard": {
-        "kanji": "一",
-        "keyword": "one",
-        "meanings": [],
-        "readings": [
-          {
-            "kind": "on",
-            "kana": "いち",
-            "okurigana": null
+    "normal day": {
+      "items": [
+        "車 meaning OVERDUE",
+        "天 meaning DUE",
+        "気 meaning OVERDUE",
+        "先 meaning OVERDUE",
+        "年 meaning OVERDUE",
+        "三 meaning OVERDUE",
+        "村 meaning DUE",
+        "金 meaning OVERDUE",
+        "木 meaning DUE",
+        "石 meaning DUE",
+        "円 meaning DUE",
+        "火 meaning NEW",
+        "花 meaning NEW",
+        "赤 meaning NEW",
+        "青 meaning NEW",
+        "竹 meaning NEW"
+      ],
+      "order": [
+        "円 E1 typed",
+        "石 E1 typed",
+        "火 E1 choice",
+        "先 E1 typed",
+        "車 E1 typed",
+        "花 E1 choice",
+        "村 E1 typed",
+        "天 E1 typed",
+        "火 E1 typed",
+        "赤 E1 choice",
+        "年 E1 typed",
+        "青 E1 choice",
+        "竹 E1 choice",
+        "花 E1 typed",
+        "気 E1 typed",
+        "赤 E1 typed",
+        "三 E1 typed",
+        "青 E1 typed",
+        "竹 E1 typed",
+        "金 E1 typed",
+        "木 E1 typed"
+      ],
+      "workload": {
+        "forecastSeconds": 34.109606,
+        "limitSeconds": 270,
+        "speeds": {
+          "E1": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "kind": "on",
-            "kana": "いつ",
-            "okurigana": null
+          "E2": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "kind": "kun",
-            "kana": "ひと",
-            "okurigana": null
+          "E3": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "kind": "kun",
-            "kana": "ひと",
-            "okurigana": "つ"
-          }
-        ],
-        "words": [
-          {
-            "text": "一つ",
-            "reading": "ひとつ",
-            "gloss": "one"
+          "E4": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "text": "一般",
-            "reading": "いっぱん",
-            "gloss": "general"
-          },
-          {
-            "text": "一番",
-            "reading": "いちばん",
-            "gloss": "number one"
-          }
-        ]
-      },
-      "exercises": [
-        {
-          "id": "x3",
-          "spec": {
-            "version": 1,
-            "type": "E1",
-            "input": "choice",
-            "prompt": {
-              "text": "一"
-            },
-            "options": [
-              {
-                "id": "水",
-                "text": "water",
-                "relation": "random"
-              },
-              {
-                "id": "田",
-                "text": "paddy",
-                "relation": "random"
-              },
-              {
-                "id": "一",
-                "text": "one",
-                "relation": "correct"
-              },
-              {
-                "id": "大",
-                "text": "big",
-                "relation": "random"
-              }
-            ],
-            "key": {
-              "kind": "choice",
-              "correctOptionId": "一"
-            }
+          "E5": {
+            "typed": 7,
+            "choice": 4
           }
         },
-        {
-          "id": "x4",
-          "spec": {
-            "version": 1,
-            "type": "E1",
-            "input": "typed",
-            "prompt": {
-              "text": "一"
-            },
-            "key": {
-              "kind": "meaning",
-              "accept": [
-                "one"
-              ],
-              "rejects": []
-            }
-          }
-        }
-      ]
+        "catchUp": false
+      },
+      "textsSha256": "18c6eb9a7fe8f1acdf7d3d17a179db748961ea31c037899d73d261dd75d29ca8"
     },
-    {
-      "itemType": "kanji",
-      "itemId": "人",
-      "facet": "meaning",
-      "reason": "NEW",
-      "traceId": null,
-      "graduated": false,
-      "lessonCard": {
-        "kanji": "人",
-        "keyword": "person",
-        "meanings": [],
-        "readings": [
-          {
-            "kind": "on",
-            "kana": "じん",
-            "okurigana": null
+    "after a week away": {
+      "items": [
+        "言 meaning OVERDUE",
+        "用 meaning OVERDUE",
+        "雨 meaning OVERDUE",
+        "国 meaning OVERDUE",
+        "社 meaning OVERDUE",
+        "合 meaning OVERDUE",
+        "年 meaning OVERDUE",
+        "場 meaning OVERDUE",
+        "三 meaning OVERDUE",
+        "金 meaning OVERDUE",
+        "円 meaning OVERDUE",
+        "気 meaning OVERDUE",
+        "先 meaning OVERDUE",
+        "村 meaning OVERDUE",
+        "車 meaning OVERDUE",
+        "天 meaning OVERDUE",
+        "森 meaning OVERDUE",
+        "京 meaning OVERDUE",
+        "通 meaning OVERDUE",
+        "外 meaning OVERDUE",
+        "理 meaning OVERDUE",
+        "体 meaning OVERDUE",
+        "当 meaning OVERDUE",
+        "首 meaning OVERDUE",
+        "来 meaning OVERDUE",
+        "作 meaning OVERDUE",
+        "強 meaning OVERDUE",
+        "公 meaning OVERDUE",
+        "野 meaning OVERDUE",
+        "思 meaning OVERDUE",
+        "王 meaning DUE",
+        "玉 meaning DUE",
+        "夕 meaning DUE",
+        "草 meaning DUE",
+        "家 meaning NEW",
+        "話 meaning NEW",
+        "多 meaning NEW",
+        "数 meaning NEW",
+        "記 meaning NEW"
+      ],
+      "order": [
+        "王 E1 typed",
+        "夕 E1 typed",
+        "三 E1 typed",
+        "思 E1 typed",
+        "家 E1 choice",
+        "村 E1 typed",
+        "車 E1 typed",
+        "外 E1 typed",
+        "国 E1 typed",
+        "円 E1 typed",
+        "家 E1 typed",
+        "言 E1 typed",
+        "話 E1 choice",
+        "森 E1 typed",
+        "先 E1 typed",
+        "年 E1 typed",
+        "理 E1 typed",
+        "首 E1 typed",
+        "話 E1 typed",
+        "野 E1 typed",
+        "多 E1 choice",
+        "京 E1 typed",
+        "用 E1 typed",
+        "天 E1 typed",
+        "場 E1 typed",
+        "社 E1 typed",
+        "多 E1 typed",
+        "数 E1 choice",
+        "通 E1 typed",
+        "体 E1 typed",
+        "雨 E1 typed",
+        "強 E1 typed",
+        "合 E1 typed",
+        "数 E1 typed",
+        "公 E1 typed",
+        "記 E1 choice",
+        "当 E1 typed",
+        "金 E1 typed",
+        "作 E1 typed",
+        "来 E1 typed",
+        "気 E1 typed",
+        "記 E1 typed",
+        "草 E1 typed",
+        "玉 E1 typed"
+      ],
+      "workload": {
+        "forecastSeconds": 95.767228,
+        "limitSeconds": 270,
+        "speeds": {
+          "E1": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "kind": "on",
-            "kana": "にん",
-            "okurigana": null
+          "E2": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "kind": "kun",
-            "kana": "ひと",
-            "okurigana": null
-          }
-        ],
-        "words": [
-          {
-            "text": "外国人",
-            "reading": "がいこくじん",
-            "gloss": "foreigner"
+          "E3": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "text": "個人",
-            "reading": "こじん",
-            "gloss": "individual"
+          "E4": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "text": "人間",
-            "reading": "にんげん",
-            "gloss": "human being"
-          }
-        ]
-      },
-      "exercises": [
-        {
-          "id": "x5",
-          "spec": {
-            "version": 1,
-            "type": "E1",
-            "input": "choice",
-            "prompt": {
-              "text": "人"
-            },
-            "options": [
-              {
-                "id": "七",
-                "text": "seven",
-                "relation": "random"
-              },
-              {
-                "id": "立",
-                "text": "stand",
-                "relation": "random"
-              },
-              {
-                "id": "十",
-                "text": "ten",
-                "relation": "random"
-              },
-              {
-                "id": "人",
-                "text": "person",
-                "relation": "correct"
-              }
-            ],
-            "key": {
-              "kind": "choice",
-              "correctOptionId": "人"
-            }
+          "E5": {
+            "typed": 7,
+            "choice": 4
           }
         },
-        {
-          "id": "x6",
-          "spec": {
-            "version": 1,
-            "type": "E1",
-            "input": "typed",
-            "prompt": {
-              "text": "人"
-            },
-            "key": {
-              "kind": "meaning",
-              "accept": [
-                "person"
-              ],
-              "rejects": []
-            }
-          }
-        }
-      ]
+        "catchUp": false
+      },
+      "textsSha256": "66aae65e060a7af55e7d27b8558d5ff87cd0341c7b2d779453ee4ca6d3ec312b"
     },
-    {
-      "itemType": "kanji",
-      "itemId": "年",
-      "facet": "meaning",
-      "reason": "NEW",
-      "traceId": null,
-      "graduated": false,
-      "lessonCard": {
-        "kanji": "年",
-        "keyword": "year",
-        "meanings": [
-          "counter for years"
-        ],
-        "readings": [
-          {
-            "kind": "on",
-            "kana": "ねん",
-            "okurigana": null
+    "catch-up": {
+      "items": [
+        "広 meaning OVERDUE",
+        "切 meaning OVERDUE",
+        "多 meaning OVERDUE",
+        "教 meaning OVERDUE",
+        "考 meaning OVERDUE",
+        "引 meaning OVERDUE",
+        "村 meaning OVERDUE",
+        "車 meaning OVERDUE",
+        "天 meaning OVERDUE",
+        "森 meaning OVERDUE",
+        "雨 meaning OVERDUE",
+        "国 meaning OVERDUE",
+        "社 meaning OVERDUE",
+        "合 meaning OVERDUE",
+        "場 meaning OVERDUE",
+        "言 meaning OVERDUE",
+        "用 meaning OVERDUE",
+        "年 meaning OVERDUE",
+        "三 meaning OVERDUE",
+        "西 meaning OVERDUE",
+        "台 meaning OVERDUE",
+        "電 meaning OVERDUE",
+        "金 meaning OVERDUE",
+        "少 meaning OVERDUE",
+        "工 meaning OVERDUE",
+        "語 meaning OVERDUE",
+        "止 meaning OVERDUE"
+      ],
+      "order": [
+        "広 E1 typed",
+        "少 E1 typed",
+        "天 E1 typed",
+        "合 E1 typed",
+        "場 E1 typed",
+        "西 E1 typed",
+        "教 E1 typed",
+        "雨 E1 typed",
+        "用 E1 typed",
+        "社 E1 typed",
+        "村 E1 typed",
+        "台 E1 typed",
+        "年 E1 typed",
+        "言 E1 typed",
+        "車 E1 typed",
+        "考 E1 typed",
+        "三 E1 typed",
+        "電 E1 typed",
+        "多 E1 typed",
+        "止 E1 typed",
+        "引 E1 typed",
+        "金 E1 typed",
+        "森 E1 typed",
+        "語 E1 typed",
+        "国 E1 typed",
+        "工 E1 typed",
+        "切 E1 typed"
+      ],
+      "workload": {
+        "forecastSeconds": 167.944678,
+        "limitSeconds": 135,
+        "speeds": {
+          "E1": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "kind": "kun",
-            "kana": "とし",
-            "okurigana": null
-          }
-        ],
-        "words": [
-          {
-            "text": "昨年",
-            "reading": "さくねん",
-            "gloss": "last year"
+          "E2": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "text": "前年",
-            "reading": "ぜんねん",
-            "gloss": "the preceding year"
+          "E3": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "text": "年間",
-            "reading": "ねんかん",
-            "gloss": "(period of) a year"
-          }
-        ]
-      },
-      "exercises": [
-        {
-          "id": "x7",
-          "spec": {
-            "version": 1,
-            "type": "E1",
-            "input": "choice",
-            "prompt": {
-              "text": "年"
-            },
-            "options": [
-              {
-                "id": "大",
-                "text": "big",
-                "relation": "random"
-              },
-              {
-                "id": "上",
-                "text": "up",
-                "relation": "random"
-              },
-              {
-                "id": "年",
-                "text": "year",
-                "relation": "correct"
-              },
-              {
-                "id": "先",
-                "text": "ahead",
-                "relation": "random"
-              }
-            ],
-            "key": {
-              "kind": "choice",
-              "correctOptionId": "年"
-            }
+          "E4": {
+            "typed": 7,
+            "choice": 4
+          },
+          "E5": {
+            "typed": 7,
+            "choice": 4
           }
         },
-        {
-          "id": "x8",
-          "spec": {
-            "version": 1,
-            "type": "E1",
-            "input": "typed",
-            "prompt": {
-              "text": "年"
-            },
-            "key": {
-              "kind": "meaning",
-              "accept": [
-                "year",
-                "counter for years"
-              ],
-              "rejects": []
-            }
-          }
-        }
-      ]
+        "catchUp": true
+      },
+      "textsSha256": "6080fefe8d615faceb2ab4c17863593063c49b386eeb6c914ea76d9533640d8b"
     },
-    {
-      "itemType": "kanji",
-      "itemId": "大",
-      "facet": "meaning",
-      "reason": "NEW",
-      "traceId": null,
-      "graduated": false,
-      "lessonCard": {
-        "kanji": "大",
-        "keyword": "big",
-        "meanings": [
-          "large"
-        ],
-        "readings": [
-          {
-            "kind": "on",
-            "kana": "だい",
-            "okurigana": null
+    "clear all due": {
+      "items": [
+        "考 meaning OVERDUE",
+        "引 meaning OVERDUE",
+        "広 meaning OVERDUE",
+        "切 meaning OVERDUE",
+        "国 meaning OVERDUE",
+        "社 meaning OVERDUE",
+        "合 meaning OVERDUE",
+        "場 meaning OVERDUE",
+        "言 meaning OVERDUE",
+        "用 meaning OVERDUE",
+        "多 meaning OVERDUE",
+        "教 meaning OVERDUE",
+        "年 meaning OVERDUE",
+        "三 meaning OVERDUE",
+        "金 meaning OVERDUE",
+        "円 meaning OVERDUE",
+        "気 meaning OVERDUE",
+        "先 meaning OVERDUE",
+        "村 meaning OVERDUE",
+        "車 meaning OVERDUE",
+        "天 meaning OVERDUE",
+        "森 meaning OVERDUE",
+        "雨 meaning OVERDUE",
+        "画 meaning OVERDUE",
+        "海 meaning OVERDUE",
+        "売 meaning OVERDUE",
+        "組 meaning OVERDUE",
+        "知 meaning OVERDUE",
+        "道 meaning OVERDUE",
+        "半 meaning OVERDUE",
+        "計 meaning OVERDUE",
+        "直 meaning OVERDUE",
+        "朝 meaning OVERDUE",
+        "西 meaning OVERDUE",
+        "台 meaning OVERDUE",
+        "電 meaning OVERDUE",
+        "少 meaning OVERDUE",
+        "工 meaning OVERDUE",
+        "語 meaning OVERDUE",
+        "止 meaning OVERDUE",
+        "聞 meaning OVERDUE",
+        "食 meaning OVERDUE",
+        "何 meaning OVERDUE",
+        "会 meaning DUE",
+        "長 meaning DUE",
+        "同 meaning DUE",
+        "時 meaning DUE",
+        "自 meaning DUE",
+        "行 meaning DUE",
+        "南 meaning NEW",
+        "番 meaning NEW",
+        "算 meaning NEW",
+        "楽 meaning NEW",
+        "万 meaning NEW"
+      ],
+      "order": [
+        "会 E1 typed",
+        "同 E1 typed",
+        "言 E1 typed",
+        "少 E1 typed",
+        "計 E1 typed",
+        "南 E1 choice",
+        "半 E1 typed",
+        "三 E1 typed",
+        "語 E1 typed",
+        "金 E1 typed",
+        "聞 E1 typed",
+        "南 E1 typed",
+        "自 E1 typed",
+        "車 E1 typed",
+        "切 E1 typed",
+        "多 E1 typed",
+        "番 E1 choice",
+        "考 E1 typed",
+        "気 E1 typed",
+        "年 E1 typed",
+        "合 E1 typed",
+        "天 E1 typed",
+        "番 E1 typed",
+        "行 E1 typed",
+        "画 E1 typed",
+        "食 E1 typed",
+        "工 E1 typed",
+        "算 E1 choice",
+        "西 E1 typed",
+        "止 E1 typed",
+        "何 E1 typed",
+        "道 E1 typed",
+        "電 E1 typed",
+        "算 E1 typed",
+        "先 E1 typed",
+        "引 E1 typed",
+        "円 E1 typed",
+        "場 E1 typed",
+        "楽 E1 choice",
+        "国 E1 typed",
+        "村 E1 typed",
+        "森 E1 typed",
+        "広 E1 typed",
+        "組 E1 typed",
+        "楽 E1 typed",
+        "社 E1 typed",
+        "朝 E1 typed",
+        "知 E1 typed",
+        "雨 E1 typed",
+        "万 E1 choice",
+        "用 E1 typed",
+        "台 E1 typed",
+        "売 E1 typed",
+        "海 E1 typed",
+        "教 E1 typed",
+        "万 E1 typed",
+        "直 E1 typed",
+        "時 E1 typed",
+        "長 E1 typed"
+      ],
+      "workload": {
+        "forecastSeconds": 140.627779,
+        "limitSeconds": 630,
+        "speeds": {
+          "E1": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "kind": "on",
-            "kana": "たい",
-            "okurigana": null
+          "E2": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "kind": "kun",
-            "kana": "おお",
-            "okurigana": null
+          "E3": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "kind": "kun",
-            "kana": "おお",
-            "okurigana": "いに"
+          "E4": {
+            "typed": 7,
+            "choice": 4
           },
-          {
-            "kind": "kun",
-            "kana": "おお",
-            "okurigana": "きい"
-          }
-        ],
-        "words": [
-          {
-            "text": "拡大",
-            "reading": "かくだい",
-            "gloss": "expansion"
-          },
-          {
-            "text": "最大",
-            "reading": "さいだい",
-            "gloss": "biggest"
-          },
-          {
-            "text": "大会",
-            "reading": "たいかい",
-            "gloss": "mass meeting"
-          }
-        ]
-      },
-      "exercises": [
-        {
-          "id": "x9",
-          "spec": {
-            "version": 1,
-            "type": "E1",
-            "input": "choice",
-            "prompt": {
-              "text": "大"
-            },
-            "options": [
-              {
-                "id": "大",
-                "text": "big",
-                "relation": "correct"
-              },
-              {
-                "id": "名",
-                "text": "name",
-                "relation": "random"
-              },
-              {
-                "id": "校",
-                "text": "school",
-                "relation": "random"
-              },
-              {
-                "id": "水",
-                "text": "water",
-                "relation": "random"
-              }
-            ],
-            "key": {
-              "kind": "choice",
-              "correctOptionId": "大"
-            }
+          "E5": {
+            "typed": 7,
+            "choice": 4
           }
         },
-        {
-          "id": "x10",
-          "spec": {
-            "version": 1,
-            "type": "E1",
-            "input": "typed",
-            "prompt": {
-              "text": "大"
-            },
-            "key": {
-              "kind": "meaning",
-              "accept": [
-                "big",
-                "large"
-              ],
-              "rejects": []
-            }
+        "catchUp": false
+      },
+      "textsSha256": "8c3095fca34362bf4d16da1f9d20ff2043f2130a93c402bec274fb21149de177"
+    },
+    "words and kanji mixed": {
+      "items": [
+        "日 meaning DUE",
+        "2084840 context DUE",
+        "1602120 context OVERDUE",
+        "1160820 context OVERDUE",
+        "1580650 context OVERDUE",
+        "1414170 context OVERDUE",
+        "二 meaning NEW",
+        "本 meaning NEW",
+        "中 meaning NEW",
+        "出 meaning NEW",
+        "三 meaning NEW"
+      ],
+      "order": [
+        "1602120 E4 typed",
+        "1580650 E4 typed",
+        "二 E1 choice",
+        "本 E1 choice",
+        "2084840 E4 typed",
+        "中 E1 choice",
+        "出 E1 choice",
+        "三 E1 choice",
+        "二 E1 typed",
+        "本 E1 typed",
+        "日 E1 typed",
+        "中 E1 typed",
+        "出 E1 typed",
+        "三 E1 typed",
+        "1414170 E4 typed",
+        "1160820 E4 typed"
+      ],
+      "workload": {
+        "forecastSeconds": 33.973426,
+        "limitSeconds": 270,
+        "speeds": {
+          "E1": {
+            "typed": 7,
+            "choice": 4
+          },
+          "E2": {
+            "typed": 7,
+            "choice": 4
+          },
+          "E3": {
+            "typed": 7,
+            "choice": 4
+          },
+          "E4": {
+            "typed": 11,
+            "choice": 4
+          },
+          "E5": {
+            "typed": 7,
+            "choice": 4
           }
-        }
-      ]
+        },
+        "catchUp": false
+      },
+      "textsSha256": "60fbb6edc263ad2cc48d5514d043557ca6898a8c5d7b0d9fa405984ed9f33a76"
     }
-  ],
-  "normal": [
-    {
-      "itemType": "kanji",
-      "itemId": "日",
-      "facet": "meaning",
-      "reason": "DUE",
-      "traceId": "t00002",
-      "graduated": false,
-      "lessonCard": null,
-      "exercises": [
-        {
-          "id": "x1",
-          "spec": {
-            "version": 1,
-            "type": "E1",
-            "input": "choice",
-            "prompt": {
-              "text": "日"
-            },
-            "options": [
-              {
-                "id": "日",
-                "text": "sun",
-                "relation": "correct"
-              },
-              {
-                "id": "右",
-                "text": "right",
-                "relation": "random"
-              },
-              {
-                "id": "森",
-                "text": "forest",
-                "relation": "random"
-              },
-              {
-                "id": "王",
-                "text": "king",
-                "relation": "random"
-              }
-            ],
-            "key": {
-              "kind": "choice",
-              "correctOptionId": "日"
-            }
-          }
-        },
-        {
-          "id": "x2",
-          "spec": {
-            "version": 1,
-            "type": "E1",
-            "input": "typed",
-            "prompt": {
-              "text": "日"
-            },
-            "key": {
-              "kind": "meaning",
-              "accept": [
-                "sun",
-                "day",
-                "Japan",
-                "counter for days"
-              ],
-              "rejects": [
-                "counter for bags"
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "itemType": "kanji",
-      "itemId": "海",
-      "facet": "meaning",
-      "reason": "OVERDUE",
-      "traceId": "t00001",
-      "graduated": true,
-      "lessonCard": null,
-      "exercises": [
-        {
-          "id": "x3",
-          "spec": {
-            "version": 1,
-            "type": "E1",
-            "input": "typed",
-            "prompt": {
-              "text": "海"
-            },
-            "key": {
-              "kind": "meaning",
-              "accept": [
-                "sea",
-                "ocean"
-              ],
-              "rejects": []
-            }
-          }
-        }
-      ]
-    },
-    {
-      "itemType": "word",
-      "itemId": "1201260",
-      "facet": "context",
-      "reason": "DUE",
-      "traceId": "t00003",
-      "graduated": true,
-      "lessonCard": null,
-      "exercises": [
-        {
-          "id": "x4",
-          "spec": {
-            "version": 1,
-            "type": "E4",
-            "input": "typed",
-            "prompt": {
-              "text": "海外"
-            },
-            "key": {
-              "kind": "reading",
-              "accept": [
-                "かいがい"
-              ],
-              "altValid": []
-            }
-          }
-        }
-      ]
-    },
-    {
-      "itemType": "word",
-      "itemId": "1201260",
-      "facet": "word_meaning",
-      "reason": "DUE",
-      "traceId": "t00004",
-      "graduated": true,
-      "lessonCard": null,
-      "exercises": [
-        {
-          "id": "x5",
-          "spec": {
-            "version": 1,
-            "type": "E5",
-            "input": "typed",
-            "prompt": {
-              "text": "海外"
-            },
-            "key": {
-              "kind": "meaning",
-              "accept": [
-                "foreign",
-                "abroad",
-                "overseas"
-              ],
-              "rejects": []
-            }
-          }
-        }
-      ]
-    },
-    {
-      "itemType": "kanji",
-      "itemId": "一",
-      "facet": "meaning",
-      "reason": "NEW",
-      "traceId": null,
-      "graduated": false,
-      "lessonCard": {
-        "kanji": "一",
-        "keyword": "one",
-        "meanings": [],
-        "readings": [
-          {
-            "kind": "on",
-            "kana": "いち",
-            "okurigana": null
-          },
-          {
-            "kind": "on",
-            "kana": "いつ",
-            "okurigana": null
-          },
-          {
-            "kind": "kun",
-            "kana": "ひと",
-            "okurigana": null
-          },
-          {
-            "kind": "kun",
-            "kana": "ひと",
-            "okurigana": "つ"
-          }
-        ],
-        "words": [
-          {
-            "text": "一つ",
-            "reading": "ひとつ",
-            "gloss": "one"
-          },
-          {
-            "text": "一般",
-            "reading": "いっぱん",
-            "gloss": "general"
-          },
-          {
-            "text": "一番",
-            "reading": "いちばん",
-            "gloss": "number one"
-          }
-        ]
-      },
-      "exercises": [
-        {
-          "id": "x6",
-          "spec": {
-            "version": 1,
-            "type": "E1",
-            "input": "choice",
-            "prompt": {
-              "text": "一"
-            },
-            "options": [
-              {
-                "id": "水",
-                "text": "water",
-                "relation": "random"
-              },
-              {
-                "id": "田",
-                "text": "paddy",
-                "relation": "random"
-              },
-              {
-                "id": "一",
-                "text": "one",
-                "relation": "correct"
-              },
-              {
-                "id": "大",
-                "text": "big",
-                "relation": "random"
-              }
-            ],
-            "key": {
-              "kind": "choice",
-              "correctOptionId": "一"
-            }
-          }
-        },
-        {
-          "id": "x7",
-          "spec": {
-            "version": 1,
-            "type": "E1",
-            "input": "typed",
-            "prompt": {
-              "text": "一"
-            },
-            "key": {
-              "kind": "meaning",
-              "accept": [
-                "one"
-              ],
-              "rejects": []
-            }
-          }
-        }
-      ]
-    }
-  ],
-  "catchUp": [
-    "乾",
-    "亀",
-    "了",
-    "予",
-    "争"
-  ]
+  }
 }

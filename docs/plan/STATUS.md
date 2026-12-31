@@ -1,9 +1,10 @@
 # STATUS
 
-Phase 1 · Week W09 (Planner v1) in progress, 4 of 6 WPs done · Updated: W09-2 (2026-12-31)
+Phase 1 · Week W09 (Planner v1) in progress, 5 of 6 WPs done · Updated: W09-3 (2026-12-31)
 
 ## Next step
-- Next: W09-3, in its own session. Plan: docs/plan/weeks/W09.md. Order: W09-3, 4.
+- Next: W09-4, in its own session, the last of the week. Plan: docs/plan/weeks/W09.md.
+- W09-3 done: random learners check every rule of a plan, and six golden plans change only with a new `PLANNER_VERSION`. How to repeat a failure: packages/drills/CLAUDE.md.
 - W09-2 done: a session follows `order` (`sequence` in `drills`): easy reviews at both ends, related questions 5 apart, a new kanji's typed question about five after its choice. `planner-3`.
 - W09-5 done: a known kanji missed and asked again in the same session counts once; the repeat is saved as practice (`counts_for_scheduling = false`). Read typed or choice from `mode`, never from that flag.
 - W09-1 done: due dates start at the next learning day, plans use the learner's own speed, and new kanji stop when the coming week is full (45% of the daily goal).

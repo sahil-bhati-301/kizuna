@@ -1,8 +1,9 @@
 # drills: rules for Claude
 
-Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5), the order of a session (W09-2).
+Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5), the order of a session (W09-2), rules checked with random learners (W09-3).
 
 ## Public API
+
 - `@kizuna/drills/grading` (`src/grading/index.ts`): the only entry `apps/web` may import. `@kizuna/drills` (`src/index.ts`) re-exports it.
 - `grade(key, response)` returns `{ result, normalised, matched, typoTolerated }`. Pure, deterministic and total: any string gives a result, nothing throws. The browser uses it for instant feedback; the server's decision counts.
 - Types `AnswerKey` (`meaning`, `reading`, `choice`), `AnswerResponse`, `GradeResult`, `GradedAnswer`. Key texts are raw; `matched` is the raw entry.
@@ -17,12 +18,14 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `sessionRepo` (every method in `isolationRegistry`).
 
 ## Layout
+
 - `src/grading/`: `index.ts` (types, `grade`), `normalise.ts` (shared helpers), `meaning.ts`, `reading.ts`.
 - `src/grading/` imports only its own folder and `wanakana` (rule `drills-grading-wanakana-only`; tests are exempt).
 - `src/domain/exercises/`: `content.ts` (what is read from the release index), `keys.ts` (answer keys), `options.ts` (choices), `generate.ts`, `lesson-card.ts`, `canonical-json.ts`.
 - `src/infra/exercise-spec-repo.ts` (raw SQL), `src/schema/tables.ts` (drizzle-kit only). The store's test is `packages/persistence/test/exercise-spec.test.ts`.
 
 ## Decisions (W09-2)
+
 - `PLANNER_VERSION` is `planner-3`: `SessionPlan.order` holds every exercise ID once. Older plans have no `order`; the client shows them item by item. `items` stay in the order chosen (due, then new).
 - Related: exercises of one kanji or word, or of a word and a kanji in it. Two words with a common kanji are not.
 - What wins, in this order: a choice before its typed exercise; the largest smallest gap between related exercises, up to 5; the easiest reviews first, last, second and second-last; then the middle (typed as soon as its gap allows, new items evenly spread, reviews drawn from the seed with kinds mixed).
@@ -31,11 +34,13 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - Reasons: a new word is `CONTEXT_UNLOCK` and has no lesson card, but the 20 s for one stay in its cost until W10-2. `RELEARN` is the client's own and never in a plan.
 
 ## Decisions (W09-5)
+
 - A `repeat` (the question was already answered in this session) of an item that had graduated when the session was planned is practice: saved, but it does not change the schedule (Q1a). In Learning and for new items every typed answer counts.
 - `isPractice` uses only the answer's flag and `PlannedItem.graduated`, never the trace as it is now, progress or earlier answers, so the order of arrival does not matter.
 - `graduated` is absent in `planner-0` and `planner-1` plans, which means false, and it is not in the API. Progress and the summary count practice like any answer.
 
 ## Decisions (W09-1)
+
 - Cost: the answer times × (2 − chance of a right answer), plus 20 s for a lesson card. The chance is the recall, or 70% in Learning and for new items (Q3a). Speeds are the learner's own, else typed 7 s and choice 4 s. A plan fills at most 88% of the session's time.
 - Daily capacity: the daily goal, or 200 typed E1 answers for "clear all due"; never the time of this one session.
 - Brake (Q1a): new items stop before the expected review time a day over 7 learning days, today included, reaches 45% of the capacity (`BRAKE_SHARE`; W09-4 confirms it). The forecast comes from one small table per facet (`weekOf`), so it is O(traces).
@@ -43,6 +48,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - What the release lacks is taken out before choosing. If a chosen item turns out to have no exercise (no meanings), `planSession` chooses again without it, with a fresh RNG from the same seed. A kanji started today still uses up the daily limit.
 
 ## Decisions (W08-6)
+
 - `attempt` is the try within one showing. An exercise shown again later in the session starts at 1 again, so a new kanji missed once can still graduate (Q1a); 2 or more always counts as missed.
 - The first try is the earliest answer by clamped time, not the first to arrive, so the order of batches does not matter. It counts only without help.
 - Answers are accepted for 28 days (`GoneError`), also after completion: then progress moves but the summary does not (Q2a). Completing works for 7 days (`ConflictError`), also with no answers.
@@ -53,6 +59,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - Locks: the session row, new traces, then the order of `recordReviews`.
 
 ## Decisions (W08-3)
+
 - Due means `reviewAt <= now` (Q1a). `OVERDUE`: the second learning day after `reviewAt` has begun.
 - Items are taken in order until one does not fit; later ones never fill the gap, so new kanji appear only when everything due is in the plan.
 - A session holds at most 200 items.
@@ -63,6 +70,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - Two requests with one key: the second waits on the unique key, then reads the first one's session. `putSpecs` runs before the session insert in both, so they cannot deadlock.
 
 ## Decisions (W08-2)
+
 - Database rows come in no fixed order. Anything from the index that reaches a spec is sorted by content ID or text first, so a seed always gives the same spec and hash.
 - Pools and near-meaning tables are built once per release index (`oncePerIndex`), on first use: about 0.25 s for words, 0.03 s for kanji.
 - An option's ID is its content ID (kanji, or `ent_seq` as text), so a wrong pick names the confused item. The text is the keyword, or the first English gloss.
@@ -72,6 +80,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - Changing what a generator produces is safe: stored specs keep their own hash. Changing the shape needs a new `EXERCISE_SPEC_VERSION`.
 
 ## Decisions (W08-1)
+
 - Blank raw text is `dont_know`. Non-blank text that normalises to nothing is `wrong`, and an empty key entry never matches. A response kind that does not fit the key is `wrong`.
 - Readings: NFKC, all whitespace removed, WanaKana `toHiragana` with `convertLongVowelMark: false`, on both sides, so ー stays ー. Exact match only. `honn` gives ほんん and is wrong for ほん; IME-style input is W11-2.
 - Readings in `accept` are `correct`; those in `altValid` are `alt_valid` (Q2). `accept` is checked first.
@@ -83,4 +92,8 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - Long input: WanaKana overflows the stack on a few thousand characters. Texts over `MAX_COMPARED_LENGTH` (200), measured after normalising (for readings: after whitespace is removed), are compared exactly, without kana conversion or typing mistakes. Never cut off by raw length: padding must pass. No regex with quadratic backtracking.
 
 ## How to test
-- `pnpm verify:affected` from the repo root. Tests are `src/**/*.test.ts` and `test/` (Vitest, fast-check for properties). `test/fixtures/release.json.gz` holds every school kanji and about 2,500 words; rewrite it with `node packages/drills/scripts/build-fixture.mjs` after a `release:build`, then update `test/__golden__/` with `vitest run -u`; the import rule is tested in test/boundaries/.
+
+- `pnpm verify:affected` from the repo root. Tests are `src/**/*.test.ts` and `test/` (Vitest, fast-check for properties). `test/fixtures/release.json.gz` holds every school kanji and about 2,500 words; rewrite it with `node packages/drills/scripts/build-fixture.mjs` after a `release:build`, then update `test/__golden__/exercises.json` with `vitest run -u` and the golden plans as below; the import rule is tested in test/boundaries/.
+- `test/planner.property.test.ts` (W09-3) checks every rule of a plan with random learners, once through `planSession` and once through `selectItems` and `sequence` with every facet and new words. It works the rules out again, so a changed rule must be changed there too. A failure starts with the command that repeats it; run that directly, because turbo strips the variables. `DRILLS_PROPERTY_RUNS=1000` searches longer.
+- `test/learners.ts` makes the learners: every trace is a history of answers run through `memory`. New kinds of learners go there.
+- Golden plans (`test/__golden__/plans.json`, six named learners) cannot be updated while `PLANNER_VERSION` and the release stay the same. After a version change: `UPDATE_GOLDEN=1 pnpm --filter @kizuna/drills exec vitest run test/planner.test.ts -t golden`.

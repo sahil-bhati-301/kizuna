@@ -30,6 +30,7 @@ const EXPECTED = [
   'recordReviews',
   'replayTrace',
   'retrievability',
+  'reviewAt',
   'reviewEventRepo',
   'reviewIdempotencyRepo',
   'scheduleTyped',
