@@ -4,6 +4,7 @@ import { dueItem, newKanji, readingSpec, sessionWith, typedSpec } from './sessio
 import {
   exercisesLeft,
   initialState,
+  reasonOf,
   sessionReducer,
   type SessionState,
   type Step,
@@ -159,5 +160,107 @@ describe('sessionReducer', () => {
     const state = load(make, { progress: { x1: done(true), x3: done(false), x5: done(false) } });
     expect(names(state)).toEqual(['x2', 'card', 'x3', 'x4']);
     expect(load(make, { status: 'completed' })).toEqual({ phase: 'summary' });
+  });
+});
+
+describe('sessionReducer with an order (W09-2)', () => {
+  const wrongChoice: AnswerResponse = { kind: 'choice', optionId: '本' };
+  const cardOf = (step: Step) =>
+    step.kind === 'lesson' ? `card ${step.item.itemId}` : nameOf(step);
+  const steps = (state: SessionState) =>
+    state.phase === 'loading' || state.phase === 'summary'
+      ? []
+      : [cardOf(state.step), ...state.rest.map(cardOf)];
+  const done = (correct: boolean) => ({ answers: 1, firstTryCorrect: correct, correct });
+  const mixed = () => [newKanji('日'), newKanji('一'), dueItem(typedSpec('人'))];
+  const order = ['x5', 'x1', 'x3', 'x2', 'x4'];
+  /** Exercise x1 with its typed x2, then `n` reviews from x3 on. */
+  const oneNew = (n: number) => () => [
+    newKanji('日'),
+    ...Array.from({ length: n }, () => dueItem(typedSpec('海'))),
+  ];
+
+  it('follows it, with each card right before the first exercise of its item', () => {
+    const state = load(mixed, { order });
+    expect(steps(state)).toEqual(['x5', 'card 日', 'x1', 'card 一', 'x3', 'x2', 'x4']);
+    expect(exercisesLeft(state)).toBe(5);
+  });
+
+  it('without one, shows item by item', () => {
+    expect(steps(load(mixed))).toEqual(['card 日', 'x1', 'x2', 'card 一', 'x3', 'x4', 'x5']);
+  });
+
+  it('loaded again it goes on in the same order, with cards only for untouched items', () => {
+    const some = load(mixed, { order, progress: { x5: done(true), x1: done(true) } });
+    expect(steps(some)).toEqual(['card 一', 'x3', 'x2', 'x4']);
+    const missed = load(mixed, {
+      order,
+      progress: { x5: done(false), x1: done(true), x3: done(false) },
+    });
+    expect(steps(missed)).toEqual(['x3', 'x2', 'x4']);
+    expect(missed).toMatchObject({ step: { repeat: true } });
+    expect(load(mixed, { order: [], items: [], status: 'expired' })).toEqual({ phase: 'summary' });
+  });
+
+  it('a miss returns after five others', () => {
+    const turned = ['x7', 'x6', 'x5', 'x4', 'x3', 'x2', 'x1'];
+    const state = next(answer(load(reviews(7), { order: turned }), wrong));
+    expect(names(state)).toEqual(['x6', 'x5', 'x4', 'x3', 'x2', 'x7', 'x1']);
+  });
+
+  it('the typed exercise of a missed choice keeps its distance to it', () => {
+    const planned = ['x1', 'x3', 'x4', 'x5', 'x6', 'x7', 'x2', 'x8', 'x9', 'x10', 'x11', 'x12'];
+    let state = next(load(oneNew(12), { order: [...planned, 'x13', 'x14'] }));
+    state = answer(state, wrongChoice);
+    // Five others, the choice, five others, the typed one.
+    const after = ['x3', 'x4', 'x5', 'x6', 'x7', 'x1', 'x8', 'x9', 'x10', 'x11', 'x12', 'x2'];
+    expect(names(next(state))).toEqual([...after, 'x13', 'x14']);
+    // The same when only the server calls it wrong.
+    const taken = answer(next(load(oneNew(12), { order: [...planned, 'x13', 'x14'] })), {
+      kind: 'choice',
+      optionId: '日',
+    });
+    if (taken.phase !== 'feedback') throw new Error('no feedback');
+    const { answerKey } = taken.feedback;
+    const refused = sessionReducer(taken, { type: 'confirmed', answerKey, correct: false });
+    expect(names(next(refused))).toEqual([...after, 'x13', 'x14']);
+  });
+
+  it('missed again, the choice takes its typed exercise along again', () => {
+    const order = ['x1', 'x3', 'x4', 'x5', 'x6', 'x7', 'x2', 'x8'];
+    let state = next(answer(next(load(oneNew(6), { order })), wrongChoice));
+    expect(names(state)).toEqual(['x3', 'x4', 'x5', 'x6', 'x7', 'x1', 'x8', 'x2']);
+    for (let i = 0; i < 5; i++) state = right(state);
+    expect(names(next(answer(state, wrongChoice)))).toEqual(['x8', 'x1', 'x2']);
+  });
+
+  it('near the end the typed exercise goes last, and never forward', () => {
+    // A first day: five choices, then five typed, four others apart.
+    const five = () => ['日', '一', '人', '年', '大'].map(newKanji);
+    const day = ['x1', 'x3', 'x5', 'x7', 'x9', 'x2', 'x4', 'x6', 'x8', 'x10'];
+    const state = next(answer(next(load(five, { order: day })), wrongChoice));
+    expect(steps(state)).toEqual([
+      ...['card 一', 'x3', 'card 人', 'x5', 'card 年', 'x7', 'card 大', 'x9'],
+      ...['x4', 'x1', 'x6', 'x8', 'x10', 'x2'],
+    ]);
+    const short = next(
+      answer(next(load(oneNew(2), { order: ['x1', 'x3', 'x4', 'x2'] })), wrongChoice),
+    );
+    expect(names(short)).toEqual(['x3', 'x4', 'x1', 'x2']);
+  });
+
+  it('says why a step is there: a repeat is relearning, else the reason of its item', () => {
+    const unlocked = { ...dueItem(readingSpec), reason: 'CONTEXT_UNLOCK' as const };
+    const reasonNow = (state: SessionState) => {
+      if (state.phase === 'loading' || state.phase === 'summary') throw new Error('no step');
+      return reasonOf(state.step);
+    };
+    const card = load(() => [newKanji('日')]);
+    expect(reasonNow(card)).toBe('NEW');
+    expect(reasonNow(next(card))).toBe('NEW');
+    expect(reasonNow(load(() => [unlocked]))).toBe('CONTEXT_UNLOCK');
+    const due = load(reviews(1));
+    expect(reasonNow(due)).toBe('DUE');
+    expect(reasonNow(next(answer(due, wrong)))).toBe('RELEARN');
   });
 });

@@ -64,7 +64,7 @@ const typed = (exerciseType: string, seconds: number): AnswerSpeed => ({
   seconds,
 });
 const newIn = ({ items }: ReturnType<typeof select>) =>
-  items.filter((i) => i.reason === 'NEW').length;
+  items.filter((i) => i.traceId === null).length;
 
 describe('selectItems: items and their cost (AC1, AC4)', () => {
   it('gives each item its reason, inputs and planned seconds', () => {
@@ -112,6 +112,23 @@ describe('selectItems: items and their cost (AC1, AC4)', () => {
     // The typed answer and, but for context, a choice of 4 s.
     const answers = speed + (facet === 'context' ? 0 : 4);
     expect(items[1]!.seconds).toBeCloseTo(20 + 1.3 * answers, 9);
+  });
+
+  it('a new word is unlocked by its kanji, a new kanji is just new (W09-2)', () => {
+    const word = { itemType: 'word', itemId: '1201260' } as const;
+    const traces = [known({ ...word, itemId: 'w', facet: 'context' })];
+    const fresh: Fresh[] = [
+      { ...word, facet: 'context' },
+      { ...word, facet: 'word_meaning' },
+      ...kanji(1),
+    ];
+    const { items } = select(traces, fresh);
+    expect(items.map((i) => [i.itemType, i.facet, i.reason])).toEqual([
+      ['word', 'context', 'DUE'],
+      ['word', 'context', 'CONTEXT_UNLOCK'],
+      ['word', 'word_meaning', 'CONTEXT_UNLOCK'],
+      ['kanji', 'meaning', 'NEW'],
+    ]);
   });
 
   it('fills 88% of the time in strict order, without filling gaps', () => {

@@ -1,7 +1,8 @@
-// W08-3 AC5 and AC6, W08-6 and W09-5, through HTTP: Testcontainers Postgres as kizuna_app, Fastify inject, a stub
-// auth service (`x-test-user`) and a clock the tests move.
+// W08-3 AC5 and AC6, W08-6, W09-2 and W09-5, through HTTP: Testcontainers Postgres as kizuna_app,
+// Fastify inject, a stub auth service (`x-test-user`) and a clock the tests move.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { getStudySettings } from '@kizuna/account';
 import { buildReleaseIndex, type ReleaseIndex, type ReleaseRows } from '@kizuna/content';
 import {
   completeSessionResponseSchema,
@@ -11,10 +12,10 @@ import {
   submitAnswersResponseSchema,
   type ExerciseSpec,
 } from '@kizuna/contracts';
-import { completeSession, hashSpec, sessionRepo, submitAnswers } from '@kizuna/drills';
+import { completeSession, hashSpec, planSession, sessionRepo, submitAnswers } from '@kizuna/drills';
 import { createFakeClock, createIdGenerator, createSeededRng, noopLogger } from '@kizuna/kernel';
 import { runCommand, withUserTx, type UserTx } from '@kizuna/kernel/db';
-import { startTraces } from '@kizuna/memory';
+import { getAnswerSpeeds, getSnapshot, startTraces } from '@kizuna/memory';
 import { APP_ROLE, runMigrations, setAppRolePassword } from '@kizuna/persistence';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import pg from 'pg';
@@ -176,6 +177,9 @@ describe.skipIf(!run)('/v1/sessions', () => {
     expect(first!.exercises.map((e) => e.spec.input)).toEqual(['choice', 'typed']);
     expect(first).not.toHaveProperty('traceId');
     expect(first).not.toHaveProperty('graduated');
+    // W09-2: five choices, then five typed.
+    const order = ['x1', 'x3', 'x5', 'x7', 'x9', 'x2', 'x4', 'x6', 'x8', 'x10'];
+    expect(session!.order).toEqual(order);
 
     const { rows: stored } = await owner.query('SELECT * FROM drills.session');
     expect(stored).toHaveLength(1);
@@ -183,8 +187,8 @@ describe.skipIf(!run)('/v1/sessions', () => {
       id: session!.id,
       user_id: A,
       budget_s: 600,
-      planner_version: 'planner-2',
-      plan: { release: '9.9.9' },
+      planner_version: 'planner-3',
+      plan: { release: '9.9.9', order },
     });
     // W09-1 AC6: five new kanji add 12.3594569 s each over the week. The API does not show it.
     const usual = { typed: 7, choice: 4 };
@@ -205,6 +209,38 @@ describe.skipIf(!run)('/v1/sessions', () => {
     // Planning alone teaches nothing (Q2a).
     expect(await count('memory.memory_trace')).toBe(0);
     expect((await get(A, session!.id)).json()).toEqual(session);
+  });
+
+  it('planning again from the stored seed gives the stored plan (W09-2)', async () => {
+    // Five are due with different recalls; three are new.
+    await owner.query(
+      `INSERT INTO memory.memory_trace
+         (id, user_id, item_type, item_id, facet, state, stability, difficulty, last_review_at,
+          due_at, reps, prior_p, learning_step, source, initial_state, scheduler_version,
+          created_at, updated_at)
+       SELECT gen_random_uuid(), $1, 'kanji', k, 'meaning', 'review', n, 5,
+              $2::timestamptz - interval '9 days', $2::timestamptz - interval '1 day', 1, 0.5,
+              'typed', 'lesson', '{}', 'test', $2::timestamptz - interval '30 days', $2
+         FROM unnest($3::text[]) WITH ORDINALITY AS t(k, n)`,
+      [A, T0, ['日', '一', '人', '年', '大']],
+    );
+    const { session } = await start(A);
+    expect(session!.order).toHaveLength(11);
+    const again = await withUserTx(pool, { userId: A }, async (tx) => {
+      const stored = (await sessionRepo.getById(tx, session!.id))!;
+      const learner = await getStudySettings(tx);
+      const config = {
+        ...learner,
+        budgetSeconds: stored.budgetSeconds,
+        dailyGoalSeconds: 600,
+        speeds: await getAnswerSpeeds(tx),
+      };
+      const snapshot = await getSnapshot(tx, stored.startedAt, learner);
+      const plan = planSession(snapshot, index!, config, stored.startedAt, stored.seed);
+      return { stored, plan };
+    });
+    expect(JSON.parse(JSON.stringify(again.plan))).toEqual(again.stored.plan);
+    expect(again.plan.order).toEqual(session!.order);
   });
 
   it('takes the time from budgetMinutes, else from the goal', async () => {
@@ -314,7 +350,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
     expect((await get(A, session!.id)).json()).toEqual(session);
     clock.set(new Date(T0.getTime() + 7 * DAY + 1));
     const expired = (await get(A, session!.id)).json();
-    expect(expired).toMatchObject({ id: session!.id, status: 'expired', items: [] });
+    expect(expired).toMatchObject({ id: session!.id, status: 'expired', items: [], order: [] });
     expect((await start(A, {}, 'to-expire')).session).toEqual(expired);
   });
 
@@ -779,6 +815,25 @@ describe.skipIf(!run)('/v1/sessions', () => {
       );
       expect(rowCount).toBe(1);
       expect((await get(A, session.id)).json()).toEqual(session);
+      const [choice, typed] = session.items[0]!.exercises;
+      await submit(A, session.id, [answer(choice!)]);
+      clock.set(at(1000));
+      await submit(A, session.id, [answer(typed!)]);
+      expect((await complete(A, session.id)).summary).toMatchObject({ kanjiGraduated: 1 });
+    });
+
+    it('a session planned without an order still loads and can be finished (W09-2)', async () => {
+      const { order, ...session } = await startOne(A, { budgetMinutes: 1 });
+      expect(order).toEqual(['x1', 'x2']);
+      const { rowCount } = await owner.query(
+        `UPDATE drills.session SET planner_version = 'planner-2', plan = plan - 'order'
+          WHERE id = $1 AND plan ? 'order'`,
+        [session.id],
+      );
+      expect(rowCount).toBe(1);
+      const old = (await get(A, session.id)).json<Session>();
+      expect(old).toEqual(session);
+      expect(old).not.toHaveProperty('order');
       const [choice, typed] = session.items[0]!.exercises;
       await submit(A, session.id, [answer(choice!)]);
       clock.set(at(1000));

@@ -1,5 +1,5 @@
-// W08-3 AC 2-4, W09-1: the pure planner over the fixture release. The choice itself (costs, forecast,
-// brake) is in select.test.ts.
+// W08-3 AC 2-4, W09-1, W09-2: the pure planner over the fixture release. The choice itself (costs,
+// forecast, brake) is in select.test.ts, the rules of the order in sequence.test.ts.
 import type { ReleaseIndex } from '@kizuna/content';
 import { sessionItemSchema } from '@kizuna/contracts';
 import type { MemorySnapshot, SnapshotTrace } from '@kizuna/memory';
@@ -11,6 +11,7 @@ import {
   planSession,
   type PlannedItem,
   type PlannerConfig,
+  type SessionPlan,
 } from '../src/index.js';
 import { fixtureRows, indexOf } from './fixture.js';
 
@@ -118,6 +119,123 @@ describe('order and reasons (AC2)', () => {
     expect(plan(traces, {}, 7)).toEqual(plan(traces, {}, 7));
     expect(plan(traces, {}, 8)).not.toEqual(plan(traces, {}, 7));
     expect(ids(plan(traces, {}, 8))).toEqual(ids(plan(traces, {}, 7)));
+  });
+});
+
+describe('the order to show the exercises in (W09-2)', () => {
+  const learning = { state: 'learning', step: 'mc' } as const;
+  const word = { itemId: '1201260', itemType: 'word' } as const; // 海外
+  /** The order as "日 E1 choice". */
+  const shown = ({ items, order }: SessionPlan) => {
+    const names = new Map(
+      items.flatMap((i) =>
+        i.exercises.map((e) => [e.id, `${i.itemId} ${e.spec.type} ${e.spec.input}`]),
+      ),
+    );
+    return order!.map((id) => names.get(id));
+  };
+
+  it('holds every exercise once; the items and the exercise IDs stay as they were', () => {
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(fc.nat({ max: 300 }), { maxLength: 40 }),
+        fc.nat({ max: 5 }),
+        fc.nat(),
+        (list, newPerDayMax, seed) => {
+          const traces = list.map((k) =>
+            trace({ itemId: kanji[k]!, belief: belief((k % 10) / 10), ...(k % 3 ? {} : learning) }),
+          );
+          const { items, order } = planOver(ix, traces, { newPerDayMax }, seed);
+          const exerciseIds = items.flatMap((i) => i.exercises.map((e) => e.id));
+          expect(exerciseIds).toEqual(exerciseIds.map((_, i) => `x${i + 1}`));
+          expect([...order!].sort()).toEqual([...exerciseIds].sort());
+          const firstNew = items.findIndex((i) => i.reason === 'NEW');
+          if (firstNew >= 0)
+            expect(items.slice(firstNew).every((i) => i.reason === 'NEW')).toBe(true);
+        },
+      ),
+      { numRuns: 40 },
+    );
+  });
+
+  it('a first day: five choices, then five typed', () => {
+    const { order } = planOver(ix, []);
+    expect(order).toEqual(['x1', 'x3', 'x5', 'x7', 'x9', 'x2', 'x4', 'x6', 'x8', 'x10']);
+  });
+
+  it('an item in Learning counts with a recall of 70%', () => {
+    const traces = [
+      trace({ itemId: '森', state: 'learning', belief: belief(0.99) }),
+      trace({ itemId: '犬', belief: belief(0.75) }),
+      trace({ itemId: '海', belief: belief(0.8) }),
+    ];
+    expect(shown(planOver(ix, traces, { newPerDayMax: 0 }))).toEqual([
+      '海 E1 typed',
+      '森 E1 typed',
+      '犬 E1 typed',
+    ]);
+  });
+
+  it('keeps a word away from its kanji', () => {
+    const traces = [
+      trace({ itemId: '海', belief: belief(0.95) }),
+      trace({ itemId: '森', belief: belief(0.94) }),
+      trace({ ...word, facet: 'context', belief: belief(0.9) }),
+      ...['日', '一', '人', '年', '大'].map((itemId) => trace({ itemId, belief: belief(0.5) })),
+    ];
+    // By recall alone the word would be second.
+    const order = shown(planOver(ix, traces, { newPerDayMax: 0 }));
+    expect([order[0], ...order.slice(-2)]).toEqual([
+      '海 E1 typed',
+      '1201260 E4 typed',
+      '森 E1 typed',
+    ]);
+  });
+
+  it('planning again from what was stored gives the same plan', () => {
+    const traces = [
+      ...kanji.slice(500, 512).map((itemId, i) => trace({ itemId, belief: belief(i / 13) })),
+      trace({ itemId: '海', ...learning }),
+      trace({ ...word, facet: 'word_meaning' }),
+    ];
+    const seed = 0xffff_fff0;
+    const first = planOver(ix, traces, {}, seed);
+    const stored = JSON.parse(JSON.stringify({ traces, seed, plan: first })) as {
+      traces: SnapshotTrace[];
+      seed: number;
+      plan: unknown;
+    };
+    const revived = stored.traces.map((t) => ({
+      ...t,
+      startedAt: new Date(t.startedAt),
+      dueAt: new Date(t.dueAt),
+      reviewAt: new Date(t.reviewAt),
+    }));
+    const again = planOver(ix, revived, {}, stored.seed);
+    expect(again).toEqual(first);
+    expect(JSON.parse(JSON.stringify(again))).toEqual(stored.plan);
+    expect(first.order).toHaveLength(25);
+  });
+
+  it('matches the golden orders', async () => {
+    nextId = 0;
+    const normal = [
+      ...['海', '森', '犬', '空', '職', '年'].map((itemId, i) =>
+        trace({ itemId, belief: belief(0.6 + i / 20) }),
+      ),
+      trace({ itemId: '日', ...learning }),
+      trace({ ...word, facet: 'context', belief: belief(0.82) }),
+      trace({ ...word, facet: 'word_meaning', belief: belief(0.72) }),
+    ];
+    const backlog = kanji
+      .slice(0, 60)
+      .map((itemId, i) => trace({ itemId, belief: belief(i / 60) }));
+    const golden = {
+      firstDay: shown(planOver(ix, [], { budgetSeconds: 300 })),
+      normal: shown(planOver(ix, normal, { newPerDayMax: 3 })),
+      catchUp: shown(planOver(ix, backlog, { budgetSeconds: 200, dailyGoalSeconds: 60 })),
+    };
+    await expect(JSON.stringify(golden, null, 2)).toMatchFileSnapshot('__golden__/orders.json');
   });
 });
 
@@ -237,7 +355,7 @@ describe('exercises (AC4)', () => {
       ['海', 'DUE', true],
       ['日', 'NEW', false],
     ]);
-    expect(PLANNER_VERSION).toBe('planner-2');
+    expect(PLANNER_VERSION).toBe('planner-3');
   });
 
   it('leaves out what the release or the catalogue does not have', () => {

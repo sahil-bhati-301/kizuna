@@ -110,9 +110,11 @@ test('sign in, learn new kanji, and get them back when they are due', async ({ p
   const steps = await finish(page);
   const kanji = [...new Set(steps.map((s) => s.kanji))];
   expect(kanji).toHaveLength(NEW_PER_DAY);
-  expect(steps.map((s) => [s.kanji, s.kind])).toEqual(
-    kanji.flatMap((k) => ['card', 'choice', 'typed'].map((kind) => [k, kind])),
-  );
+  // Every card with its choice, then every typed question: as far apart as five kanji allow (W09-2).
+  expect(steps.map((s) => [s.kanji, s.kind])).toEqual([
+    ...kanji.flatMap((k) => ['card', 'choice'].map((kind) => [k, kind])),
+    ...kanji.map((k) => [k, 'typed']),
+  ]);
   await expect(fact(page, 'Answers')).toHaveText('10');
   await expect(fact(page, 'Right first time')).toHaveText('10 of 10');
   await expect(fact(page, 'New kanji started')).toHaveText('5');
@@ -125,8 +127,8 @@ test('sign in, learn new kanji, and get them back when they are due', async ({ p
   expect(traces.map((t) => t.item_id).sort()).toEqual([...kanji].sort());
   for (const t of traces) expect(t).toMatchObject({ facet: 'meaning', state: 'review', reps: 1 });
   expect(await reviewsOf(id)).toEqual(
-    kanji.flatMap((k) =>
-      [false, true].map((counts) => ({
+    [false, true].flatMap((counts) =>
+      kanji.map((k) => ({
         item_id: k,
         correct: true,
         counts_for_scheduling: counts,
@@ -185,9 +187,8 @@ test('a wrong choice and a wrong typed answer come back later', async ({ page })
   await expect(page.getByText(`You answered: ${wrong}`)).toBeVisible();
   await resume(page);
 
-  // The next kanji: choice right, typed wrong.
-  await passStep(page, await shown(page));
-  await passStep(page, await shown(page));
+  // The four other kanji: cards and choices right. Then the first typed question is wrong.
+  for (let i = 0; i < 2 * (NEW_PER_DAY - 1); i++) await passStep(page, await shown(page));
   const typed = await shown(page);
   expect(typed.kind).toBe('typed');
   expect(typed.kanji).not.toBe(missed.kanji);
@@ -198,7 +199,10 @@ test('a wrong choice and a wrong typed answer come back later', async ({ page })
 
   const rest = await finish(page);
   const kinds = (kanji: string) => rest.filter((s) => s.kanji === kanji).map((s) => s.kind);
-  expect(rest[0]!.kanji).not.toBe(typed.kanji);
+  // The missed choice is back after five others; its typed question waits until later.
+  expect(rest.map((s) => s.kind)).toEqual(['choice', ...Array<string>(NEW_PER_DAY).fill('typed')]);
+  expect(rest[0]!.kanji).toBe(missed.kanji);
+  expect(rest.slice(-2).map((s) => s.kanji)).toEqual([missed.kanji, typed.kanji]);
   expect(kinds(missed.kanji)).toEqual(['choice', 'typed']);
   expect(kinds(typed.kanji)).toEqual(['typed']);
   await expect(fact(page, 'Answers')).toHaveText('12');
