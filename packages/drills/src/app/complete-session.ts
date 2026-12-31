@@ -47,7 +47,7 @@ export async function completeSession(
   if (!canResume(session.startedAt, now))
     throw new ConflictError('This session has expired and can no longer be completed.');
 
-  const { traces } = await getSnapshot(tx, now, { retention: learner.retention });
+  const { traces } = await getSnapshot(tx, now, learner);
   const reviewAt = new Map(traces.map((t) => [itemKey(t), t.reviewAt]));
   const summary = summarise(
     session.plan,

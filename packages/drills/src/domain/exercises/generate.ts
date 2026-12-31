@@ -24,8 +24,15 @@ const version = EXERCISE_SPEC_VERSION;
 const nearKanjiMeanings = nearMeaningsOf(schoolKanji);
 const nearWordMeanings = nearMeaningsOf(commonWords);
 
+const wordOf = (ix: ReleaseIndex, itemId: string): WordRow | undefined =>
+  /^\d+$/.test(itemId) ? wordById(ix, Number(itemId)) : undefined;
+
+/** Whether the release has the item at all; cheap, unlike generating the exercise. */
+export const hasItem = (ix: ReleaseIndex, type: ExerciseRequest['type'], itemId: string): boolean =>
+  (type === 'E1' ? kanjiById(ix, itemId) : wordOf(ix, itemId)) !== undefined;
+
 function findWord(ix: ReleaseIndex, itemId: string): WordRow {
-  const word = /^\d+$/.test(itemId) ? wordById(ix, Number(itemId)) : undefined;
+  const word = wordOf(ix, itemId);
   if (!word) throw new ExerciseUnavailableError(`no word ${itemId} in release ${ix.semver}`);
   return word;
 }

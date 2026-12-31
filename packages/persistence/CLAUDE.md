@@ -33,6 +33,8 @@ Migrations for every module (one journal), local database set-up and the test ha
 - `0011_memory_schema.sql`: tables generated from packages/memory/src/schema/tables.ts; `PARTITION BY`, partitions, RLS and grants are hand-written. `kizuna_app`: SELECT, INSERT, UPDATE on `memory_trace`; SELECT, INSERT on `review_event`, `review_idempotency`, `exposure_event`; SELECT on `scheduler_params` (own and population rows, no write policy).
 - `review_event` is partitioned by month on `received_at` (UTC), plus `review_event_default`. `memory.ensure_review_event_partitions(from_at, months_ahead)` (owner only) creates missing months, each with forced RLS and no app or worker privilege. The migration made the current month and the next 24; the monthly job is W16. A month with rows already in the default partition cannot be created until they are moved.
 - A test that migrates part of the journal must cut it at a migration, not filter one out: Drizzle skips migrations older than the last one applied.
+- `0014_review_event_mode.sql` (W09-1): `review_event.mode` (`typed` or `mc`), not null, no default. Old rows are filled from `counts_for_scheduling` with `ALTER COLUMN … TYPE … USING`. RLS is forced, so a plain UPDATE by an owner that is not a superuser finds no rows: fill user-owned tables this way.
+- A CHECK added to a partitioned table names its columns without schema and table (drizzle-kit writes them in full, and Postgres then fails on the partitions).
 
 ## Drills schema (W08-2)
 - `0012_drills_schema.sql`: `drills.exercise_spec`, shared by all learners. No `user_id`, so no RLS; `kizuna_app` has SELECT and INSERT only, and no learner data may go into a spec.

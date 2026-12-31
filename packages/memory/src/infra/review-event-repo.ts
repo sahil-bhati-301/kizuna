@@ -1,5 +1,6 @@
 import type { UserTx } from '@kizuna/kernel/db';
 import type { Grade } from '../domain/grade.js';
+import type { Answer } from '../domain/learning.js';
 import { CURRENT_USER, json } from './types.js';
 
 /**
@@ -13,6 +14,7 @@ export interface ReviewEventRecord {
   readonly sessionId: string;
   readonly occurredAt: Date;
   readonly exerciseType: string;
+  readonly mode: Answer['mode'];
   readonly exerciseSpecHash: Uint8Array;
   readonly responseRaw: string | null;
   readonly responseNorm: string | null;
@@ -33,8 +35,16 @@ export interface ReviewEventRecord {
   readonly idempotencyKey: string;
 }
 
+/** One learner's answer times for one exercise type and input. */
+export interface RecentLatencies {
+  readonly exerciseType: string;
+  readonly mode: Answer['mode'];
+  /** Newest first. */
+  readonly latenciesMs: readonly number[];
+}
+
 const COLUMNS = `id, received_at AS "receivedAt", trace_id AS "traceId",
-  session_id AS "sessionId", occurred_at AS "occurredAt", exercise_type AS "exerciseType",
+  session_id AS "sessionId", occurred_at AS "occurredAt", exercise_type AS "exerciseType", mode,
   exercise_spec_hash AS "exerciseSpecHash", response_raw AS "responseRaw",
   response_norm AS "responseNorm", correct, grade, latency_ms AS "latencyMs", hints,
   error_classes AS "errorClasses", confused_with AS "confusedWith",
@@ -51,12 +61,12 @@ export const reviewEventRepo = {
   async insert(tx: UserTx, e: ReviewEventRecord): Promise<void> {
     await tx.query(
       `INSERT INTO memory.review_event
-         (id, received_at, user_id, trace_id, session_id, occurred_at, exercise_type,
+         (id, received_at, user_id, trace_id, session_id, occurred_at, exercise_type, mode,
           exercise_spec_hash, response_raw, response_norm, correct, grade, latency_ms, hints,
           error_classes, confused_with, counts_for_scheduling, pre_s, pre_d, pre_r, post_s,
           post_d, engine_version_set_id, experiment_arm, idempotency_key)
        VALUES ($1, $2, ${CURRENT_USER}, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
-               $16, $17, $18, $19, $20, $21, $22, $23, $24)`,
+               $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)`,
       [
         e.id,
         e.receivedAt,
@@ -64,6 +74,7 @@ export const reviewEventRepo = {
         e.sessionId,
         e.occurredAt,
         e.exerciseType,
+        e.mode,
         e.exerciseSpecHash,
         e.responseRaw,
         e.responseNorm,
@@ -114,6 +125,31 @@ export const reviewEventRepo = {
           AND user_id = ${CURRENT_USER}
         ORDER BY occurred_at, received_at, id`,
       [traceId, receivedSince],
+    );
+    return rows;
+  },
+
+  /**
+   * Of the learner's newest `scan` answers, the times of the last `perKind` of each exercise type
+   * and input. Answers without a time or slower than `maxMs` are left out.
+   */
+  async recentLatencies(
+    tx: UserTx,
+    { maxMs, perKind, scan }: Readonly<Record<'maxMs' | 'perKind' | 'scan', number>>,
+  ): Promise<RecentLatencies[]> {
+    const { rows } = await tx.query<RecentLatencies>(
+      `SELECT exercise_type AS "exerciseType", mode,
+              array_agg(latency_ms ORDER BY nth) AS "latenciesMs"
+         FROM (SELECT exercise_type, mode, latency_ms,
+                      row_number() OVER (PARTITION BY exercise_type, mode
+                                         ORDER BY occurred_at DESC, id DESC) AS nth
+                 FROM (SELECT id, occurred_at, exercise_type, mode, latency_ms
+                         FROM memory.review_event WHERE user_id = ${CURRENT_USER}
+                        ORDER BY occurred_at DESC, id DESC LIMIT $1) AS newest
+                WHERE latency_ms <= $2) AS usable
+        WHERE nth <= $3
+        GROUP BY exercise_type, mode`,
+      [scan, maxMs, perKind],
     );
     return rows;
   },
