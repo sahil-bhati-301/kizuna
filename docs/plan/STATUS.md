@@ -5,7 +5,6 @@ Phase 1 · Week W09 (Planner v1): all 6 WPs done, retro open · Updated: W09-4 (
 ## Next step
 - Next: the W09 retro and the W10 plan, when the owner asks. Decide there on a small rule for stuck items (backlog, W09-4).
 - W09-4 done: the simulation uses the app's own planner. The workload gate still **fails**, now only on recall: 94.5% to 97% of learners stay within their time and meet about 655 kanji, but recall is 65% (needs 80%), because about 1.5% of items get stuck and are missed every day. Without them: 88%. CI stays report-only. The brake stays at 45%.
-- Waiting for the owner: accept the W09-4 update of ADR-0002. It changes no default.
 - W09-3 done: random learners check every rule of a plan, and six golden plans change only with a new `PLANNER_VERSION`. How to repeat a failure: packages/drills/CLAUDE.md.
 - W09-2 done: a session follows `order` (`sequence` in `drills`): easy reviews at both ends, related questions 5 apart, a new kanji's typed question about five after its choice. `planner-3`.
 - W09-5 done: a known kanji missed and asked again in the same session counts once; the repeat is saved as practice (`counts_for_scheduling = false`). Read typed or choice from `mode`, never from that flag.
@@ -46,6 +45,7 @@ Phase 1 · Week W09 (Planner v1): all 6 WPs done, retro open · Updated: W09-4 (
 - Still true: `verify` green on `main` before merging; start `dockerd` before briefing implementers.
 
 ## Last decisions
+- ADR-0002 update (owner, 2026-12-31): accepted. The defaults stay: 5 new kanji a day, retention 0.90, launch set without readings and recognition.
 - W09 and W08 approvals (owner, 2026-12-31): plans approved; all OPEN-Q recommendations taken (10 and 12; details in the WP files).
 - Usage tracking removed (owner, 2026-12-30): no usage figures, light, stop notices or daily limits. The owner decides when a session stops or hands over. Checkpoints, handoffs, sizes, tests and reviews stay. Usage figures in W00–W06 files are history only.
 - Staging deferred to W15 (owner, 2026-12-30): the owner tests on their own computer until then; `deploy-staging.yml` runs only by hand. W15 gains W15-5 (staging go-live). Accepted risk: hosting problems show up later.
