@@ -4,14 +4,25 @@ import { useFocusOnMount } from './use-focus-on-mount';
 
 type LessonCardData = NonNullable<SessionItem['lessonCard']>;
 
-/** A new kanji, before its first question. */
-export function LessonCard({ card, onContinue }: { card: LessonCardData; onContinue: () => void }) {
+/** A kanji that is new or taught again, before its first question. */
+export function LessonCard({
+  card,
+  again,
+  onContinue,
+}: {
+  card: LessonCardData;
+  /** The learner has met it before and keeps missing it. */
+  again: boolean;
+  onContinue: () => void;
+}) {
   const heading = useFocusOnMount<HTMLHeadingElement>();
   return (
     <Card>
       <CardContent className="flex flex-col gap-6 p-6">
         <div className="flex flex-col items-center gap-2 text-center">
-          <p className="text-sm font-medium text-muted-foreground">New kanji</p>
+          <p className="text-sm font-medium text-muted-foreground">
+            {again ? 'Let’s look at this again' : 'New kanji'}
+          </p>
           <h1 ref={heading} tabIndex={-1} className="outline-none">
             <span lang="ja" className="block text-8xl leading-tight">
               {card.kanji}

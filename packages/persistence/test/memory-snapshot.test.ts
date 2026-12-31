@@ -231,6 +231,7 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
         startedAt: T0,
         dueAt: unratedRow.dueAt,
         reviewAt: unratedRow.dueAt,
+        missedDays: 0,
         belief: {
           recall: 0.5,
           alpha: 1,
@@ -254,6 +255,7 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
         dueAt: row.dueAt,
         // At the default target of 90% that is S days after the answer, to the millisecond.
         reviewAt: new Date(T0.getTime() + Math.ceil(row.stability! * DAY)),
+        missedDays: 0,
       });
       const lower = await as(u, (tx) => getSnapshot(tx, day(6), { learningDay, retention: 0.8 }));
       expect(lower.traces.find((t) => t.id === rated)!.reviewAt > second.reviewAt).toBe(true);
@@ -265,7 +267,7 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
       expect(second.belief.high).toBeGreaterThan(r);
     });
 
-    it('5,000 traces take one query and come back by ID', async () => {
+    it('5,000 traces, all due, take three queries and come back by ID', async () => {
       const u = randomUUID();
       // Every second trace is graduated with S = 10 days, reviewed at T0 with n_eff 1.
       await db.pool.query(
@@ -286,7 +288,8 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
         const result = await getSnapshot(counted, day(10), { learningDay });
         return { traces: result.traces, queries: count.queries };
       });
-      expect(queries).toBe(1);
+      // The traces, their answers and when their items were taught again: never one per trace.
+      expect(queries).toBe(3);
       expect(traces).toHaveLength(5000);
       const ids = traces.map((t) => t.id);
       expect(ids).toEqual([...ids].sort());

@@ -23,6 +23,13 @@ describe('dayTime (Q2a)', () => {
     ).toEqual({ reviewMs: 14_000, totalMs: 19_000 });
   });
 
+  it('counts the choice of an item taught again as review time (W10-5)', () => {
+    expect(dayTime([item('reteach', 4000), item('review', 7000), item('lesson', 5000)])).toEqual({
+      reviewMs: 11_000,
+      totalMs: 16_000,
+    });
+  });
+
   it('is zero for a day without items', () => {
     expect(dayTime([])).toEqual({ reviewMs: 0, totalMs: 0 });
   });
@@ -41,6 +48,7 @@ describe('dayTime (Q2a)', () => {
         'review' as const,
         'relearn' as const,
         'lesson' as const,
+        'reteach' as const,
       ),
       latencyMs: fc.integer({ min: 1, max: 120_000 }),
     });

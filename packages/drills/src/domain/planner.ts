@@ -16,6 +16,7 @@ import {
   itemKey,
   kanjiStartedToday,
   LEARNING_RECALL,
+  needsReteach,
   selectItems,
   type KnownItem,
   type PlannerConfig,
@@ -27,7 +28,7 @@ import {
 import { sequence, type SequenceItem } from './sequence.js';
 
 /** Stored with every session. Change it with any change that can alter a plan. */
-export const PLANNER_VERSION = 'planner-4';
+export const PLANNER_VERSION = 'planner-5';
 
 export type SessionFacet = 'meaning' | 'context' | 'word_meaning';
 
@@ -50,7 +51,10 @@ export interface PlannedItem {
    */
   readonly graduated?: boolean;
   readonly lessonCard: LessonCard | null;
-  /** Only on one item of a new word, the one asked first; the key is absent on all others. */
+  /**
+   * Only on one item of a word that is new or taught again: the one asked first, of a word taught
+   * again the first `RETEACH` one. The key is absent on all others.
+   */
   readonly wordCard?: WordCard;
   readonly exercises: readonly PlannedExercise[];
 }
@@ -135,7 +139,8 @@ export function planSession(
           id: `x${++exerciseCount}`,
           spec: generateExercise(content, { type, input, itemId } as ExerciseRequest, rng),
         }));
-        const lessonCard = reason === 'NEW' ? buildLessonCard(content, itemId) : null;
+        const hasCard = reason === 'NEW' || (reason === 'RETEACH' && itemType === 'kanji');
+        const lessonCard = hasCard ? buildLessonCard(content, itemId) : null;
         const graduated = traceId !== null && graduatedIds.has(traceId);
         items.push({
           itemType,
@@ -160,15 +165,20 @@ export function planSession(
       const carded = withWordCards(items, order, known, content);
       return { release: content.semver, items: carded, order, workload };
     }
-    // Rare: too few wrong choices in the release. Choose again without it.
-    known = known.filter((t) => !unavailable.has(itemKey(t)));
+    // Rare: too few wrong choices in the release. Choose again without it; an item taught again
+    // needs its choice only for that, so it stays as an ordinary review.
+    known = known.flatMap((t) => {
+      if (!unavailable.has(itemKey(t))) return [t];
+      return needsReteach(t) ? [{ ...t, missedDays: 0 }] : [];
+    });
     fresh = fresh.filter((t) => !unavailable.has(itemKey(t)));
   }
 }
 
 /**
  * Gives each new word (no trace of it in `known`) its one card: on the item whose exercise comes
- * first in the order.
+ * first in the order. A word taught again has it on the first of its items taught again: before
+ * another question it would give the answer away.
  */
 function withWordCards(
   items: readonly PlannedItem[],
@@ -177,12 +187,15 @@ function withWordCards(
   content: ReleaseIndex,
 ): PlannedItem[] {
   const met = new Set(known.filter((t) => t.itemType === 'word').map((t) => t.itemId));
+  const again = new Set<string>();
   const itemOf = new Map(items.flatMap((item) => item.exercises.map((e) => [e.id, item] as const)));
   const first = new Set<PlannedItem>();
   for (const id of order) {
     const item = itemOf.get(id)!;
-    if (item.itemType !== 'word' || met.has(item.itemId)) continue;
-    met.add(item.itemId);
+    if (item.itemType !== 'word') continue;
+    const cards = item.reason === 'RETEACH' ? again : met;
+    if (cards.has(item.itemId)) continue;
+    cards.add(item.itemId);
     first.add(item);
   }
   return items.map((item) =>

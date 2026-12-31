@@ -24,6 +24,8 @@ export type {
   LearningContext,
 } from './domain/learning.js';
 export { reviewAt } from './domain/review-at.js';
+export { missedDays } from './domain/missed-days.js';
+export type { CountingAnswer, TaughtAgain } from './domain/missed-days.js';
 export { traceStage } from './domain/stage.js';
 export type { Stage } from './domain/stage.js';
 export { clampOccurredAt } from './domain/clamp.js';

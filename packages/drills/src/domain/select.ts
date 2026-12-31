@@ -12,9 +12,9 @@ import {
 export const MAX_ITEMS = 200;
 /** Used until the learner has enough answers of a kind (W09-1 Q4a). */
 const DEFAULT_SPEED: Speed = { typed: 7, choice: 4 };
-/** Planned for the lesson card of a new kanji. */
+/** Planned for the lesson card of a kanji, new or taught again. */
 export const LESSON_CARD_SECONDS = 20;
-/** Planned for the one card of a new word, which its two items share. */
+/** Planned for the one card of a word, new or taught again, which its two items share. */
 export const WORD_CARD_SECONDS = 10;
 /** The chance of a right answer in Learning and for a new item (Q3a). */
 export const LEARNING_RECALL = 0.7;
@@ -22,6 +22,8 @@ export const LEARNING_RECALL = 0.7;
 const FILL_SHARE = 0.88;
 /** New items stop when expected reviews reach this share of the daily capacity (Q1a). */
 export const BRAKE_SHARE = 0.45;
+/** A due item missed on this many learning days in a row is taught again (W10-5 Q1a). */
+export const RETEACH_AFTER_DAYS = 3;
 const FORECAST_DAYS = 7;
 /** Below this recall a graduated item waits in catch-up mode: the others can still be saved. */
 const SALVAGEABLE_RECALL = 0.5;
@@ -39,8 +41,11 @@ export const EXERCISE_TYPE = {
 } as const satisfies Record<Facet, string>;
 type ExerciseType = (typeof EXERCISE_TYPE)[Facet];
 
-/** `CONTEXT_UNLOCK`: a new word whose kanji the learner knows. None is offered before W10-2. */
-export type ReasonCode = 'DUE' | 'OVERDUE' | 'NEW' | 'CONTEXT_UNLOCK';
+/**
+ * `RETEACH`: due and missed for days, so its card and choice come again. `CONTEXT_UNLOCK`: a new word
+ * whose kanji the learner knows. None is offered before W10-2.
+ */
+export type ReasonCode = 'DUE' | 'OVERDUE' | 'RETEACH' | 'NEW' | 'CONTEXT_UNLOCK';
 export type ExerciseInput = 'choice' | 'typed';
 /** Seconds for one answer. */
 export type Speed = Readonly<Record<ExerciseInput, number>>;
@@ -77,7 +82,9 @@ export const itemKey = (i: StudyItem): string => JSON.stringify([i.itemType, i.i
 
 /** An item with a trace, due or not. */
 export interface KnownItem
-  extends StudyItem, Pick<SnapshotTrace, 'id' | 'state' | 'step' | 'startedAt' | 'reviewAt'> {
+  extends
+    StudyItem,
+    Pick<SnapshotTrace, 'id' | 'state' | 'step' | 'startedAt' | 'reviewAt' | 'missedDays'> {
   /** The chance of a right answer now. */
   readonly recall: number;
 }
@@ -151,6 +158,15 @@ function weekOf(facet: Facet, typed: number, retention: number) {
   return { graduated, afterLearning };
 }
 
+/** Whether a due item needs its card again. */
+export const needsReteach = ({ missedDays }: Pick<KnownItem, 'missedDays'>): boolean =>
+  missedDays >= RETEACH_AFTER_DAYS;
+
+/** Names the kanji or word, whatever is asked about it. */
+const subjectKey = ({ itemType, itemId }: StudyItem) => JSON.stringify([itemType, itemId]);
+const cardSecondsOf = ({ itemType }: StudyItem) =>
+  itemType === 'word' ? WORD_CARD_SECONDS : LESSON_CARD_SECONDS;
+
 const byId = (a: KnownItem, b: KnownItem) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /** Learning traces first, longest due first; then graduated ones, lowest recall first (§6.2). */
@@ -197,8 +213,10 @@ export function selectItems(
   const speeds = speedTable(config.speeds);
   const costOf = (facet: Facet, inputs: readonly ExerciseInput[], recall: number) =>
     inputs.reduce((sum, input) => sum + speeds[EXERCISE_TYPE[facet]][input], 0) * (2 - recall);
-  const reviewOf = ({ facet, state, step, recall }: KnownItem) => {
-    const inputs = inputsFor(facet, state === 'learning' && step === 'mc');
+  /** Of a due item, without its card. */
+  const reviewOf = (t: KnownItem) => {
+    const { facet, state, step, recall } = t;
+    const inputs = inputsFor(facet, needsReteach(t) || (state === 'learning' && step === 'mc'));
     return {
       inputs,
       seconds: costOf(facet, inputs, state === 'learning' ? LEARNING_RECALL : recall),
@@ -207,13 +225,17 @@ export function selectItems(
 
   const due = known.filter((t) => t.reviewAt <= now);
   const capacity = dailyGoalSeconds ?? MAX_ITEMS * speeds.E1.typed;
-  const catchUp = due.reduce((sum, t) => sum + reviewOf(t).seconds, 0) > BACKLOG_LIMIT * capacity;
+  const reteach = new Map(due.filter(needsReteach).map((t) => [subjectKey(t), t]));
+  /** One card for each kanji or word taught again, whatever the number of its items. */
+  const reteachCards = [...reteach.values()].reduce((sum, t) => sum + cardSecondsOf(t), 0);
+  const dueSeconds = due.reduce((sum, t) => sum + reviewOf(t).seconds, reteachCards);
+  const catchUp = dueSeconds > BACKLOG_LIMIT * capacity;
 
   const weeks = Object.fromEntries(
     FACET_FAMILIES.map((f) => [f, weekOf(f, speeds[EXERCISE_TYPE[f]].typed, retention)]),
   ) as Record<Facet, ReturnType<typeof weekOf>>;
   const dayEnds = Array.from({ length: FORECAST_DAYS }, (_, i) => learningDay(now, i + 1));
-  let weekSeconds = 0;
+  let weekSeconds = reteachCards;
   for (const t of known) {
     const day = dayEnds.findIndex((end) => t.reviewAt < end);
     if (day < 0) continue;
@@ -232,33 +254,35 @@ export function selectItems(
     secondsLeft -= item.seconds;
     return true;
   };
+  /** Kanji and words whose card is planned again. */
+  const carded = new Set<string>();
   // In order and without gaps: a later item never takes the place of one that did not fit.
-  const allDue = inDueOrder(due, catchUp).every((t) =>
-    add({
-      itemType: t.itemType,
-      itemId: t.itemId,
-      facet: t.facet,
-      // More than one learning day late: a whole learning day has passed in between.
-      reason: now >= learningDay(t.reviewAt, 2) ? 'OVERDUE' : 'DUE',
-      traceId: t.id,
-      ...reviewOf(t),
-    }),
-  );
+  const allDue = inDueOrder(due, catchUp).every((t) => {
+    const { itemType, itemId, facet } = t;
+    const { inputs, seconds } = reviewOf(t);
+    const item = { itemType, itemId, facet, traceId: t.id, inputs };
+    if (needsReteach(t)) {
+      const subject = subjectKey(t);
+      const card = carded.has(subject) ? 0 : cardSecondsOf(t);
+      carded.add(subject);
+      return add({ ...item, reason: 'RETEACH', seconds: card + seconds });
+    }
+    // More than one learning day late: a whole learning day has passed in between.
+    return add({ ...item, reason: now >= learningDay(t.reviewAt, 2) ? 'OVERDUE' : 'DUE', seconds });
+  });
 
   const limitSeconds = (config.brakeShare ?? BRAKE_SHARE) * capacity;
   if (allDue && !catchUp) {
     let newLeft = config.newPerDayMax - kanjiStartedToday(known, config, now);
     /** Words the learner has met, or whose card is planned: they need no card any more. */
     const metWords = new Set(known.filter((t) => t.itemType === 'word').map((t) => t.itemId));
-    const cardSeconds = ({ itemType, itemId }: StudyItem) => {
-      if (itemType !== 'word') return LESSON_CARD_SECONDS;
-      return metWords.has(itemId) ? 0 : WORD_CARD_SECONDS;
-    };
     for (const item of fresh) {
       const withItem = weekSeconds + weeks[item.facet].afterLearning[0]!;
       if (newLeft <= 0 || withItem / FORECAST_DAYS >= limitSeconds) break;
       const inputs = inputsFor(item.facet, true);
-      const seconds = cardSeconds(item) + costOf(item.facet, inputs, LEARNING_RECALL);
+      const isMet = item.itemType === 'word' && metWords.has(item.itemId);
+      const seconds =
+        (isMet ? 0 : cardSecondsOf(item)) + costOf(item.facet, inputs, LEARNING_RECALL);
       const reason = item.itemType === 'word' ? 'CONTEXT_UNLOCK' : 'NEW';
       if (!add({ ...item, reason, traceId: null, inputs, seconds })) break;
       if (item.itemType === 'word') metWords.add(item.itemId);

@@ -15,6 +15,8 @@ Synthetic learners for simulation and benchmarks (arch §8.2, §8.6). **Dev and 
 - One session per study day, all by the app's rules: `selectItems`, `sequence` and `isPractice` from `drills`; `applyAnswer` and `reviewAt` from `memory`. Never write a second copy of a choosing rule here.
 - Two rules have no shared code and must be changed here too: a missed question's return (`domain/session.ts`, from apps/web `session-machine.ts`) and the learner's own speed (`domain/speed.ts`, from `getAnswerSpeeds`).
 - The simulation's own rules until W10-2: words unlock at meaning S ≥ 3 days, wait behind new kanji, and do not count towards `newLimit`.
+- Teaching again (W10-5): the app's rule decides; `missedDays` from `memory` counts. What the card does to the hidden memory is `memory.reteachStrength` (0.5; ADR-0003, an assumption). `pnpm sim:workload --reteach 0` shows the gate without it: report both.
+- The choice after a card shown again has the kind `reteach`: review time, but not in the recall report.
 - `brakeShare` tries another brake than the planner's. `hardStop` ends a session at the time limit, which the app does not do.
 - The gate (`judgeGate`) has three parts: time, recall (≥ 80% of due reviews) and progress (≥ 200 kanji in 180 days for the middle learner). It fails on recall today: docs/plan/wp/W09-4.md, Handoff. Do not change the learners to make it pass.
 - `pnpm sim:workload` runs three seeds, `pnpm sim:facets` 30 settings, on all processor cores (`cli/run-gates.ts`); the result does not depend on how many. About 0.5 s per learner on four cores.
@@ -38,6 +40,7 @@ Synthetic learners for simulation and benchmarks (arch §8.2, §8.6). **Dev and 
 | `dontKnowRate`        | 0.3                                                                       | Q2a                                  |
 | `memory.c`            | 5.5                                                                       | W09-6 Q1a, fixed                     |
 | `memory` (rest)       | b 0.01, lapseFraction 0.3, initialStability 3 days                        | provisional in W04-2, fixed by W09-6 |
+| `memory.reteachStrength` | 0.5 | ADR-0003 |
 | `learner`             | abilityMedian 3, abilitySigma 0.25                                        | provisional in W04-2, fixed by W09-6 |
 | `item.difficultyMean` | 0.3                                                                       | provisional in W04-2, fixed by W09-6 |
 | `facetDifficulty`     | context 0.2, reading_on 0.2, reading_kun 0.4, others 0                    | provisional in W04-2, fixed by W09-6 |

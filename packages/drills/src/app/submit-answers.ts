@@ -8,6 +8,7 @@ import {
 import type { UserTx } from '@kizuna/kernel/db';
 import {
   clampOccurredAt,
+  exposureRepo,
   recordReviews,
   reviewIdempotencyRepo,
   startTraces,
@@ -24,12 +25,13 @@ import {
   type PlacedExercise,
   type SubmittedAnswer,
 } from '../domain/answers.js';
+import type { PlannedItem } from '../domain/planner.js';
 import { itemKey } from '../domain/select.js';
 import { addToProgress, type SavedAnswer } from '../domain/progress.js';
 import { acceptsAnswers } from '../domain/windows.js';
 import { GRADER_VERSION } from '../grading/index.js';
 import { hashSpec } from '../infra/exercise-spec-repo.js';
-import { sessionRepo } from '../infra/session-repo.js';
+import { sessionRepo, type SessionRecord } from '../infra/session-repo.js';
 
 interface AnswerRef {
   readonly idempotencyKey: string;
@@ -94,6 +96,37 @@ async function startNewItems(
     fresh.map(({ item }) => item),
   );
   return new Map(traces.map((t) => [itemKey(t), t.id]));
+}
+
+/**
+ * Saves that the cards of items taught again were shown: once for each kanji or word, with the first
+ * answer to one of its items taught again (W10-5). The time is the session's start, so that the
+ * order of arrival does not matter. The caller holds the session's lock.
+ */
+async function saveCardsShownAgain(
+  tx: UserTx,
+  { newId }: Pick<EventDeps, 'newId'>,
+  { id: sessionId, startedAt, plan, progress }: SessionRecord,
+  saved: readonly SavedAnswer[],
+): Promise<void> {
+  const nowAnswered = new Set(saved.map((a) => a.exerciseId));
+  const shownBefore = new Set<string>();
+  const shownNow = new Map<string, Pick<PlannedItem, 'itemType' | 'itemId'>>();
+  for (const { itemType, itemId, reason, exercises } of plan.items) {
+    if (reason !== 'RETEACH') continue;
+    const key = JSON.stringify([itemType, itemId]);
+    if (exercises.some((e) => progress[e.id])) shownBefore.add(key);
+    if (exercises.some((e) => nowAnswered.has(e.id))) shownNow.set(key, { itemType, itemId });
+  }
+  for (const [key, item] of shownNow)
+    if (!shownBefore.has(key))
+      await exposureRepo.insert(tx, {
+        id: newId(),
+        ...item,
+        kind: 'lesson',
+        sessionId,
+        occurredAt: startedAt,
+      });
 }
 
 /**
@@ -217,8 +250,10 @@ export async function submitAnswers(
       reviewAt,
     });
   });
-  if (saved.length > 0)
+  if (saved.length > 0) {
+    await saveCardsShownAgain(tx, deps, session, saved);
     await sessionRepo.setProgress(tx, session.id, addToProgress(session.progress, saved));
+  }
 
   return { outcomes: answers.map((answer) => outcomeOf.get(answer)!), events };
 }

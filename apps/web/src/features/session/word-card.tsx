@@ -4,14 +4,25 @@ import { useFocusOnMount } from './use-focus-on-mount';
 
 type WordCardData = NonNullable<SessionItem['wordCard']>;
 
-/** A new word, before its first question. */
-export function WordCard({ card, onContinue }: { card: WordCardData; onContinue: () => void }) {
+/** A word that is new or taught again, before its first question. */
+export function WordCard({
+  card,
+  again,
+  onContinue,
+}: {
+  card: WordCardData;
+  /** The learner has met it before and keeps missing it. */
+  again: boolean;
+  onContinue: () => void;
+}) {
   const heading = useFocusOnMount<HTMLHeadingElement>();
   return (
     <Card>
       <CardContent className="flex flex-col gap-6 p-6">
         <div className="flex flex-col items-center gap-2 text-center">
-          <p className="text-sm font-medium text-muted-foreground">New word</p>
+          <p className="text-sm font-medium text-muted-foreground">
+            {again ? 'Let’s look at this again' : 'New word'}
+          </p>
           <h1 ref={heading} tabIndex={-1} className="max-w-full break-words outline-none">
             <span lang="ja" className="block text-5xl leading-tight">
               {card.text}

@@ -1,5 +1,5 @@
 // W09-3 AC 1-3: what every plan keeps, for random learners. Each rule is worked out here again from
-// the learner's traces, by the design pins of W09-1 and W09-2, and not taken from the planner.
+// the learner's traces, by the design pins of W09-1, W09-2 and W10-5, and not taken from the planner.
 import { FAMILY_PARAMS, nextInterval, type Facet } from '@kizuna/memory';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -8,6 +8,7 @@ import {
   planSession,
   selectItems,
   sequence,
+  type PlannedItem,
   type ReasonCode,
   type SequenceItem,
   type StudyItem,
@@ -40,10 +41,16 @@ interface Plan {
     readonly reason: ReasonCode;
     readonly traceId: string | null;
     readonly inputs: readonly ('choice' | 'typed')[];
+    /** Which card comes with it; absent where the planner makes none. */
+    readonly card?: 'kanji' | 'word' | 'both' | null;
   })[];
   readonly order: readonly string[];
   readonly workload: Workload;
 }
+const cardOf = ({ lessonCard, wordCard }: PlannedItem) => {
+  if (lessonCard && wordCard) return 'both';
+  return lessonCard ? 'kanji' : wordCard ? 'word' : null;
+};
 interface Planner {
   readonly name: string;
   /** What it can ask for; it passes over other traces. */
@@ -89,7 +96,11 @@ const PLANNERS: readonly Planner[] = [
     plan: ({ traces, config, now }, seed) => {
       const { items, order, workload } = planSession({ traces }, release, config, now, seed);
       return {
-        items: items.map((i) => ({ ...i, inputs: i.exercises.map((e) => e.spec.input) })),
+        items: items.map((i) => ({
+          ...i,
+          inputs: i.exercises.map((e) => e.spec.input),
+          card: cardOf(i),
+        })),
         order: order!,
         workload: workload!,
       };
@@ -126,10 +137,20 @@ const speedOf = ({ config }: Learner, facet: Facet, input: 'choice' | 'typed') =
 /** Seconds for one answer to each input, and for likely repeats. */
 const costOf = (l: Learner, facet: Facet, inputs: readonly ('choice' | 'typed')[], p: number) =>
   inputs.reduce((sum, input) => sum + speedOf(l, facet, input), 0) * (2 - p);
-const inputsOf = ({ state, step, facet }: KnownTrace) =>
-  state === 'learning' && step === 'mc' && facet !== 'context'
+/** Missed on three learning days in a row (W10-5); the learners count only what is due. */
+const isTaughtAgain = (t: KnownTrace) => t.missedDays >= 3;
+const inputsOf = (t: KnownTrace) =>
+  (isTaughtAgain(t) || (t.state === 'learning' && t.step === 'mc')) && t.facet !== 'context'
     ? (['choice', 'typed'] as const)
     : (['typed'] as const);
+/** One card for each kanji (20 s) and word (10 s) taught again, whatever the number of its items. */
+const cardSeconds = (traces: readonly KnownTrace[]) => {
+  const subjects = new Set(
+    traces.filter(isTaughtAgain).map(({ itemType, itemId }) => `${itemType} ${itemId}`),
+  );
+  return [...subjects].reduce((sum, s) => sum + (s.startsWith('kanji') ? 20 : 10), 0);
+};
+/** Without its card. */
 const reviewCost = (l: Learner, t: KnownTrace) => costOf(l, t.facet, inputsOf(t), chance(t));
 
 const dueOf = ({ traces, now }: Learner, { facets }: Planner) =>
@@ -138,27 +159,32 @@ const dueOf = ({ traces, now }: Learner, { facets }: Planner) =>
 const capacityOf = (l: Learner) =>
   l.config.dailyGoalSeconds ?? 200 * speedOf(l, 'meaning', 'typed');
 const isCatchUp = (l: Learner, planner: Planner) =>
-  dueOf(l, planner).reduce((sum, t) => sum + reviewCost(l, t), 0) > 2 * capacityOf(l);
+  dueOf(l, planner).reduce((sum, t) => sum + reviewCost(l, t), cardSeconds(dueOf(l, planner))) >
+  2 * capacityOf(l);
+const reviewsIn = (l: Learner, { items }: Plan) =>
+  items.flatMap((i) => l.traces.find((t) => t.id === i.traceId) ?? []);
 /** What the planned items cost, and how much there is to fill. */
-const spent = (l: Learner, { items }: Plan) => {
+const spent = (l: Learner, plan: Plan) => {
   // A new word has one card of 10 s, whatever the number of its items; a met word has none.
   const carded = new Set(l.traces.filter((t) => t.itemType === 'word').map((t) => t.itemId));
-  const cardOf = ({ itemType, itemId }: StudyItem) => {
+  const newCard = ({ itemType, itemId }: StudyItem) => {
     if (itemType === 'kanji') return 20;
     if (carded.has(itemId)) return 0;
     carded.add(itemId);
     return 10;
   };
-  return items.reduce((sum, i) => {
-    const trace = l.traces.find((t) => t.id === i.traceId);
-    return sum + (trace ? reviewCost(l, trace) : cardOf(i) + costOf(l, i.facet, i.inputs, 0.7));
-  }, 0);
+  const reviews = reviewsIn(l, plan);
+  return (
+    reviews.reduce((sum, t) => sum + reviewCost(l, t), cardSeconds(reviews)) +
+    newIn(plan).reduce((sum, i) => sum + newCard(i) + costOf(l, i.facet, i.inputs, 0.7), 0)
+  );
 };
 const timeOf = ({ config }: Learner) => 0.88 * (config.budgetSeconds ?? Infinity);
 const ROUNDING = 1e-6;
 
-/** Expected review seconds a day over the coming week (W09-1 design pins). */
-function forecast(l: Learner, plan: Plan, { facets }: Planner): number {
+/** Expected review seconds a day over the coming week (design pins of W09-1 and W10-5). */
+function forecast(l: Learner, plan: Plan, planner: Planner): number {
+  const { facets } = planner;
   const { retention, learningDay } = l.config;
   const weekOf = (facet: Facet) => {
     const typed = speedOf(l, facet, 'typed');
@@ -182,7 +208,8 @@ function forecast(l: Learner, plan: Plan, { facets }: Planner): number {
   };
   const reviews = l.traces.filter((t) => facets.has(t.facet)).map(ofTrace);
   const added = newIn(plan).map((i) => weekOf(i.facet).afterLearning(0));
-  return [...reviews, ...added].reduce((a, b) => a + b, 0) / 7;
+  const cards = cardSeconds(dueOf(l, planner));
+  return [...reviews, ...added].reduce((a, b) => a + b, cards) / 7;
 }
 
 // What a plan takes (AC 2).
@@ -227,6 +254,59 @@ rule(
   },
 );
 
+rule('gives each item its reason: missed on three days in a row, it is taught again', (l, plan) => {
+  const byId = new Map(l.traces.map((t) => [t.id, t]));
+  for (const { traceId, itemType, reason } of plan.items) {
+    if (traceId === null) {
+      expect(reason).toBe(itemType === 'word' ? 'CONTEXT_UNLOCK' : 'NEW');
+      continue;
+    }
+    const trace = byId.get(traceId)!;
+    const isLate = l.now >= l.config.learningDay(trace.reviewAt, 2);
+    expect(reason).toBe(isTaughtAgain(trace) ? 'RETEACH' : isLate ? 'OVERDUE' : 'DUE');
+  }
+});
+
+rule(
+  'asks a new item and one taught again as a choice first, a word reading only typed',
+  (l, plan) => {
+    for (const { traceId, facet, inputs } of plan.items) {
+      const trace = l.traces.find((t) => t.id === traceId);
+      const asNew = facet === 'context' ? ['typed'] : ['choice', 'typed'];
+      expect(inputs).toEqual(trace ? inputsOf(trace) : asNew);
+    }
+  },
+);
+
+rule(
+  'has one card for each kanji and word that is new or taught again, before its questions',
+  (l, plan) => {
+    if (plan.items.every((i) => i.card === undefined)) return;
+    const met = new Set(l.traces.filter((t) => t.itemType === 'word').map((t) => t.itemId));
+    const ids = idsOf(toOrder(l, plan.items));
+    let at = 0;
+    const firstPlace = new Map(
+      plan.items.map((item) => {
+        const own = ids.slice(at, (at += item.inputs.length));
+        return [item, Math.min(...own.map((id) => plan.order.indexOf(id)))] as const;
+      }),
+    );
+    /** The items that have a part in a card. */
+    const taught = plan.items.filter(
+      (i) => i.reason === 'RETEACH' || (isNew(i) && !(i.itemType === 'word' && met.has(i.itemId))),
+    );
+    for (const item of plan.items) {
+      const sharing = taught.filter(
+        (i) => i.itemType === item.itemType && i.itemId === item.itemId,
+      );
+      const isFirst =
+        taught.includes(item) &&
+        sharing.every((other) => firstPlace.get(other)! >= firstPlace.get(item)!);
+      expect(item.card, keyOf(item)).toBe(isFirst ? item.itemType : null);
+    }
+  },
+);
+
 rule('has new items only after everything that is due', (l, plan, planner) => {
   const firstNew = plan.items.findIndex(isNew);
   if (firstNew < 0) return;
@@ -262,8 +342,11 @@ rule('takes the most urgent first, until the next one does not fit', (l, plan, p
   const reviews = plan.items.filter((i) => !isNew(i)).map((i) => i.traceId);
   expect(reviews).toEqual(inOrder.slice(0, reviews.length).map((t) => t.id));
   const next = inOrder[reviews.length];
-  if (next && reviews.length < MAX_ITEMS)
-    expect(spent(l, plan) + reviewCost(l, next)).toBeGreaterThan(timeOf(l) - ROUNDING);
+  if (next && reviews.length < MAX_ITEMS) {
+    const planned = reviewsIn(l, plan);
+    const card = cardSeconds([...planned, next]) - cardSeconds(planned);
+    expect(spent(l, plan) + reviewCost(l, next) + card).toBeGreaterThan(timeOf(l) - ROUNDING);
+  }
 });
 
 // The order of a plan (AC 2, rules of W09-2).
@@ -386,7 +469,7 @@ describe('every rule, for random learners', () => {
   );
 
   it('the learners cover what the rules are about', { timeout: 60_000 }, () => {
-    const learners = fc.sample(anyLearner, { numRuns: 150, seed: 1 });
+    const learners = fc.sample(anyLearner, { numRuns: 200, seed: 1 });
     const plans = learners.map((l) => [l, PLANNERS[1]!, PLANNERS[1]!.plan(l, 1)] as const);
     const count = (test: (l: Learner, p: Plan, planner: Planner) => boolean) =>
       plans.filter(([l, planner, p]) => test(l, p, planner)).length;
@@ -407,6 +490,33 @@ describe('every rule, for random learners', () => {
           `${facet} ${step}`,
         ).toBeGreaterThan(20);
       }
+    // Taught again (W10-5): each facet, in Learning and graduated, planned and left out.
+    for (const facet of ALL_FACETS)
+      for (const state of ['learning', 'graduated'] as const)
+        expect(
+          count((l, _, planner) =>
+            dueOf(l, planner).some(
+              (t) => t.facet === facet && t.state === state && isTaughtAgain(t),
+            ),
+          ),
+          `${facet} ${state} taught again`,
+        ).toBeGreaterThan(10);
+    const again = (p: Plan) => p.items.filter((i) => i.reason === 'RETEACH');
+    for (const facet of ALL_FACETS)
+      expect(
+        count((_, p) => again(p).some((i) => i.facet === facet)),
+        `${facet} planned`,
+      ).toBeGreaterThan(10);
+    const sharesCard = (itemType: string) => (_: Learner, p: Plan) => {
+      const ids = again(p).flatMap((i) => (i.itemType === itemType ? [i.itemId] : []));
+      return new Set(ids).size < ids.length;
+    };
+    expect(count(sharesCard('word'))).toBeGreaterThan(10);
+    expect(count(sharesCard('kanji'))).toBeGreaterThan(10);
+    expect(count((_, p) => again(p).length > 0 && newIn(p).length > 0)).toBeGreaterThan(5);
+    expect(count((_, p) => again(p).length > 0 && p.workload.catchUp)).toBeGreaterThan(1);
+    // One day short of it.
+    expect(count((l) => l.traces.some((t) => t.missedDays === 2))).toBeGreaterThan(20);
     const isLate = (l: Learner) =>
       l.traces.some((t) => t.reviewAt < l.config.learningDay(new Date(+l.now - 7 * 86_400_000), 0));
     expect(count(isLate)).toBeGreaterThan(20);

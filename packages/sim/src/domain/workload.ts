@@ -6,6 +6,7 @@ import {
   LESSON_CARD_SECONDS,
   selectItems,
   sequence,
+  WORD_CARD_SECONDS,
   type KnownItem,
   type StudyItem,
 } from '@kizuna/drills';
@@ -14,13 +15,16 @@ import {
   applyAnswer,
   FAMILY_PARAMS,
   gradeAnswer,
+  missedDays,
   retrievability,
   reviewAt,
   scheduleTyped,
   startTrace,
   type Answer,
+  type CountingAnswer,
   type FacetFamily,
   type LearningDay,
+  type TaughtAgain,
   type Trace,
 } from '@kizuna/memory';
 import { simulateAdherence, type AdherenceDay } from './adherence.js';
@@ -38,6 +42,7 @@ import { dayTime, type DayItem, type ExerciseMode } from './day.js';
 import { drawLatencyMs } from './latency.js';
 import {
   recallProbability,
+  reteachGroundTruth,
   reviewGroundTruth,
   startGroundTruth,
   type GroundTruthTrace,
@@ -58,7 +63,7 @@ import { createSpeedLog } from './speed.js';
 
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
-const LESSON_CARD_MS = LESSON_CARD_SECONDS * 1000;
+const CARD_MS = { kanji: LESSON_CARD_SECONDS * 1000, word: WORD_CARD_SECONDS * 1000 };
 /** Q3a: a break of at least this many days grants a catch-up grace window. */
 const GRACE_BREAK_DAYS = 3;
 /** Q3a, Q6b: the grace window is the first 3 study days back. */
@@ -136,8 +141,9 @@ export interface SimDay {
   /** Kanji whose lesson ran today, in curriculum order. */
   readonly newKanji: readonly string[];
   readonly items: readonly DayItem[];
+  /** With the cards shown again. */
   readonly reviewMs: number;
-  /** Every answer, and the time for the lesson card of each new kanji. */
+  /** Every answer, and the time for the card of each new kanji and word. */
   readonly totalMs: number;
 }
 
@@ -170,6 +176,10 @@ interface SimTrace extends KnownItem {
   step: Trace['step'];
   reviewAt: Date;
   recall: number;
+  missedDays: number;
+  /** What `missedDays` is worked out from. */
+  readonly counting: CountingAnswer[];
+  readonly taughtAgain: TaughtAgain[];
 }
 
 /** An item of one session; `st` is null until a new item has its first answer. */
@@ -178,6 +188,8 @@ interface SessionItem {
   readonly kind: DayItem['kind'];
   /** Whether the item had left Learning when the session was planned (W09-5). */
   readonly graduated: boolean;
+  /** Its card is shown again (W10-5). */
+  readonly reteach: boolean;
   st: SimTrace | null;
 }
 interface Question extends Step {
@@ -250,6 +262,8 @@ export function simulateLearner(
   /** Kanji whose meaning was rated since the last unlock check (catch-up days defer it). */
   const unlockCandidates = new Set<string>();
   const speedLog = createSpeedLog();
+  /** Words whose card the learner has seen. */
+  const metWords = new Set<string>();
 
   /** The first answer to a new item starts its trace (W08-3 Q2a). */
   const startItem = (item: SimItem, at: Date): SimTrace => {
@@ -268,6 +282,9 @@ export function simulateLearner(
       step: trace.step,
       reviewAt: trace.dueAt,
       recall: 0,
+      missedDays: 0,
+      counting: [],
+      taughtAgain: [],
     };
     known.push(st);
     traceOf.set(item.traceId, st);
@@ -287,7 +304,14 @@ export function simulateLearner(
       };
     }
     const now = new Date(start + d * DAY_MS);
-    for (const st of known) if (st.reviewAt <= now) st.recall = recallNow(st, now);
+    const sessionId = String(d);
+    for (const st of known) {
+      // As in `getSnapshot`: only for what is due.
+      st.missedDays = 0;
+      if (st.reviewAt > now) continue;
+      st.recall = recallNow(st, now);
+      st.missedDays = missedDays(st.counting, st.taughtAgain, learningDay);
+    }
 
     const offeredKanji = kanjiLessons.slice(0, config.newLimit);
     const offered = new Set(offeredKanji.map((k) => k.literal));
@@ -310,6 +334,7 @@ export function simulateLearner(
 
     const freshByKey = new Map(fresh.map((item) => [`${item.itemId} ${item.facet}`, item]));
     const questions = new Map<string, Question>();
+    const reteachItems: SessionItem[] = [];
     const toOrder = selected.map((s) => {
       const st = s.traceId === null ? null : known[Number(s.traceId)]!;
       const item = st?.item ?? freshByKey.get(`${s.itemId} ${s.facet}`)!;
@@ -318,8 +343,10 @@ export function simulateLearner(
         item,
         kind: st === null ? 'lesson' : graduated ? 'review' : 'learning',
         graduated,
+        reteach: s.reason === 'RETEACH',
         st,
       };
+      if (sessionItem.reteach) reteachItems.push(sessionItem);
       // Recognition has no typed form; the planner does not know that yet (W30).
       const inputs = s.facet === 'recognition' ? (['choice'] as const) : s.inputs;
       return {
@@ -341,13 +368,35 @@ export function simulateLearner(
     /** Q8a: traces whose ground truth already lapsed today. */
     const lapsedToday = new Set<SimTrace>();
     let elapsed = 0;
+    /** Kanji and words whose card was shown again today. */
+    const cardedAgain = new Set<string>();
+    let [newCardMs, cardAgainMs] = [0, 0];
     while (steps.length > 0 && !(config.hardStop && elapsed >= goalMs)) {
       const [question, ...rest] = steps;
       const { item: asked, input, repeat } = question!;
       const { facet, itemType, itemId, traceId } = asked.item;
       if (itemType === 'kanji' && offered.has(itemId) && !newKanji.has(itemId)) {
         newKanji.add(itemId);
-        elapsed += LESSON_CARD_MS;
+        newCardMs += CARD_MS.kanji;
+        elapsed += CARD_MS.kanji;
+      }
+      if (itemType === 'word' && !metWords.has(itemId)) {
+        metWords.add(itemId);
+        newCardMs += CARD_MS.word;
+        elapsed += CARD_MS.word;
+      }
+      const subject = `${itemType} ${itemId}`;
+      if (asked.reteach && !cardedAgain.has(subject)) {
+        cardedAgain.add(subject);
+        cardAgainMs += CARD_MS[itemType];
+        elapsed += CARD_MS[itemType];
+        const isSame = (i: SimItem) => i.itemType === itemType && i.itemId === itemId;
+        const cardAt = new Date(now.getTime() + elapsed);
+        for (const { st: taught } of reteachItems.filter((i) => isSame(i.item)))
+          taught!.truth = reteachGroundTruth(taught!.truth, cardAt, sim.memory);
+        // The card is about the kanji or word, so all its counts start again, as in the app.
+        for (const other of known)
+          if (isSame(other.item)) other.taughtAgain.push({ sessionId, occurredAt: now });
       }
       const at = new Date(now.getTime() + elapsed);
       const st = (asked.st ??= startItem(asked.item, at));
@@ -362,11 +411,15 @@ export function simulateLearner(
       const latencyMs = Math.max(1, Math.round(drawLatencyMs(rng, mode, sim.latency)));
       const correct = result === 'correct';
       const practice = isPractice(asked, { repeat });
-      const kind = repeat ? 'relearn' : asked.kind;
+      // The only question about recognition is a choice, so that one is a review.
+      const isCardChoice = asked.reteach && mode === 'mc' && facet !== 'recognition';
+      const kind = isCardChoice ? 'reteach' : repeat ? 'relearn' : asked.kind;
       const lateDays = kind === 'review' ? (at.getTime() - st.reviewAt.getTime()) / DAY_MS : null;
 
       const grade = gradeAnswer({ result, hinted: false, attempt: 1 });
       st.trace = nextTrace(st.trace, facet, { mode, grade, at, practice }, retention);
+      if (!practice && (mode === 'typed' || facet === 'recognition'))
+        st.counting.push({ sessionId, occurredAt: at, grade });
       st.state = st.trace.state;
       st.step = st.trace.step;
       st.reviewAt = reviewAt(st.trace, facet, retention, learningDay);
@@ -443,8 +496,8 @@ export function simulateLearner(
       catchUp: workload.catchUp,
       newKanji: introduced.map((k) => k.literal),
       items,
-      reviewMs: time.reviewMs,
-      totalMs: time.totalMs + newKanji.size * LESSON_CARD_MS,
+      reviewMs: time.reviewMs + cardAgainMs,
+      totalMs: time.totalMs + cardAgainMs + newCardMs,
     };
   });
   const traces = known.map(({ item, facet, trace }) => ({ id: item.traceId, facet, trace }));
@@ -620,6 +673,8 @@ export interface WorkloadSummary {
     readonly retention: number;
     readonly brakeShare: number;
     readonly hardStop: boolean;
+    /** ADR-0003: what the results assume about teaching again. */
+    readonly reteachStrength: number;
   };
   /** `pass` only if every part of `gate` passes. */
   readonly verdict: 'pass' | 'fail';
@@ -716,6 +771,7 @@ export function summariseGate(
       retention: config.retention,
       brakeShare: config.brakeShare ?? BRAKE_SHARE,
       hardStop: config.hardStop,
+      reteachStrength: config.sim.memory.reteachStrength,
     },
     verdict,
     gate,

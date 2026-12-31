@@ -43,8 +43,8 @@ describe('session (W09-2)', () => {
       expect(sessionSchema.safeParse({ ...session, order }).success).toBe(false);
   });
 
-  it('gives a reason for a new word; a repeat is not in the plan', () => {
-    for (const reason of ['DUE', 'OVERDUE', 'NEW', 'CONTEXT_UNLOCK'])
+  it('gives a reason for a new word and for an item taught again (W10-5); a repeat is not in the plan', () => {
+    for (const reason of ['DUE', 'OVERDUE', 'NEW', 'CONTEXT_UNLOCK', 'RETEACH'])
       expect(reasonCodeSchema.safeParse(reason).success).toBe(true);
     expect(reasonCodeSchema.safeParse('RELEARN').success).toBe(false);
   });

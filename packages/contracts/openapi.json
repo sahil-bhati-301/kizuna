@@ -1126,6 +1126,7 @@
             "enum": [
               "DUE",
               "OVERDUE",
+              "RETEACH",
               "NEW",
               "CONTEXT_UNLOCK"
             ]

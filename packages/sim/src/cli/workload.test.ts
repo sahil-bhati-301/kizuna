@@ -62,16 +62,32 @@ describe('sim:workload CLI', () => {
     expect(code).toBe(all ? 0 : 1);
   }, 60_000);
 
-  it('hands --brake, --hard-stop, --new-limit and --facets to the simulation', async () => {
+  it('hands --brake, --hard-stop, --new-limit, --reteach and --facets to the simulation', async () => {
     const usual = (await run([...TINY, '--seed', '1'])).parsed.runs[0]!.summary.config;
-    expect(usual).toMatchObject({ newLimit: 5, brakeShare: BRAKE_SHARE, hardStop: false });
-    const args = ['--brake', '0.5', '--hard-stop', '--new-limit', '7', '--facets', 'meaning'];
+    expect(usual).toMatchObject({
+      newLimit: 5,
+      brakeShare: BRAKE_SHARE,
+      hardStop: false,
+      reteachStrength: 0.5,
+    });
+    const args = [
+      '--brake',
+      '0.5',
+      '--hard-stop',
+      '--new-limit',
+      '7',
+      '--reteach',
+      '0',
+      '--facets',
+      'meaning',
+    ];
     const { config } = (await run([...TINY, '--seed', '1', ...args])).parsed.runs[0]!.summary;
     expect(config).toMatchObject({
       newLimit: 7,
       facets: ['meaning'],
       brakeShare: 0.5,
       hardStop: true,
+      reteachStrength: 0,
     });
   }, 60_000);
 

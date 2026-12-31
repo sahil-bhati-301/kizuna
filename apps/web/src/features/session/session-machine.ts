@@ -77,12 +77,16 @@ function stepsOf({ items, order, progress }: StudySession): Step[] {
   // with a missed choice, as it did when those sessions were planned.
   const needsCard = ({ lessonCard, exercises }: SessionItem) =>
     lessonCard !== null && exercises.every((e) => (order ? !progress[e.id] : isOpen(e)));
-  // A word has one card for both its items: any answer about the word means it has been seen.
-  const needsWordCard = ({ wordCard, itemType, itemId }: SessionItem) =>
+  // A new word has one card for both its items: any answer about the word means it has been seen.
+  // For a word taught again only its items taught again tell: another may be asked before the card.
+  const needsWordCard = ({ wordCard, itemType, itemId, reason }: SessionItem) =>
     wordCard !== undefined &&
     all.every(
       ({ item, exercise }) =>
-        item.itemType !== itemType || item.itemId !== itemId || !progress[exercise.id],
+        item.itemType !== itemType ||
+        item.itemId !== itemId ||
+        (reason === 'RETEACH' && item.reason !== 'RETEACH') ||
+        !progress[exercise.id],
     );
 
   const seen = new Set<SessionItem>();

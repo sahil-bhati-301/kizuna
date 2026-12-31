@@ -359,7 +359,7 @@ export interface components {
             itemType: "kanji" | "word";
             lessonCard: components["schemas"]["LessonCard"] | null;
             /** @enum {string} */
-            reason: "DUE" | "OVERDUE" | "NEW" | "CONTEXT_UNLOCK";
+            reason: "DUE" | "OVERDUE" | "RETEACH" | "NEW" | "CONTEXT_UNLOCK";
             wordCard?: components["schemas"]["WordCard"];
         };
         SessionSummary: {

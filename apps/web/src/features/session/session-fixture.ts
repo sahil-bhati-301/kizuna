@@ -111,6 +111,25 @@ export const newWord = (cardOn: 'context' | 'word_meaning' = 'context'): [Item, 
     ),
   ];
 };
+/** Missed on three days in a row: the same card and questions as when it was new (W10-5). */
+export const againKanji = (kanji: string): Item => ({ ...newKanji(kanji), reason: 'RETEACH' });
+/**
+ * Both items of 生物 as `newWord` makes them, with those named taught again. The other one is due and
+ * only typed.
+ */
+export const againWord = (
+  cardOn: 'context' | 'word_meaning',
+  again: readonly Item['facet'][] = ['context', 'word_meaning'],
+): Item[] =>
+  newWord(cardOn).map((item) =>
+    again.includes(item.facet)
+      ? { ...item, reason: 'RETEACH' }
+      : {
+          ...item,
+          reason: 'DUE',
+          exercises: item.exercises.filter((e) => e.spec.input === 'typed'),
+        },
+  );
 export const dueItem = (spec: Spec): Item => ({
   itemType: spec.type === 'E1' ? 'kanji' : 'word',
   itemId: spec.type === 'E1' ? spec.prompt.text : '1234',

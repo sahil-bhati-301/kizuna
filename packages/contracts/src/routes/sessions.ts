@@ -8,9 +8,10 @@ import type { Route } from './route.js';
 
 /**
  * Why an item is in the session (drills.md §6.2); `FOCUS`, `PROBE` and others come later.
+ * `RETEACH`: due, and missed on three days in a row, so its card and choice come first (W10-5).
  * `CONTEXT_UNLOCK`: a new word. `RELEARN` is not here: the client gives it to its own repeats.
  */
-export const reasonCodeSchema = z.enum(['DUE', 'OVERDUE', 'NEW', 'CONTEXT_UNLOCK']);
+export const reasonCodeSchema = z.enum(['DUE', 'OVERDUE', 'RETEACH', 'NEW', 'CONTEXT_UNLOCK']);
 
 export const sessionExerciseSchema = z
   .object({
@@ -27,11 +28,11 @@ export const sessionItemSchema = z
     itemId: z.string(),
     facet: z.enum(['meaning', 'context', 'word_meaning']),
     reason: reasonCodeSchema,
-    /** Only for a new kanji: shown before its first exercise. */
+    /** Only for a kanji that is new or taught again: shown before its first exercise. */
     lessonCard: lessonCardSchema.nullable(),
     /**
-     * Only on one item of a new word: shown before its first exercise. Absent otherwise and in
-     * older sessions. An item has at most one card.
+     * Only on one item of a word that is new or taught again: shown before its first exercise.
+     * Absent otherwise and in older sessions. An item has at most one card.
      */
     wordCard: wordCardSchema.optional(),
     /** A choice, if any, comes before the typed exercise. The session's `order` says when. */

@@ -1,11 +1,11 @@
 # STATUS
 
-Phase 1 · Week W10 (Curriculum and lessons): W10-7 done, six WPs to go · Updated: W10-7 (2026-12-31)
+Phase 1 · Week W10 (Curriculum and lessons): W10-7 and W10-5 done, five WPs to go · Updated: W10-5 (2026-12-31)
 
 ## Next step
-- Next: W10-5 (docs/plan/wp/W10-5.md; read the W10-7 Handoff first). Then W10-1, 2, 4, 3, 6, one at a time, each in its own session and merged before the next starts.
+- Next: W10-1 (docs/plan/wp/W10-1.md). Then W10-2, 4, 3, 6, one at a time, each in its own session and merged before the next starts.
 - The owner asked for all W10 jobs, merged one by one as they finish, with every recommended option taken (2026-12-31). Merge without asking once the checks pass.
-- The workload gate **fails** on recall only (65%, needs 80%), because of stuck items. W10-5 adds the rule; W10-2 makes the gate blocking if it passes. Figures from the planning prototype: docs/plan/weeks/W10.md.
+- The workload gate now passes on recall (88%, needs 80%; without the assumption of ADR-0003 77%) and **fails** on time (79% to 85% of learners, needs 90%), mostly through catch-up days. W10-2 shares the time between words and kanji and makes the gate blocking if it passes. Figures: docs/plan/wp/W10-5.md, Handoff.
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
 
 ## Active WPs
@@ -13,13 +13,14 @@ Phase 1 · Week W10 (Curriculum and lessons): W10-7 done, six WPs to go · Updat
 
 ## Handoff notes for W10
 - Commands: `runCommand(deps, ctx, (tx, emit) => …)`; module functions take `UserTx` and return events for the caller to `emit` (pattern: `updateSettings` in packages/account). Events go in the `contracts` registry. Handlers: `defineHandler`, registered in `apps/server/src/compose.ts`.
-- User-owned tables: create in a migration, call `kernel.enable_user_rls('<schema>.<table>')`, grant `kizuna_app` explicitly, take `UserTx`, add every method to `isolationRegistry`. Next migration number: 0015.
+- User-owned tables: create in a migration, call `kernel.enable_user_rls('<schema>.<table>')`, grant `kizuna_app` explicitly, take `UserTx`, add every method to `isolationRegistry`. Next migration number: 0016.
 - Routes: add to the `contracts` table, run its `openapi` script, then add the handler in `createHandlers`.
 - `memory`: `startTraces`, `recordReviews`, `getSnapshot`, `getAnswerSpeeds`. Lock order in `recordReviews`: engine version set, traces by ID, keys ascending. Check IDs and dates before calling; a trace ID that is not a UUID fails the whole batch.
 - `drills`: `selectItems` (pure, `domain/select.ts`), `planSession` (pure, `domain/planner.ts`), `sequence` (pure, `domain/sequence.ts`), `startSession`, `getSession`, `submitAnswers`, `completeSession`; `grade` in `drills/grading`. Session screen: apps/web `features/session`; the reducer puts a miss back. Browser test: apps/web/e2e/session.spec.ts.
 - `drills` may import `memory`, `content` and `kernel`, not `account`; `apps/server` passes in retention, goal, daily limit and learning days.
-- Planner: `PLANNER_VERSION` is `planner-4`; golden plans change only with a new version. A failed property test prints how to repeat it (packages/drills/CLAUDE.md). The simulated learners' values are fixed; a change needs an ADR.
+- Planner: `PLANNER_VERSION` is `planner-5`; golden plans change only with a new version. A failed property test prints how to repeat it (packages/drills/CLAUDE.md). The simulated learners' values are fixed; a change needs an ADR.
 - Word card (W10-7): `buildWordCard`, `PlannedItem.wordCard` on one item of a new word, `WORD_CARD_SECONDS`; `PlannerConfig.newWords` is empty in the app until W10-2.
+- Teaching again (W10-5): `SnapshotTrace.missedDays`, reason `RETEACH`, `RETEACH_AFTER_DAYS`; the card is a `lesson` exposure. Report the gate with and without `--reteach 0`.
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`.
 
 ## Owner tasks

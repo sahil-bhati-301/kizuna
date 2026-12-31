@@ -48,6 +48,7 @@ const trace = (over: Partial<SnapshotTrace> & Pick<SnapshotTrace, 'itemId'>): Sn
   startedAt: ago(30),
   dueAt: ago(0),
   reviewAt: ago(0.1),
+  missedDays: 0,
   belief: { recall: 0.85, alpha: 1, beta: 1, low: 0, high: 1, sd: 0.1 },
   ...over,
 });
@@ -318,7 +319,7 @@ describe('exercises (AC4)', () => {
       ['海', 'DUE', true],
       ['日', 'NEW', false],
     ]);
-    expect(PLANNER_VERSION).toBe('planner-4');
+    expect(PLANNER_VERSION).toBe('planner-5');
   });
 
   it('leaves out what the release or the catalogue does not have', () => {
@@ -447,6 +448,149 @@ describe('new words and their card (W10-7)', () => {
     expect(items.map((i) => Number(!!i.lessonCard) + Number(!!i.wordCard)).sort()).toEqual([
       0, 1, 1, 1,
     ]);
+  });
+});
+
+describe('an item missed on three days in a row is taught again (W10-5)', () => {
+  const STUCK = { missedDays: 3 } as const;
+  const word = { itemId: '1201260', itemType: 'word' } as const; // 海外
+  const reading = (over: Partial<SnapshotTrace> = {}) =>
+    trace({ ...word, facet: 'context', ...over });
+  const meaning = (over: Partial<SnapshotTrace> = {}) =>
+    trace({ ...word, facet: 'word_meaning', ...over });
+  const NONE_NEW = { newPerDayMax: 0 };
+  const due = ['日', '一', '人', '年', '大', '十'].map((itemId) => trace({ itemId }));
+  const cardsOf = (items: readonly PlannedItem[]) =>
+    items.flatMap((i) => [
+      ...(i.lessonCard ? [`${i.lessonCard.kanji} ${i.facet}`] : []),
+      ...(i.wordCard ? [`${i.wordCard.text} ${i.facet}`] : []),
+    ]);
+
+  it('a kanji: its card, the choice, then the typed question; its trace and state stay', () => {
+    for (const over of [
+      { state: 'graduated' },
+      { state: 'learning' },
+      { state: 'learning', step: 'mc' },
+    ] as const) {
+      const stuck = trace({ itemId: '海', ...over, ...STUCK });
+      const { items, order } = planOver(ix, [stuck], NONE_NEW);
+      expect(items).toHaveLength(1);
+      expect(items[0]).toMatchObject({
+        reason: 'RETEACH',
+        traceId: stuck.id,
+        graduated: over.state === 'graduated',
+        lessonCard: { kanji: '海' },
+      });
+      expect(inputs(items[0]!)).toEqual(['E1 choice', 'E1 typed']);
+      expect(items[0]).not.toHaveProperty('wordCard');
+      expect(order).toEqual(['x1', 'x2']);
+    }
+  });
+
+  it('the card is the same one that a new kanji has', () => {
+    const [asNew] = plan([], { newPerDayMax: 1 });
+    expect(asNew!.itemId).toBe('日');
+    const [again] = plan([trace({ itemId: '日', ...STUCK })], NONE_NEW);
+    expect(again!.lessonCard).toEqual(asNew!.lessonCard);
+  });
+
+  it('a word: its card, and for the reading only the typed question', () => {
+    const one = (t: SnapshotTrace) => plan([t], NONE_NEW)[0]!;
+    const [asked, chosen] = [one(reading(STUCK)), one(meaning(STUCK))];
+    expect([inputs(asked), inputs(chosen)]).toEqual([['E4 typed'], ['E5 choice', 'E5 typed']]);
+    for (const item of [asked, chosen]) {
+      expect(item).toMatchObject({
+        reason: 'RETEACH',
+        lessonCard: null,
+        wordCard: { text: '海外', reading: 'かいがい' },
+      });
+      expect(() => sessionItemSchema.parse(item)).not.toThrow();
+    }
+  });
+
+  it('of two items of a word taught again, the one asked first has the card', () => {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 40; seed++) {
+      const [low, high] = [belief(0.5), belief(0.95)];
+      const traces = [
+        ...due.slice(0, seed % 7),
+        reading({ ...STUCK, belief: seed % 2 ? low : high }),
+        meaning({ ...STUCK, belief: seed % 3 ? low : high }),
+      ];
+      const { items, order } = planOver(ix, traces, NONE_NEW, seed);
+      const ofWord = items.filter((i) => i.itemType === 'word');
+      expect(ofWord.map((i) => i.reason)).toEqual(['RETEACH', 'RETEACH']);
+      const firstId = order!.find((id) => ofWord.some((i) => i.exercises.some((e) => e.id === id)));
+      const first = ofWord.find((i) => i.exercises.some((e) => e.id === firstId))!;
+      expect(cardsOf(items)).toEqual([`海外 ${first.facet}`]);
+      seen.add(first.facet);
+    }
+    expect([...seen].sort()).toEqual(['context', 'word_meaning']);
+  });
+
+  it('an ordinary question about the word never has the card, also when it is asked first', () => {
+    // The easiest review is asked first.
+    const traces = [
+      ...due,
+      meaning({ missedDays: 2, belief: belief(0.99) }),
+      reading({ ...STUCK, belief: belief(0.3) }),
+    ];
+    const { items, order } = planOver(ix, traces, NONE_NEW);
+    const [asked] = items.filter((i) => i.facet === 'word_meaning');
+    expect([asked!.reason, order![0]]).toEqual(['DUE', asked!.exercises[0]!.id]);
+    expect(cardsOf(items)).toEqual(['海外 context']);
+    // Nor has a new one about a word the learner has met.
+    const newWords = [{ ...word, facet: 'word_meaning' }] as const;
+    const words = indexOf({ ...rows, kanji: rows.kanji.map((k) => ({ ...k, isJoyo: false })) });
+    const withNew = planOver(words, [reading(STUCK)], { newWords }).items;
+    expect(withNew.map((i) => i.reason)).toEqual(['RETEACH', 'CONTEXT_UNLOCK']);
+    expect(cardsOf(withNew)).toEqual(['海外 context']);
+  });
+
+  it('two missed days change nothing, and an ordinary item gets no card', () => {
+    const [stuck, usual] = [trace({ itemId: '海', ...STUCK }), trace({ itemId: '森' })];
+    const { items } = planOver(ix, [stuck, usual], NONE_NEW);
+    expect(items.map((i) => [i.itemId, i.reason]).sort()).toEqual([
+      ['森', 'DUE'],
+      ['海', 'RETEACH'],
+    ]);
+    expect(cardsOf(items)).toEqual(['海 meaning']);
+    const two = [{ ...stuck, missedDays: 2 }, usual];
+    expect(planOver(ix, two)).toEqual(planOver(ix, [{ ...stuck, missedDays: 0 }, usual]));
+  });
+
+  it('without a choice in the release it is an ordinary review', () => {
+    // One word alone: there are no wrong choices to ask its meaning with.
+    const alone = indexOf({ ...rows, word: rows.word.filter((w) => w.entSeq === 1201260) });
+    const [stuck, other] = [meaning(STUCK), trace({ itemId: '森' })];
+    const planned = planOver(alone, [stuck, other]);
+    const [item] = planned.items.filter((i) => i.itemType === 'word');
+    expect(item).toMatchObject({ reason: 'DUE', traceId: stuck.id, lessonCard: null });
+    expect(inputs(item!)).toEqual(['E5 typed']);
+    expect(cardsOf(planned.items.filter((i) => i.reason !== 'NEW'))).toEqual([]);
+    // In all respects, its time included.
+    expect(planned).toEqual(planOver(alone, [{ ...stuck, missedDays: 0 }, other]));
+    const late = planOver(alone, [{ ...stuck, reviewAt: ago(5) }], NONE_NEW);
+    expect(late.items.map((i) => i.reason)).toEqual(['OVERDUE']);
+    // The reading has no choice to miss, so it is still taught again, and has the card.
+    const both = planOver(alone, [stuck, reading(STUCK)], NONE_NEW).items;
+    expect(both.map((i) => [i.facet, i.reason]).sort()).toEqual([
+      ['context', 'RETEACH'],
+      ['word_meaning', 'DUE'],
+    ]);
+    expect(cardsOf(both)).toEqual(['海外 context']);
+  });
+
+  it('new kanji come after it, as after any due item, and the same input gives the same plan', () => {
+    const traces = [trace({ itemId: '海', ...STUCK }), reading(STUCK), meaning(STUCK), ...due];
+    const first = planOver(ix, traces, {}, 7);
+    const reasons = first.items.map((i) => i.reason);
+    expect(reasons.slice(0, 9).sort()).toEqual([
+      ...Array<string>(6).fill('DUE'),
+      ...Array<string>(3).fill('RETEACH'),
+    ]);
+    expect(reasons.slice(9)).toEqual(Array(5).fill('NEW'));
+    expect(planOver(ix, [...traces].reverse(), {}, 7)).toEqual(first);
   });
 });
 

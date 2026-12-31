@@ -64,7 +64,8 @@ The planner is a pure function, `plan(snapshot, content, config, now, seed)`. Th
 - **Budget.** The user's time goal (say 10 minutes) is converted to item counts using their median latency per exercise type, with defaults until there is data. → arch §6.2
 - **Backlog guard.** If items due exceed 2× daily capacity, new items drop to 0. The UI shows "catch-up mode" and the backlog is spread over several days. → arch §6.2
 - **Adaptive new rate.** New items shrink when the FSRS 7-day workload forecast exceeds capacity, and grow when the learner is consistently under it. → arch §6.2
-- **Reason codes:** `DUE`, `OVERDUE`, `RELEARN`, `NEW`, `FOCUS(h)`, `PROBE(h)`, `RETENTION_CHECK(e)`, `CONTEXT_UNLOCK`. The UI turns these into "Why this?". → arch §6.2
+- **Teaching again.** A due item whose first typed answer was wrong on three learning days in a row, counted since it was last taught, is taught again: its card, a choice, then the typed question (context: the card, then typed). The first typed answer schedules as usual, and the count starts again with the card. The full help for such items is H8 (§5.5). See [ADR-0003](../plan/adr/ADR-0003-teach-again.md). → arch §6.2
+- **Reason codes:** `DUE`, `OVERDUE`, `RETEACH`, `RELEARN`, `NEW`, `FOCUS(h)`, `PROBE(h)`, `RETENTION_CHECK(e)`, `CONTEXT_UNLOCK`. The UI turns these into "Why this?". → arch §6.2
 
 ## §6.3 Exercise catalog and realisation
 

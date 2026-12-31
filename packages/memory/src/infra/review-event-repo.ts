@@ -1,6 +1,7 @@
 import type { UserTx } from '@kizuna/kernel/db';
 import type { Grade } from '../domain/grade.js';
 import type { Answer } from '../domain/learning.js';
+import type { CountingAnswer } from '../domain/missed-days.js';
 import { CURRENT_USER, json } from './types.js';
 
 /**
@@ -125,6 +126,20 @@ export const reviewEventRepo = {
           AND user_id = ${CURRENT_USER}
         ORDER BY occurred_at, received_at, id`,
       [traceId, receivedSince],
+    );
+    return rows;
+  },
+
+  /** The counting answers of these traces, in no fixed order. */
+  async listCounting(
+    tx: UserTx,
+    traceIds: readonly string[],
+  ): Promise<(CountingAnswer & { readonly traceId: string })[]> {
+    const { rows } = await tx.query<CountingAnswer & { readonly traceId: string }>(
+      `SELECT trace_id AS "traceId", session_id AS "sessionId", occurred_at AS "occurredAt", grade
+         FROM memory.review_event
+        WHERE trace_id = ANY($1::uuid[]) AND counts_for_scheduling AND user_id = ${CURRENT_USER}`,
+      [traceIds],
     );
     return rows;
   },
