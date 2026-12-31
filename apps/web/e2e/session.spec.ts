@@ -92,6 +92,8 @@ test('sign in, learn new kanji, and get them back when they are due', async ({ p
   await start(page);
   await expect(page).toHaveURL(/\/study\/[0-9a-f-]{36}$/);
   await expect(page.getByText('New kanji', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Readings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Words' })).toBeVisible();
   expect(await seriousIssues(page)).toEqual([]);
 
   const steps = await finish(page);
@@ -188,13 +190,15 @@ test('an answer given while the network is down is saved exactly once', async ({
 
   // The first request reaches the server, but its reply is lost; then the network is gone.
   let requests = 0;
+  let firstSaved = false;
   await page.route('**/api/v1/sessions/*/answers', async (route) => {
-    if (++requests === 1) await route.fetch();
+    if (++requests === 1) firstSaved = (await route.fetch()).ok();
     await route.abort('internetdisconnected');
   });
   await passStep(page, await shown(page));
   await expect(page.getByText(/Your answers are not saved yet/)).toBeVisible();
   await expect.poll(() => requests).toBeGreaterThan(1);
+  expect(firstSaved).toBe(true);
   await page.unroute('**/api/v1/sessions/*/answers');
   await expect(page.getByText(/Your answers are not saved yet/)).toBeHidden({ timeout: 15_000 });
 

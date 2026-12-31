@@ -10,6 +10,8 @@ export default defineConfig({
   globalSetup: './e2e/global-setup.ts',
   workers: 1,
   timeout: 60_000,
+  // `next dev` compiles a page on its first visit.
+  expect: { timeout: 15_000 },
   reporter: [['dot']],
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,

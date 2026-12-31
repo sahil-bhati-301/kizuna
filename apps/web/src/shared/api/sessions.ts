@@ -35,8 +35,14 @@ export function useStartSession() {
   });
 }
 
-/** GET /v1/sessions/{id}, read once: afterwards the screen itself knows what was answered. */
-export function useStudySession(id: string) {
+/** A reply that takes longer counts as lost: the answers are sent again. */
+const SEND_TIMEOUT_MS = 20_000;
+
+/**
+ * GET /v1/sessions/{id}, read once: afterwards the screen itself knows what was answered.
+ * `answersSent` is waited for first, so that the progress includes them.
+ */
+export function useStudySession(id: string, answersSent: () => Promise<void>) {
   const api = useApiClient();
   return useQuery({
     queryKey: ['session', id],
@@ -44,6 +50,7 @@ export function useStudySession(id: string) {
     // Not kept once the screen is left: coming back must show the answers given since.
     gcTime: 0,
     queryFn: async (): Promise<StudySession> => {
+      await answersSent();
       const { data, response } = await api.GET('/v1/sessions/{id}', { params: { path: { id } } });
       if (!data) throw new ApiStatusError(response.status);
       return data;
@@ -59,6 +66,7 @@ export function useSendAnswers(id: string) {
       const { data, response } = await api.POST('/v1/sessions/{id}/answers', {
         params: { path: { id } },
         body: { answers },
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       });
       if (!data) throw new ApiStatusError(response.status);
       return data.answers;
