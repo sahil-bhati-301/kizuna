@@ -75,7 +75,7 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W06-1) Passkey table (account §7.5) not created: passkeys are out of scope until the passkey WP.
 - W06-5: bound the size and number of keys of the `reminders` and `ui` objects in `PATCH /v1/me/settings`.
 - W06-5: lock the settings row (or re-read it) in `update-settings.ts` so the `changed` list is exact under concurrent PATCHes.
-- (W08-2 PR review) drills: `scripts/build-fixture.mjs` drops the `word_kanji` rows of kanji that are not school kanji, so such words get grade 0 in tests instead of 9. Keep the rows and rebuild the fixture and goldens.
+- (W08-2 PR review) drills: `scripts/build-fixture.mjs` drops the `word_kanji` rows of kanji that are not school kanji, so such words get grade 0 in tests instead of 9. Keep the rows and rebuild the fixture and goldens. Planned: W10-1.
 - (W06-6) Settings: the sign-in `/dev/mailbox` route and the Playwright stack are not run in CI yet; add an e2e job (needs Docker and Playwright browsers). Done: W08-5.
 - (W06-8) `PATCH /v1/me/settings` still accepts a `ui.onboarded` key (now unused); reject or strip that reserved key so stale data does not build up again.
 - (W06-3) web: the app frame renders two `<nav aria-label="Main">` (one hidden per width). axe passes; use one nav when the frame gets real content.
@@ -85,7 +85,7 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W07-2 review) memory: an answer, or a duplicate, on a `new` or `suspended` trace throws and fails its whole batch. Unreachable today; decide the outcome before any command can suspend a trace.
 - (W07-2 review) memory: event payloads take `userId` from the `learner` argument while rows take it from `app.user_id`. Check that they match, or read both from one place.
 - (W07 planning) memory: the 28-day acceptance window and 7-day session expiry belong to `drills` (W08-3); `recordReviews` trusts its caller for them.
-- (W07-3) memory: a self-report, placement or import trace starts with a `lastReviewAt`; an answer clamped to before it would make ts-fsrs throw on negative days. Decide (leave out or clamp) in the first WP that creates such a trace (W10).
+- (W07-3) memory: a self-report, placement or import trace starts with a `lastReviewAt`; an answer clamped to before it would make ts-fsrs throw on negative days. Decide (leave out or clamp) in the first WP that creates such a trace (W10). Planned: W10-6.
 - (W07-4 review) content: `@kizuna/memory` now loads `drizzle-orm/pg-core` at run time through the index of `@kizuna/content` (about 0.25 s at import, also in `sim`). Give `content` a light entry point for the release index and its queries.
 - (W07-4 review) memory: one `new` or `suspended` trace makes `getSnapshot` throw for that user. Unreachable today; decide with the W07-2 line on suspended traces.
 - (W07-4 review) memory: `kanjiMastery` scans all of the learner's traces on every call. Index them once for group mastery (W13).
@@ -94,20 +94,22 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W08-1 review) boundaries: the global `exclude` of `dist/` hides npm packages whose entry is under `dist/` from every npm-based rule. Limit the exclude to workspace `dist/` folders.
 - (W08-1) drills: decide in W11-2 whether romaji `honn` and `matcha` are converted as a Japanese keyboard would.
 - (W08-2) drills: `rejects` also holds spelling variants and plurals from other items, so for 中 (center) a typed "centre" is wrong, and for 原 (plain) "plains". Decide in W11-1 whether British and American spellings and plurals of an accepted meaning count as right.
-- (W08-2) drills: every kana form of an entry is accepted (AC 3), also the forms JMdict marks as irregular (`ik`) or search-only (`sk`), such as おみあげ for お土産. Decide before words appear (W10-2) whether those stay out.
-- (W08-2) drills: E5 shows only the written form, so for 生物 (せいぶつ) the meaning of its other entry, "raw food", is wrong. Decide before words appear (W10-2) whether the prompt adds the reading.
+- (W08-2) drills: every kana form of an entry is accepted (AC 3), also the forms JMdict marks as irregular (`ik`) or search-only (`sk`), such as おみあげ for お土産. Decide before words appear (W10-2) whether those stay out. Planned: W10-7.
+- (W08-2) drills: E5 shows only the written form, so for 生物 (せいぶつ) the meaning of its other entry, "raw food", is wrong. Decide before words appear (W10-2) whether the prompt adds the reading. Planned: W10-7.
 - (W08-3) drills: with nothing due and the daily limit reached, `nextReviewAt` names the next review and not the next day with new kanji. Decide with the real Home (W13-1).
 - (W08-6 review) drills: if two open sessions both introduce the same kanji, both summaries count it as started.
 - (W09 planning) drills: answer times stop when the answer is given, so reading the feedback is not part of the time budget. Compare with the clock in O-14 and the beta, then decide whether the budget adds it.
 - (W09 planning) drills: session modes `reviews` and `lessons` (§7.3) are not built; add them with the first screen that offers them.
-- (W09 planning) drills: keep look-alike kanji at least 5 questions apart (§6.6) once the pairs are in use (W10-1, W12-2).
+- (W09 planning) drills: keep look-alike kanji at least 5 questions apart (§6.6) once the pairs are in use (W10-1, W12-2). W10-1 keeps them out of one lesson; the distance inside a session is still open.
 - (W09-1 review) drills: with `budgetMinutes: 1` and slow answers, the first item may not fit, and the learner gets no session as if nothing were due. No screen sends `budgetMinutes` yet; before one does, raise its minimum or report this case.
 - (W09-1) account: `nthLearningDayStart` takes about 0.15 ms a call, more after changes of time zone. Make it faster if planning or the snapshot gets slow.
 - (W09-5 review) web: after a reload before a miss is saved, the question is asked again without `repeat`, so for a known kanji both answers count. Solve it with the saved outbox (W11-3).
 - (W09-2 review) web: a reload keeps the planned order but not the distance after a missed choice: with the five questions in between answered, the choice comes back and its typed question right after it. Solve it with the saved session state (W11-3).
-- (W09-2) web: a missed question returns after five others without a look at related ones, so it can stand next to a word with that kanji. Decide when words appear (W10-2).
-- (W09-2) drills: `selectItems` counts 20 s for a lesson card for new words too, which have none. Decide in W10-2.
-- (W09-4) drills: an item missed several days in a row comes back every day as a typed question and rarely recovers; in the simulation this fails the workload gate on recall. Add a small rule (after a few misses show the lesson card and the choice again) before W23's full "leech" help, with an ADR on what it does for simulated learners. Then rerun `pnpm sim:workload` and make the CI step blocking.
-- (W09-4) sim: once the gate passes, find another overloaded setting for it to fail; all facets with 30 new kanji a day now stays within the time.
-- (W09-4) drills: `selectItems` counts new words towards `newPerDayMax`, and puts what comes first in `fresh` first. Decide in W10-2 how words and kanji share the time; with either one always first, the other is crowded out.
+- (W09-2) web: a missed question returns after five others without a look at related ones, so it can stand next to a word with that kanji. Decide when words appear (W10-2). Planned: W10-2.
+- (W09-2) drills: `selectItems` counts 20 s for a lesson card for new words too, which have none. Decide in W10-2. Planned: W10-7.
+- (W09-4) drills: an item missed several days in a row comes back every day as a typed question and rarely recovers; in the simulation this fails the workload gate on recall. Add a small rule (after a few misses show the lesson card and the choice again) before W23's full "leech" help, with an ADR on what it does for simulated learners. Then rerun `pnpm sim:workload` and make the CI step blocking. Planned: W10-5; blocking in W10-2.
+- (W09-4) sim: once the gate passes, find another overloaded setting for it to fail; all facets with 30 new kanji a day now stays within the time. Planned: W10-2.
+- (W09-4) drills: `selectItems` counts new words towards `newPerDayMax`, and puts what comes first in `fresh` first. Decide in W10-2 how words and kanji share the time; with either one always first, the other is crowded out. Planned: W10-2.
 - (W09-4) drills: `recognition` (E3) has only choice questions, but `selectItems` plans a typed one too. Fix before it is switched on (W30).
+- (W10 planning, O-15) drills and web: a field for the learner's own mnemonic on the lesson card and the kanji page (§7.2). Owner's decision: learners write their own, no authored set. Plan it with the item actions (W13-3) or the help for hard items (W23).
+- (W10 planning) content: about 1,640 parts that are no school kanji (氵, 亠, 冖) have no name of ours. Draft names for the most common ones, with owner review like the keywords; never copy them from another course.
