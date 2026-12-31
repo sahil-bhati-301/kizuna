@@ -96,7 +96,7 @@ const PLANNERS: readonly Planner[] = [
     },
   },
   {
-    // The facets still switched off, and new words, which `planSession` does not offer yet.
+    // The facets still switched off, and new words, which the app does not offer yet (W10-2).
     name: 'every facet',
     facets: ALL_FACETS,
     plan: (learner, seed) => {

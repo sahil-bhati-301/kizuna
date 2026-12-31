@@ -414,6 +414,22 @@ describe('new words and their card (W10-7)', () => {
     expect(carded(items)).toEqual(['context']);
   });
 
+  it('when the plan is chosen again without the meaning question, the reading has the card', () => {
+    // One word alone: there are no wrong choices to ask its meaning with.
+    const alone = indexOf({
+      ...rows,
+      kanji: rows.kanji.map((k) => ({ ...k, isJoyo: false })),
+      word: rows.word.filter((w) => w.entSeq === 1201260),
+    });
+    const at = (budgetSeconds: number) =>
+      planOver(alone, [], { budgetSeconds, newWords: [...both].reverse() }).items;
+    // With 28 s only the meaning (24.3 s) is chosen at first, with 600 s both are.
+    for (const budget of [28, 600]) {
+      expect(at(budget).map((i) => i.facet)).toEqual(['context']);
+      expect(carded(at(budget))).toEqual(['context']);
+    }
+  });
+
   it('comes after the new kanji, and each item has at most one card', () => {
     const allKnown = kanji.map((itemId) =>
       trace({ itemId, reviewAt: new Date(NOW.getTime() + 30 * DAY) }),

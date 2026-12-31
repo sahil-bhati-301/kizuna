@@ -94,8 +94,8 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W08-1 review) boundaries: the global `exclude` of `dist/` hides npm packages whose entry is under `dist/` from every npm-based rule. Limit the exclude to workspace `dist/` folders.
 - (W08-1) drills: decide in W11-2 whether romaji `honn` and `matcha` are converted as a Japanese keyboard would.
 - (W08-2) drills: `rejects` also holds spelling variants and plurals from other items, so for 中 (center) a typed "centre" is wrong, and for 原 (plain) "plains". Decide in W11-1 whether British and American spellings and plurals of an accepted meaning count as right.
-- (W08-2) drills: every kana form of an entry is accepted (AC 3), also the forms JMdict marks as irregular (`ik`) or search-only (`sk`), such as おみあげ for お土産. Decide before words appear (W10-2) whether those stay out. Planned: W10-7.
-- (W08-2) drills: E5 shows only the written form, so for 生物 (せいぶつ) the meaning of its other entry, "raw food", is wrong. Decide before words appear (W10-2) whether the prompt adds the reading. Planned: W10-7.
+- (W08-2) drills: every kana form of an entry is accepted (AC 3), also the forms JMdict marks as irregular (`ik`) or search-only (`sk`), such as おみあげ for お土産. Decide before words appear (W10-2) whether those stay out. Done: W10-7.
+- (W08-2) drills: E5 shows only the written form, so for 生物 (せいぶつ) the meaning of its other entry, "raw food", is wrong. Decide before words appear (W10-2) whether the prompt adds the reading. Done: W10-7.
 - (W08-3) drills: with nothing due and the daily limit reached, `nextReviewAt` names the next review and not the next day with new kanji. Decide with the real Home (W13-1).
 - (W08-6 review) drills: if two open sessions both introduce the same kanji, both summaries count it as started.
 - (W09 planning) drills: answer times stop when the answer is given, so reading the feedback is not part of the time budget. Compare with the clock in O-14 and the beta, then decide whether the budget adds it.
@@ -106,10 +106,11 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W09-5 review) web: after a reload before a miss is saved, the question is asked again without `repeat`, so for a known kanji both answers count. Solve it with the saved outbox (W11-3).
 - (W09-2 review) web: a reload keeps the planned order but not the distance after a missed choice: with the five questions in between answered, the choice comes back and its typed question right after it. Solve it with the saved session state (W11-3).
 - (W09-2) web: a missed question returns after five others without a look at related ones, so it can stand next to a word with that kanji. Decide when words appear (W10-2). Planned: W10-2.
-- (W09-2) drills: `selectItems` counts 20 s for a lesson card for new words too, which have none. Decide in W10-2. Planned: W10-7.
+- (W09-2) drills: `selectItems` counts 20 s for a lesson card for new words too, which have none. Decide in W10-2. Done: W10-7.
 - (W09-4) drills: an item missed several days in a row comes back every day as a typed question and rarely recovers; in the simulation this fails the workload gate on recall. Add a small rule (after a few misses show the lesson card and the choice again) before W23's full "leech" help, with an ADR on what it does for simulated learners. Then rerun `pnpm sim:workload` and make the CI step blocking. Planned: W10-5; blocking in W10-2.
 - (W09-4) sim: once the gate passes, find another overloaded setting for it to fail; all facets with 30 new kanji a day now stays within the time. Planned: W10-2.
 - (W09-4) drills: `selectItems` counts new words towards `newPerDayMax`, and puts what comes first in `fresh` first. Decide in W10-2 how words and kanji share the time; with either one always first, the other is crowded out. Planned: W10-2.
 - (W09-4) drills: `recognition` (E3) has only choice questions, but `selectItems` plans a typed one too. Fix before it is switched on (W30).
 - (W10 planning, O-15) drills and web: a field for the learner's own mnemonic on the lesson card and the kanji page (§7.2). Owner's decision: learners write their own, no authored set. Plan it with the item actions (W13-3) or the help for hard items (W23).
 - (W10 planning) content: about 1,640 parts that are no school kanji (氵, 亠, 冖) have no name of ours. Draft names for the most common ones, with owner review like the keywords; never copy them from another course.
+- (W10-7) sim: a day's time counts 20 s for the card of each new kanji but nothing for a word card, while the planner budgets 10 s for one. Add `WORD_CARD_SECONDS` once for each new word (`workload.ts`), so the minutes a day are not too low. Planned: W10-5.
