@@ -174,6 +174,10 @@ describe.skipIf(!run)('/v1/sessions', () => {
     expect(session!.items.map((i) => i.itemId)).toEqual(['日', '一', '人', '年', '大']);
     const [first] = session!.items;
     expect(first).toMatchObject({ reason: 'NEW', lessonCard: { kanji: '日', keyword: 'sun' } });
+    // W10-1: eight kanji without parts make a lesson of five and one of three.
+    expect(session!.items.map((i) => i.lesson)).toEqual(
+      [1, 2, 3, 4, 5].map((position) => ({ number: 1, position, size: 5 })),
+    );
     expect(first!.exercises.map((e) => e.spec.input)).toEqual(['choice', 'typed']);
     expect(first).not.toHaveProperty('traceId');
     expect(first).not.toHaveProperty('graduated');
@@ -187,7 +191,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
       id: session!.id,
       user_id: A,
       budget_s: 600,
-      planner_version: 'planner-5',
+      planner_version: 'planner-6',
       plan: { release: '9.9.9', order },
     });
     // W09-1 AC6: five new kanji add 12.3594569 s each over the week. The API does not show it.
@@ -513,6 +517,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
       expect((await startOne(A)).items.map((i) => i.itemId)).not.toContain('日');
       clock.set(new Date(second.reviewAt));
       expect((await startOne(A)).items[0]).toMatchObject({ itemId: '日', reason: 'DUE' });
+      expect((await startOne(A)).items[0]).not.toHaveProperty('lesson');
     });
 
     it('a new kanji missed once: right the second time it graduates, and comes back the next learning day (W09-1 Q2)', async () => {
@@ -890,7 +895,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
                 })),
               },
               seed: 1,
-              plannerVersion: 'planner-5',
+              plannerVersion: 'planner-6',
               startedAt: at(HOUR),
             });
           });

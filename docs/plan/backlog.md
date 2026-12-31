@@ -75,7 +75,7 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W06-1) Passkey table (account §7.5) not created: passkeys are out of scope until the passkey WP.
 - W06-5: bound the size and number of keys of the `reminders` and `ui` objects in `PATCH /v1/me/settings`.
 - W06-5: lock the settings row (or re-read it) in `update-settings.ts` so the `changed` list is exact under concurrent PATCHes.
-- (W08-2 PR review) drills: `scripts/build-fixture.mjs` drops the `word_kanji` rows of kanji that are not school kanji, so such words get grade 0 in tests instead of 9. Keep the rows and rebuild the fixture and goldens. Planned: W10-1.
+- (W08-2 PR review) drills: `scripts/build-fixture.mjs` drops the `word_kanji` rows of kanji that are not school kanji, so such words get grade 0 in tests instead of 9. Keep the rows and rebuild the fixture and goldens. Done: W10-1.
 - (W06-6) Settings: the sign-in `/dev/mailbox` route and the Playwright stack are not run in CI yet; add an e2e job (needs Docker and Playwright browsers). Done: W08-5.
 - (W06-8) `PATCH /v1/me/settings` still accepts a `ui.onboarded` key (now unused); reject or strip that reserved key so stale data does not build up again.
 - (W06-3) web: the app frame renders two `<nav aria-label="Main">` (one hidden per width). axe passes; use one nav when the frame gets real content.
@@ -114,3 +114,4 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W10 planning, O-15) drills and web: a field for the learner's own mnemonic on the lesson card and the kanji page (§7.2). Owner's decision: learners write their own, no authored set. Plan it with the item actions (W13-3) or the help for hard items (W23).
 - (W10 planning) content: about 1,640 parts that are no school kanji (氵, 亠, 冖) have no name of ours. Draft names for the most common ones, with owner review like the keywords; never copy them from another course.
 - (W10-7) sim: a day's time counts 20 s for the card of each new kanji but nothing for a word card, while the planner budgets 10 s for one. Add `WORD_CARD_SECONDS` once for each new word (`workload.ts`), so the minutes a day are not too low. Done: W10-5.
+- (W10-1) content: only 13 pairs count as strong look-alikes. The score gives 持 and 待 the same as 仮 and 伝, and has nothing for 人 and 入, 大 and 犬, 千 and 干, 牛 and 午. Add classic pairs by hand to content/relations/visual-curated.yaml with the next content release (new semver, then rebuild the snapshot and the fixture).

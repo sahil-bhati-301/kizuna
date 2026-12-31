@@ -60,15 +60,18 @@ const sessionBody = (s: SessionView) => ({
   startedAt: s.startedAt.toISOString(),
   completedAt: s.completedAt?.toISOString() ?? null,
   // Without the trace IDs: they are the server's own.
-  items: s.items.map(({ itemType, itemId, facet, reason, lessonCard, wordCard, exercises }) => ({
-    itemType,
-    itemId,
-    facet,
-    reason,
-    lessonCard,
-    ...(wordCard && { wordCard }),
-    exercises,
-  })),
+  items: s.items.map(
+    ({ itemType, itemId, facet, reason, lessonCard, lesson, wordCard, exercises }) => ({
+      itemType,
+      itemId,
+      facet,
+      reason,
+      lessonCard,
+      ...(lesson && { lesson }),
+      ...(wordCard && { wordCard }),
+      exercises,
+    }),
+  ),
   ...(s.order && { order: [...s.order] }),
   progress: Object.fromEntries(
     Object.entries(s.progress).map(([id, { answers, firstTryCorrect, correct }]) => [

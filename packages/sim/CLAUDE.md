@@ -15,6 +15,7 @@ Synthetic learners for simulation and benchmarks (arch §8.2, §8.6). **Dev and 
 - One session per study day, all by the app's rules: `selectItems`, `sequence` and `isPractice` from `drills`; `applyAnswer` and `reviewAt` from `memory`. Never write a second copy of a choosing rule here.
 - Two rules have no shared code and must be changed here too: a missed question's return (`domain/session.ts`, from apps/web `session-machine.ts`) and the learner's own speed (`domain/speed.ts`, from `getAnswerSpeeds`).
 - The simulation's own rules until W10-2: words unlock at meaning S ≥ 3 days, wait behind new kanji, and do not count towards `newLimit`.
+- New kanji come in the order of the snapshot, which is the app's track, and `offerNew` from `drills` holds look-alikes back (W10-1).
 - Teaching again (W10-5): the app's rule decides; `missedDays` from `memory` counts. What the card does to the hidden memory is `memory.reteachStrength` (0.5; ADR-0003, an assumption). `pnpm sim:workload --reteach 0` shows the gate without it: report both.
 - The choice after a card shown again has the kind `reteach`: review time, but not in the recall report.
 - `brakeShare` tries another brake than the planner's. `hardStop` ends a session at the time limit, which the app does not do.

@@ -2,7 +2,8 @@ import type { ReleaseIndex } from '@kizuna/content';
 import type { ExerciseSpec, LessonCard, WordCard } from '@kizuna/contracts';
 import { createSeededRng } from '@kizuna/kernel';
 import type { MemorySnapshot, SnapshotTrace } from '@kizuna/memory';
-import { kanjiOfWord, newKanjiOrder } from './exercises/content.js';
+import { kanjiOfWord } from './exercises/content.js';
+import { defaultTrack, offerNew, type LessonPlace } from './curriculum.js';
 import {
   canAsk,
   ExerciseUnavailableError,
@@ -28,7 +29,7 @@ import {
 import { sequence, type SequenceItem } from './sequence.js';
 
 /** Stored with every session. Change it with any change that can alter a plan. */
-export const PLANNER_VERSION = 'planner-5';
+export const PLANNER_VERSION = 'planner-6';
 
 export type SessionFacet = 'meaning' | 'context' | 'word_meaning';
 
@@ -51,6 +52,8 @@ export interface PlannedItem {
    */
   readonly graduated?: boolean;
   readonly lessonCard: LessonCard | null;
+  /** Only on a new kanji: its place in the track. The key is absent on all others. */
+  readonly lesson?: LessonPlace;
   /**
    * Only on one item of a word that is new or taught again: the one asked first, of a word taught
    * again the first `RETEACH` one. The key is absent on all others.
@@ -78,6 +81,12 @@ type OfSession<T extends StudyItem> = T & { readonly facet: SessionFacet };
 const hasExercise = (trace: SnapshotTrace): trace is OfSession<SnapshotTrace> =>
   trace.facet === 'meaning' || trace.facet === 'context' || trace.facet === 'word_meaning';
 
+const meaningOf = ({ literal }: { readonly literal: string }): StudyItem => ({
+  itemType: 'kanji',
+  itemId: literal,
+  facet: 'meaning',
+});
+
 /**
  * Plans one session: `selectItems` chooses, the generators make the exercises, `sequence` puts them
  * in order. Pure: the same input and seed give the same plan. An item the release does not have is
@@ -99,21 +108,26 @@ export function planSession(
   );
   let known = traces
     .filter((t) => canAsk(content, EXERCISE_TYPE[t.facet], t.itemId))
-    .map((t): KnownItem => ({ ...t, recall: t.belief.recall }));
-  let fresh = newKanjiOrder(content)
-    .filter((itemId) => !learnt.has(itemId))
-    .map((itemId): StudyItem => ({ itemType: 'kanji', itemId, facet: 'meaning' }));
+    .map((t) => ({ ...t, recall: t.belief.recall }));
+  const track = defaultTrack(content);
+  const lessonOf = new Map(track.map((k) => [k.literal, k.lesson]));
+  let unmet = track.filter(
+    (k) => !learnt.has(k.literal) && canAsk(content, EXERCISE_TYPE.meaning, k.literal),
+  );
   const knownKeys = new Set(traces.map(itemKey));
-  const words = (config.newWords ?? []).filter(
+  let words = (config.newWords ?? []).filter(
     (w) =>
       w.itemType === 'word' &&
       (w.facet === 'context' || w.facet === 'word_meaning') &&
       !knownKeys.has(itemKey(w)) &&
       canAsk(content, EXERCISE_TYPE[w.facet], w.itemId),
   );
-  fresh = [...fresh, ...words];
 
   for (;;) {
+    const notYetYoung = new Set(
+      known.filter((t) => t.facet === 'meaning' && t.stage === 'learning').map((t) => t.itemId),
+    );
+    const fresh = [...offerNew(unmet, notYetYoung).map(meaningOf), ...words];
     const startedAndGone = startedToday - kanjiStartedToday(known, config, now);
     const newPerDayMax = config.newPerDayMax - startedAndGone;
     const { items: selected, workload } = selectItems(
@@ -150,6 +164,7 @@ export function planSession(
           traceId,
           graduated,
           lessonCard,
+          ...(reason === 'NEW' && { lesson: lessonOf.get(itemId)! }),
           exercises,
         });
       } catch (error) {
@@ -171,7 +186,8 @@ export function planSession(
       if (!unavailable.has(itemKey(t))) return [t];
       return needsReteach(t) ? [{ ...t, missedDays: 0 }] : [];
     });
-    fresh = fresh.filter((t) => !unavailable.has(itemKey(t)));
+    unmet = unmet.filter((k) => !unavailable.has(itemKey(meaningOf(k))));
+    words = words.filter((w) => !unavailable.has(itemKey(w)));
   }
 }
 

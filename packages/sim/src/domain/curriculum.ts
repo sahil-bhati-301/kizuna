@@ -15,6 +15,8 @@ export interface CurriculumReading {
 export interface CurriculumKanji {
   readonly literal: string;
   readonly order: number;
+  /** The kanji it is easily confused with; absent when there are none. */
+  readonly lookAlikes?: readonly string[];
   readonly hasCoreOn: boolean;
   readonly hasCoreKun: boolean;
   readonly coreReadings: readonly CurriculumReading[];
@@ -26,7 +28,7 @@ export interface CurriculumWord {
   readonly readings: readonly (string | null)[];
 }
 
-/** The W04-6 snapshot shape. */
+/** The W04-6 snapshot shape. The kanji are in the order of the app's track (W10-1). */
 export interface SimCurriculum {
   readonly format: 'kizuna-sim-curriculum@1';
   readonly release: { readonly semver: string; readonly fingerprintSha256: string };

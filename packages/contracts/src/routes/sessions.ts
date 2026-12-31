@@ -21,6 +21,16 @@ export const sessionExerciseSchema = z
   })
   .meta({ id: 'SessionExercise' });
 
+/** The place of a new kanji in the track: "lesson 3, 2 of 6". A lesson may take several days. */
+export const lessonPlaceSchema = z
+  .object({
+    number: z.number().int().min(1),
+    /** From 1 to `size`. */
+    position: z.number().int().min(1),
+    size: z.number().int().min(1),
+  })
+  .meta({ id: 'LessonPlace' });
+
 export const sessionItemSchema = z
   .object({
     itemType: z.enum(['kanji', 'word']),
@@ -30,6 +40,8 @@ export const sessionItemSchema = z
     reason: reasonCodeSchema,
     /** Only for a kanji that is new or taught again: shown before its first exercise. */
     lessonCard: lessonCardSchema.nullable(),
+    /** Only for a new kanji. Absent otherwise and in sessions planned before W10-1. */
+    lesson: lessonPlaceSchema.optional(),
     /**
      * Only on one item of a word that is new or taught again: shown before its first exercise.
      * Absent otherwise and in older sessions. An item has at most one card.

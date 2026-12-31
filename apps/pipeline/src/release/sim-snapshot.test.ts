@@ -62,7 +62,7 @@ async function syntheticRelease(): Promise<Release> {
 }
 
 describe('sim snapshot', () => {
-  it('orders by frequency rank, then grade, strokes and code point; unranked after', async () => {
+  it('has the order of the app’s track: by frequency rank, then grade and code unit; unranked after', async () => {
     const r = await fixtureRelease();
     const kanji = r.tables.kanji!.map((k) =>
       k.literal === '生' ? { ...k, freqRank: 5 } : k.literal === '本' ? { ...k, freqRank: 2 } : k,
@@ -70,7 +70,7 @@ describe('sim snapshot', () => {
     const s = buildSimSnapshot({ ...r, tables: { ...r.tables, kanji } }, FP);
     expect(s.kanji.map((k) => k.literal)).toEqual(['本', '生', '日']);
     expect(s.kanji.map((k) => k.order)).toEqual([1, 2, 3]);
-    // Unranked: grade 1 (日, 生) before grade 2 (本, set by the fixture override), then strokes.
+    // Unranked: grade 1 (日, 生) before grade 2 (本, set by the fixture override).
     const t = buildSimSnapshot(r, FP);
     expect(t.kanji.map((k) => k.literal)).toEqual(['日', '生', '本']);
   });
@@ -101,6 +101,9 @@ describe('sim snapshot', () => {
     const bad = JSON.parse(simSnapshotJson(s)) as { words: unknown[] };
     bad.words.push({ id: 99, kanji: ['猫'], readings: [null] });
     expect(() => parseSimSnapshot(bad)).toThrow(/not in the snapshot/);
+    const alone = JSON.parse(simSnapshotJson(s)) as { kanji: object[] };
+    alone.kanji[0] = { ...alone.kanji[0], lookAlikes: ['猫'] };
+    expect(() => parseSimSnapshot(alone)).toThrow(/unknown look-alike 猫/);
     expect(() => parseSimSnapshot({ format: 'x' })).toThrow(/format/);
   });
 
@@ -131,6 +134,9 @@ describe('committed snapshot', () => {
       join(root, `content/releases/${CURRENT_RELEASE_SEMVER}/fingerprint.json.gz`),
     );
     expect(s.release.fingerprintSha256).toBe(createHash('sha256').update(fp).digest('hex'));
+    // W10-1: the track of the app, with the look-alikes.
+    expect(s.kanji.slice(0, 5).map((k) => k.literal)).toEqual(['日', '一', '三', '王', '玉']);
+    expect(s.kanji.find((k) => k.literal === '未')!.lookAlikes).toEqual(['本', '末']);
     for (const k of s.kanji) {
       expect(k.hasCoreOn).toBe(k.coreReadings.some((c) => c.kind === 'on'));
       for (const c of k.coreReadings) expect(c.words.length).toBeLessThanOrEqual(2);
