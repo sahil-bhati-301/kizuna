@@ -15,6 +15,14 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const current = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`) ? 'page' : undefined;
 
+  // A running session fills the screen and has its own way out (web.md 7.1).
+  if (pathname.startsWith('/study/'))
+    return (
+      <main id="main" className="mx-auto min-h-dvh max-w-2xl p-4 md:p-8">
+        {children}
+      </main>
+    );
+
   return (
     <div className="min-h-dvh md:pl-60">
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border bg-card p-4 md:flex">
