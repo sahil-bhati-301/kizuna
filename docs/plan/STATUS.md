@@ -1,29 +1,27 @@
 # STATUS
 
-Phase 1 · Week W08 (Walking skeleton) in progress, 6 of 6 WPs done, retro open · Updated: W08-5 (2026-12-31)
+Phase 1 · Week W09 (Planner v1) planned, not started: waiting for the owner's approval · Updated: W08 retro and W09 plan (2026-12-31)
 
 ## Next step
-- `/retro W08`, then `/plan-week W09`, when the owner asks for them: neither was part of the ask of 2026-12-31. Plan: docs/plan/weeks/W08.md.
-- W08: all 6 WPs built (PRs #75 to #79, and W08-5).
-- W07 done: all 5 WPs merged (PRs #68–#72). Retro in docs/plan/weeks/W07.md.
+- The owner approves docs/plan/weeks/W09.md and its 10 OPEN-Q answers. Then W09-6 first, when the owner asks to start. Order: W09-6, 1, 5, 2, 3, 4.
+- W08 done: all 6 WPs merged (PRs #75–#80). Retro in docs/plan/weeks/W08.md.
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
-- Carried into Phase 1: the workload gate fails under the stub planner in all 30 runs (ADR-0002, accepted). Rerun `pnpm sim:facets` when the W09 planner lands; the CI gate stays report-only until then.
+- The workload gate fails in all 30 runs (ADR-0002). Planning W09 showed why: the simulated learners forget too fast (W09-6), and nothing slows new kanji down (W09-1). W09-4 reruns it; the CI gate stays report-only until then.
 
 ## Active WPs
 - (none)
 
-## Handoff notes for W08
+## Handoff notes for W09
 - Commands: `runCommand(deps, ctx, (tx, emit) => …)`; module functions take `UserTx` and return events for the caller to `emit` (pattern: `updateSettings` in packages/account). Events go in the `contracts` registry. Handlers: `defineHandler`, registered in `apps/server/src/compose.ts`.
 - User-owned tables: create in a migration, call `kernel.enable_user_rls('<schema>.<table>')`, grant `kizuna_app` explicitly, take `UserTx`, add every method to `isolationRegistry`. Next migration number: 0014.
 - Routes: add to the `contracts` table, run its `openapi` script, then add the handler in `createHandlers`.
 - `memory`: `startTraces`, `recordReviews`, `getSnapshot`. Lock order in `recordReviews`: engine version set, traces by ID, keys ascending. Check IDs and dates before calling; a trace ID that is not a UUID fails the whole batch.
-- `drills/grading` (W08-1): `grade(key, response)`; what W08-2 and W08-4 need is in the W08-1 Handoff.
-- `drills` sessions (W08-3): `startSession`, `getSession`, `sessionRepo`; and `submitAnswers`, `completeSession` (W08-6). The session screen is in apps/web `features/session` (W08-4).
+- `drills`: `planSession` (pure, `domain/planner.ts`), `startSession`, `getSession`, `submitAnswers`, `completeSession`; `grade` in `drills/grading`. Session screen: apps/web `features/session`; the reducer puts a miss back. Browser test: apps/web/e2e/session.spec.ts.
 - `drills` may import `memory`, `content` and `kernel`, not `account`; `apps/server` passes in retention, goal, daily limit and learning days.
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`.
 
 ## Owner tasks
-- O-14 (end of W08): a real session on your own computer, 5 notes. Start by signing in (the W06 hand test).
+- O-14: a real session on your own computer, 5 notes, starting with sign-in. Needs Docker Desktop first. Next: O-15 (W10), decide on mnemonics at launch.
 - O-6: re-verify licences at source (KANJIDIC2, KRADFILE, KanjiVG, JMdict, JmdictFurigana, Tatoeba, Unihan); before the dataset is used publicly.
 - O-7: triage content/review/queue.yaml (4,552 items). W02-3 D7: confirm ち/つ → じ/ず is rendaku.
 - O-9: review keyword drafts from content/authoring/keyword-review.csv (about 120 a week).
@@ -34,18 +32,17 @@ Phase 1 · Week W08 (Walking skeleton) in progress, 6 of 6 WPs done, retro open 
 - (none)
 
 ## OPEN-Q
-- (none)
+- 10 for W09, listed in docs/plan/weeks/W09.md.
 
-## Changes for W08 (from the W07 retro)
-- Each Tier A WP gets its own session. Before closing a week, check a finished module from its next user's side.
+## Changes for W09 (from the W08 retro)
+- In Tier A WPs the spec-tester writes the failing tests before any code. Judge a planner change by the simulation's numbers as well as by its tests.
 - Still true: `verify` green on `main` before merging; start `dockerd` before briefing implementers.
 
 ## Last decisions
 - W08 approval (owner, 2026-12-31): plan approved; all 12 OPEN-Q recommendations taken (details in the W08 WP files).
 - Usage tracking removed (owner, 2026-12-30): no usage figures, light, stop notices or daily limits. The owner decides when a session stops or hands over. Checkpoints, handoffs, sizes, tests and reviews stay. Usage figures in W00–W06 files are history only.
-- W07 approval (owner, 2026-12-30): plan approved; all 15 OPEN-Q recommendations taken (details in the W07 WP files).
 - Staging deferred to W15 (owner, 2026-12-30): the owner tests on their own computer until then; `deploy-staging.yml` runs only by hand. W15 gains W15-5 (staging go-live). Accepted risk: hosting problems show up later.
-- W06 approval (owner, 2026-12-04): plan approved; all 16 OPEN-Q recommendations taken (Tier A: W06-2 Q1–Q4, W06-1 Q1–Q3). Neon kept after a fresh check: staging on the free plan; production needs always-on compute and 14-day PITR (backlog).
+- W06 approval (owner, 2026-12-04): Neon kept after a fresh check: staging on the free plan; production needs always-on compute and 14-day PITR (backlog).
 - O-11 (owner, 2026-12-02): ADR-0002 accepted. Launch set meaning, context, word_meaning; default new limit 5; flagged facets off.
 - W04 pins (owner): ts-fsrs 5.4.2 (FSRS-6; 6.x needs Node ≥ 24, repo is on 22); `enable_short_term=false`; synthetic learner and workload model rules in the W04-1…W04-3 files.
 - Keywords: drafted in Claude Code sessions, one `/draft-keywords` session per 120-kanji packet; no API key. KANJIDIC2 placeholders pass in 0.1.
@@ -57,6 +54,7 @@ Phase 1 · Week W08 (Walking skeleton) in progress, 6 of 6 WPs done, retro open 
 - Load timeouts under CI: sim `workload.test.ts` and pipeline `sources.test.ts` have 30 s timeouts (PRs #51, #52); turbo concurrency is capped at 2 (W06-4). None open.
 
 ## Merged earlier
+- W08 (6 WPs, PRs #75–#80): grading, exercises, planner v0, answers, session screen, browser test.
 - W07 (5 WPs, PRs #68–#72): memory schema, answers saved once, replay, uncertainty and mastery, property tests.
 - W06 (8 WPs, PRs #55, #57–#63): identity rules, web shell, auth, settings, staging deploy code, onboarding.
 - W00–W05: see docs/plan/roadmap.md.
