@@ -12,6 +12,7 @@ import type { Release } from './build.ts';
 import { fixtureIo } from './fixture.ts';
 import { ReleaseConflictError, loadRelease } from './load.ts';
 import { RELEASE_TABLES } from './tables.ts';
+import { closePool } from '../../test/close-pool.ts';
 
 const dockerUp = (() => {
   try {
@@ -60,7 +61,7 @@ describe.skipIf(skip)('release load', () => {
     release = (await buildRelease(fixtureIo())).release;
   }, 120_000);
   afterAll(async () => {
-    await pool?.end();
+    if (pool) await closePool(pool);
     await container?.stop();
   });
 

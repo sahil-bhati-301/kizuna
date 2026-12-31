@@ -12,6 +12,7 @@ import { buildRelease } from './build.ts';
 import { fixtureIo } from './fixture.ts';
 import { loadRelease } from './load.ts';
 import { contentSha256 } from './serialise.ts';
+import { closePool } from '../../test/close-pool.ts';
 
 const dockerUp = (() => {
   try {
@@ -47,7 +48,7 @@ describe.skipIf(skip)('loadReleaseIndex round trip', () => {
         if (stmt.trim() !== '') await pool.query(stmt);
   }, 120_000);
   afterAll(async () => {
-    await pool?.end();
+    if (pool) await closePool(pool);
     await container?.stop();
   });
 
