@@ -254,5 +254,11 @@ describe('exercises (AC4)', () => {
       itemKeyword: rows.itemKeyword.filter((k) => k.itemId !== '日'),
     });
     expect(ids(planOver(noMeaning, [], { newPerDayMax: 1 }).items)).toEqual(['一']);
+
+    // A due one comes first and costs 14 s, more than the 8.8 s: 森 (8.05 s) is still planned.
+    const due = [trace({ itemId: '日', belief: belief(0) }), trace({ itemId: '森' })];
+    const short = planOver(noMeaning, due, { budgetSeconds: 10 });
+    expect(ids(short.items)).toEqual(['森']);
+    expect(short).toEqual(planOver(noMeaning, due.slice(1), { budgetSeconds: 10 }));
   });
 });

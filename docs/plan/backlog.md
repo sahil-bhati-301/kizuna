@@ -104,4 +104,3 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W09 planning) drills: keep look-alike kanji at least 5 questions apart (§6.6) once the pairs are in use (W10-1, W12-2).
 - (W09-1 review) drills: with `budgetMinutes: 1` and slow answers, the first item may not fit, and the learner gets no session as if nothing were due. No screen sends `budgetMinutes` yet; before one does, raise its minimum or report this case.
 - (W09-1) account: `nthLearningDayStart` takes about 0.15 ms a call, more after changes of time zone. Make it faster if planning or the snapshot gets slow.
-- (W09-1 review) drills: an item that is in the release but has no meanings left still counts in the forecast until it is chosen. Look again when releases can remove items (W10-4).

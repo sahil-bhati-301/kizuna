@@ -4,9 +4,9 @@ import { createSeededRng } from '@kizuna/kernel';
 import type { MemorySnapshot, SnapshotTrace } from '@kizuna/memory';
 import { newKanjiOrder } from './exercises/content.js';
 import {
+  canAsk,
   ExerciseUnavailableError,
   generateExercise,
-  hasItem,
   type ExerciseRequest,
 } from './exercises/generate.js';
 import { buildLessonCard } from './exercises/lesson-card.js';
@@ -74,7 +74,7 @@ export function planSession(
   const startedToday = kanjiStartedToday(traces, config, now);
   const learnt = new Set(traces.filter((t) => t.facet === 'meaning').map((t) => t.itemId));
   let known = traces
-    .filter((t) => hasItem(content, EXERCISE_TYPE[t.facet], t.itemId))
+    .filter((t) => canAsk(content, EXERCISE_TYPE[t.facet], t.itemId))
     .map((t): KnownItem => ({ ...t, recall: t.belief.recall }));
   let fresh = newKanjiOrder(content)
     .filter((itemId) => !learnt.has(itemId))
@@ -114,7 +114,7 @@ export function planSession(
       }
     }
     if (unavailable.size === 0) return { release: content.semver, items, workload };
-    // Rare: an item without meanings, for example. Choose again without it.
+    // Rare: too few wrong choices in the release. Choose again without it.
     known = known.filter((t) => !unavailable.has(itemKey(t)));
     fresh = fresh.filter((t) => !unavailable.has(itemKey(t)));
   }
