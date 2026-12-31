@@ -64,10 +64,3 @@ export const exercisesById = (plan: SessionPlan): ReadonlyMap<string, PlacedExer
       item.exercises.map((exercise) => [exercise.id, { item, exercise }] as const),
     ),
   );
-
-/** Names one thing the learner remembers: the same for a planned item and its trace. */
-export const itemKey = (i: {
-  readonly itemType: string;
-  readonly itemId: string;
-  readonly facet: string;
-}): string => JSON.stringify([i.itemType, i.itemId, i.facet]);

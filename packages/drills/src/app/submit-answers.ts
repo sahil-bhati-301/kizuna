@@ -19,11 +19,11 @@ import {
 import {
   acceptedAnswers,
   exercisesById,
-  itemKey,
   judge,
   type PlacedExercise,
   type SubmittedAnswer,
 } from '../domain/answers.js';
+import { itemKey } from '../domain/select.js';
 import { addToProgress, type SavedAnswer } from '../domain/progress.js';
 import { acceptsAnswers } from '../domain/windows.js';
 import { GRADER_VERSION } from '../grading/index.js';

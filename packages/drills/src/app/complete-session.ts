@@ -7,7 +7,7 @@ import {
 } from '@kizuna/kernel';
 import type { UserTx } from '@kizuna/kernel/db';
 import { getSnapshot, type Learner } from '@kizuna/memory';
-import { itemKey } from '../domain/answers.js';
+import { itemKey } from '../domain/select.js';
 import { summarise, type SessionSummary } from '../domain/summary.js';
 import { canResume } from '../domain/windows.js';
 import { sessionRepo } from '../infra/session-repo.js';

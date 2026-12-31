@@ -61,6 +61,9 @@ export interface StudyItem {
   readonly facet: Facet;
 }
 
+/** Names one thing the learner remembers: the same for a planned item and its trace. */
+export const itemKey = (i: StudyItem): string => JSON.stringify([i.itemType, i.itemId, i.facet]);
+
 /** An item with a trace, due or not. */
 export interface KnownItem
   extends StudyItem, Pick<SnapshotTrace, 'id' | 'state' | 'step' | 'startedAt' | 'reviewAt'> {

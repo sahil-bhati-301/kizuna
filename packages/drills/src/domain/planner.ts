@@ -2,7 +2,6 @@ import type { ReleaseIndex } from '@kizuna/content';
 import type { ExerciseSpec, LessonCard } from '@kizuna/contracts';
 import { createSeededRng } from '@kizuna/kernel';
 import type { MemorySnapshot, SnapshotTrace } from '@kizuna/memory';
-import { itemKey } from './answers.js';
 import { newKanjiOrder } from './exercises/content.js';
 import {
   ExerciseUnavailableError,
@@ -13,11 +12,13 @@ import {
 import { buildLessonCard } from './exercises/lesson-card.js';
 import {
   EXERCISE_TYPE,
+  itemKey,
   kanjiStartedToday,
   selectItems,
   type KnownItem,
   type PlannerConfig,
   type ReasonCode,
+  type SelectedItem,
   type StudyItem,
   type Workload,
 } from './select.js';
@@ -91,23 +92,25 @@ export function planSession(
     const items: PlannedItem[] = [];
     const unavailable = new Set<string>();
     let exerciseCount = 0;
-    for (const { inputs, seconds: _, ...rest } of selected) {
-      const item = rest as OfSession<typeof rest>;
+    for (const {
+      itemType,
+      itemId,
+      facet,
+      reason,
+      traceId,
+      inputs,
+    } of selected as readonly OfSession<SelectedItem>[]) {
       try {
-        const type = EXERCISE_TYPE[item.facet];
+        const type = EXERCISE_TYPE[facet];
         const exercises = inputs.map((input) => ({
           id: `x${++exerciseCount}`,
-          spec: generateExercise(
-            content,
-            { type, input, itemId: item.itemId } as ExerciseRequest,
-            rng,
-          ),
+          spec: generateExercise(content, { type, input, itemId } as ExerciseRequest, rng),
         }));
-        const lessonCard = item.reason === 'NEW' ? buildLessonCard(content, item.itemId) : null;
-        items.push({ ...item, lessonCard, exercises });
+        const lessonCard = reason === 'NEW' ? buildLessonCard(content, itemId) : null;
+        items.push({ itemType, itemId, facet, reason, traceId, lessonCard, exercises });
       } catch (error) {
         if (!(error instanceof ExerciseUnavailableError)) throw error;
-        unavailable.add(itemKey(item));
+        unavailable.add(itemKey({ itemType, itemId, facet }));
       }
     }
     if (unavailable.size === 0) return { release: content.semver, items, workload };
