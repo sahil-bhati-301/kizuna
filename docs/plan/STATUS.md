@@ -1,12 +1,13 @@
 # STATUS
 
-Phase 1 · Week W09 (Planner v1) approved, not started · Updated: W08 retro and W09 plan (2026-12-31)
+Phase 1 · Week W09 (Planner v1) in progress, 1 of 6 WPs done · Updated: W09-6 (2026-12-31)
 
 ## Next step
-- Start W09-6 when the owner asks: the approval of 2026-12-31 was for the plan, not for building. Plan: docs/plan/weeks/W09.md. Order: W09-6, 1, 5, 2, 3, 4.
+- Next: W09-1, in its own session. Plan: docs/plan/weeks/W09.md. Order: W09-1, 5, 2, 3, 4.
+- W09-6 done: the simulated learners now recall 86.1% of due reviews (before: 29.5%). Their values are fixed; a change needs an ADR.
 - W08 done: all 6 WPs merged (PRs #75–#80). Retro in docs/plan/weeks/W08.md.
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
-- The workload gate fails in all 30 runs (ADR-0002). Planning W09 showed why: the simulated learners forget too fast (W09-6), and nothing slows new kanji down (W09-1). W09-4 reruns it; the CI gate stays report-only until then.
+- The workload gate still fails with the stub planner (0 of 200 learners; p50 12.40, p90 16.15 min), because nothing slows new kanji down (W09-1). W09-4 reruns it; the CI gate stays report-only until then.
 
 ## Active WPs
 - (none)

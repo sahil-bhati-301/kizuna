@@ -115,7 +115,7 @@ export function renderReport(rows: readonly RunRow[], meta: ReportMeta): string 
     '',
     '## Limits',
     '- Stub planner, not the W09 planner: the gate shows what a simple planner can hold, not what the real one will.',
-    '- Simulated learners with provisional, unfitted parameters (W04-2). No real data.',
+    '- Simulated learners with parameters not fitted to data (W04-2, fixed by W09-6). No real data.',
     '- One seed; differences of a few points in pass rate are noise.',
   ];
   return `${lines.join('\n')}\n`;

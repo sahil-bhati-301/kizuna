@@ -25,3 +25,6 @@ Default desired retention (0.85 vs 0.90, §14 item 4): not borderline, so no ext
 - Harder: the gate cannot be marked passed; CI keeps it report-only (W04-3 Q11).
 - Reopen when: the W09 planner lands (rerun `pnpm sim:facets` and revise this ADR); the ground-truth parameters are fitted; beta data arrives in Phase 3 (replace the simulated learners with measured review times).
 - The facet set is config. No code or spec digest changes until the owner accepts this ADR (O-11).
+
+## Note, 2026-12-31 (W09-6)
+The figures above used simulated learners who forgot far too fast: they were right on 29.5% of due reviews, when the scheduler aims for 90%. W09-6 corrected them to 86.1% and then fixed their values; a change now needs an ADR. With the same stub planner and 10 new kanji a day, the launch set still fails (0 of 200 learners pass), but daily review time falls from p50 20.90 and p90 32.81 minutes to 12.40 and 16.15. The decision stands until W09-4 reruns all 30 settings with the real planner. Values tried: [W09-6](../wp/W09-6.md).
