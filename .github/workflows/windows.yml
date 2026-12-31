@@ -1,0 +1,80 @@
+# Follows docs/runbooks/local.md on real Windows, in PowerShell, so the owner's set-up keeps working.
+# GitHub's Windows machines cannot run Linux containers, so `pnpm db:up` (Docker) is not covered:
+# the PostgreSQL that comes with the machine stands in for it.
+name: Windows
+
+on:
+  pull_request:
+    paths:
+      - '.gitattributes'
+      - '.github/workflows/windows.yml'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'scripts/*local*'
+      - 'docker-compose.yml'
+      - 'docs/runbooks/local.md'
+      - 'apps/*/package.json'
+      - 'apps/pipeline/src/**'
+      - 'apps/server/src/*.ts'
+      - 'apps/web/next.config.ts'
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  run-locally:
+    name: run-locally (Node ${{ matrix.node }})
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Start PostgreSQL (stands in for pnpm db:up)
+        run: |
+          Get-Service postgresql* | Set-Service -StartupType Manual -PassThru | Start-Service
+          & "$env:PGBIN\psql" -d postgres -c "CREATE ROLE kizuna SUPERUSER LOGIN PASSWORD 'kizuna'"
+          & "$env:PGBIN\psql" -d postgres -c "CREATE DATABASE kizuna OWNER kizuna"
+
+      - name: Install pnpm
+        run: npm install -g pnpm@10.28.0
+      - name: pnpm install
+        run: pnpm install
+      - name: pnpm db:migrate
+        run: pnpm db:migrate
+      - name: pnpm content:load
+        run: pnpm content:load
+
+      - name: pnpm dev, then sign in
+        run: |
+          Start-Process pnpm.cmd -ArgumentList dev -NoNewWindow -RedirectStandardOutput "$env:RUNNER_TEMP\dev.log" -RedirectStandardError "$env:RUNNER_TEMP\dev.err"
+          node scripts/check-local.mjs
+          $code = $LASTEXITCODE
+          Get-Content "$env:RUNNER_TEMP\dev.log", "$env:RUNNER_TEMP\dev.err" -Tail 40
+          exit $code
+
+      - name: Tests of the parts that differ on Windows
+        run: |
+          node --test scripts/with-local-env.test.mjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pnpm --filter @kizuna/pipeline exec vitest run src/import/bz-lines.test.ts
+
+      - name: The checkout is still clean
+        run: |
+          git status --short
+          if (git status --porcelain) { exit 1 }

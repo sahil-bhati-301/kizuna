@@ -1,40 +1,75 @@
 # Run Kizuna on your own computer
 
-No accounts needed. Checked on Linux on 2026-12-30. On Windows, use Ubuntu inside WSL (`wsl --install`) with Docker Desktop's WSL integration on: `pnpm db:migrate` and the release build need Linux tools.
+No accounts needed, and nothing here costs money. These steps are for Windows, in PowerShell. macOS and Linux use the same `pnpm` commands.
 
-## Once
+## Install once
 
-In Ubuntu, with git, bzip2 and nvm installed, from the project folder:
+Open PowerShell and run:
 
 ```
-nvm install
-corepack enable
+winget install Git.Git
+winget install OpenJS.NodeJS.22
+winget install Docker.DockerDesktop
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+- If you already have Git, Docker Desktop, or Node 22 or newer, skip that line.
+- The last line lets PowerShell run tools such as `pnpm`. Answer `Y`.
+- Docker Desktop runs the database. It may ask to turn on WSL and restart the computer: say yes. You never need to open WSL yourself.
+
+Restart the computer if asked, start Docker Desktop, and wait until it says the engine is running. Then open a **new** PowerShell window:
+
+```
+npm install -g pnpm@10.28.0
+cd $HOME
+git clone https://github.com/sahil-bhati-301/kizuna
+cd kizuna
 pnpm install
 pnpm db:up
 pnpm db:migrate
-pnpm --filter @kizuna/pipeline release:build
-pnpm --filter @kizuna/pipeline release:load
+pnpm content:load
 ```
 
-After pulling new code, run `pnpm install` and `pnpm db:migrate` again. Repeat the two release commands when the release version changes.
+`content:load` builds the kanji data and puts it in the database. It takes a minute or two.
 
 ## Each time
 
-Window 1 (API):
+Start Docker Desktop, then in PowerShell:
 
 ```
+cd $HOME\kizuna
 pnpm db:up
-export DATABASE_URL=postgres://kizuna:kizuna@localhost:5432/kizuna
-export LOG_HASH_KEY=any-long-text-you-like
-pnpm --filter @kizuna/server dev
+pnpm dev
 ```
 
-Window 2 (web): `pnpm --filter @kizuna/web dev`
+Open <http://localhost:3000>. Ask for a sign-in link with any email address, even a made-up one. No email is sent: open <http://localhost:3000/api/dev/mailbox> and copy the link from there into the address bar.
 
-Open <http://localhost:3000> and ask for a sign-in link with any email address. No email is sent: copy the link from <http://localhost:3000/api/dev/mailbox>. Stop the database with `pnpm db:down`; your data is kept.
+Stop the app with Ctrl+C. Stop the database with `pnpm db:down`; your data is kept.
+
+## After new code is merged
+
+```
+git pull
+pnpm install
+pnpm db:migrate
+pnpm content:load
+```
+
+`content:load` is safe to repeat: it does nothing when the kanji data has not changed.
+
+## If something goes wrong
+
+| Message | What to do |
+| --- | --- |
+| `running scripts is disabled on this system` | Run the `Set-ExecutionPolicy` line above, then open a new window. |
+| `pnpm` or `node` is not recognised | Open a new PowerShell window. |
+| `cannot connect to the Docker daemon`, or a message about `dockerDesktopLinuxEngine` | Start Docker Desktop and wait until the engine is running. |
+| `port is already allocated` or `password authentication failed` | Another PostgreSQL is using port 5432. Stop it in the Windows Services app, then run `pnpm db:up` again. |
+| `EADDRINUSE` | Port 3000 or 3001 is in use, often by an older `pnpm dev`. Close that window. |
 
 ## Limits
 
 - Google sign-in needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`; without them the button shows an error.
 - This set-up connects as the database owner, so row-level security is not exercised. The automated tests cover it.
 - Real email, HTTPS and hosting can only be tested on staging (W15, docs/runbooks/staging.md).
+- The `Windows` CI job runs these steps on Windows, except Docker, which it cannot run: it uses an installed PostgreSQL instead.
