@@ -3,7 +3,8 @@ import { getOrCreateEngineVersionSet, type UserTx } from '@kizuna/kernel/db';
 import { clampOccurredAt } from '../domain/clamp.js';
 import { gradeAnswer, type AnswerFacts, type Grade } from '../domain/grade.js';
 import { applyAnswer, type Answer, type Trace } from '../domain/learning.js';
-import { SCHEDULER_VERSION } from '../domain/params.js';
+import { DEFAULT_RETENTION, SCHEDULER_VERSION } from '../domain/params.js';
+import { reviewAt } from '../domain/review-at.js';
 import { rowToTrace, traceToRow } from '../domain/row-mapping.js';
 import { traceStage, type Stage } from '../domain/stage.js';
 import { addEvidence, recallAt } from '../domain/uncertainty.js';
@@ -63,9 +64,13 @@ export type ReviewOutcome =
       /** `duplicate`: the key was saved before; the other fields describe that saved answer. */
       readonly status: 'recorded' | 'duplicate';
       readonly idempotencyKey: string;
-      /** `stage` and `dueAt`: the trace as it is after the whole batch. */
+      /** This answer moved the trace out of Learning; false for a duplicate. */
+      readonly graduated: boolean;
+      /** `stage`, `dueAt` and `reviewAt`: the trace as it is after the whole batch. */
       readonly stage: Stage;
       readonly dueAt: Date;
+      /** The date to show (W08-3 Q1a); see `SnapshotTrace.reviewAt`. */
+      readonly reviewAt: Date;
     })
   /** The user has no such trace; nothing was written for this answer. */
   | { readonly status: 'unknown_trace'; readonly idempotencyKey: string };
@@ -177,6 +182,7 @@ export async function recordReviews(
   }
 
   const savedByKey = new Map<string, SavedAnswer>();
+  const graduated = new Set<Entry>();
   const events: DomainEvent[] = [];
   for (const entry of known) {
     const reviewEventId = toRecord.get(entry);
@@ -197,6 +203,7 @@ export async function recordReviews(
     );
     const { row, correct, grade } = applied;
     traces.set(row.id, row);
+    if (applied.graduated) graduated.add(entry);
     savedByKey.set(answer.idempotencyKey, { reviewEventId, traceId: row.id, correct, grade });
 
     const subject = {
@@ -256,8 +263,10 @@ export async function recordReviews(
       status: toRecord.has(entry) ? 'recorded' : 'duplicate',
       idempotencyKey,
       ...saved,
+      graduated: graduated.has(entry),
       stage: traceStage(trace),
       dueAt: trace.dueAt,
+      reviewAt: reviewAt(trace, row.facet, learner.retention ?? DEFAULT_RETENTION),
     };
   });
   return { outcomes, events };
@@ -362,6 +371,7 @@ async function applyToTrace(
     correct,
     grade,
     countsForScheduling,
+    graduated: current.state === 'learning' && next.state === 'graduated',
     from: traceStage(current),
     to: traceStage(next),
   };

@@ -1,12 +1,19 @@
-// W08-3 AC5 and AC6 through HTTP: Testcontainers Postgres as kizuna_app, Fastify inject, a stub
+// W08-3 AC5 and AC6, and W08-6, through HTTP: Testcontainers Postgres as kizuna_app, Fastify inject, a stub
 // auth service (`x-test-user`) and a clock the tests move.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { buildReleaseIndex, type ReleaseIndex, type ReleaseRows } from '@kizuna/content';
-import { PROBLEM_CONTENT_TYPE, startSessionResponseSchema } from '@kizuna/contracts';
-import { hashSpec } from '@kizuna/drills';
-import { createFakeClock, createIdGenerator, createSeededRng } from '@kizuna/kernel';
-import { withUserTx } from '@kizuna/kernel/db';
+import {
+  completeSessionResponseSchema,
+  parseEvent,
+  PROBLEM_CONTENT_TYPE,
+  startSessionResponseSchema,
+  submitAnswersResponseSchema,
+  type ExerciseSpec,
+} from '@kizuna/contracts';
+import { completeSession, hashSpec, sessionRepo, submitAnswers } from '@kizuna/drills';
+import { createFakeClock, createIdGenerator, createSeededRng, noopLogger } from '@kizuna/kernel';
+import { runCommand, withUserTx, type UserTx } from '@kizuna/kernel/db';
 import { startTraces } from '@kizuna/memory';
 import { APP_ROLE, runMigrations, setAppRolePassword } from '@kizuna/persistence';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
@@ -31,7 +38,8 @@ if (!run) console.warn('sessions.int.test: Docker not available; skipped (never 
 
 const ORIGIN = 'https://app.kizuna.test';
 const T0 = new Date('2026-12-31T08:00:00.000Z');
-const DAY = 86_400_000;
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
 
 const MEANINGS = {
   日: 'sun',
@@ -64,7 +72,7 @@ const rows = (): ReleaseRows => ({
   idRedirect: [],
 });
 
-describe.skipIf(!run)('POST /v1/sessions and GET /v1/sessions/{id}', () => {
+describe.skipIf(!run)('/v1/sessions', () => {
   let container: StartedPostgreSqlContainer;
   let owner: pg.Pool;
   let pool: pg.Pool;
@@ -278,5 +286,463 @@ describe.skipIf(!run)('POST /v1/sessions and GET /v1/sessions/{id}', () => {
          FROM pg_class WHERE oid = 'drills.session'::regclass`,
     );
     expect(rls).toEqual([{ forced: true }]);
+  });
+
+  describe('answers and completion (W08-6)', () => {
+    type Session = NonNullable<Result['session']>;
+    type Exercise = Session['items'][number]['exercises'][number];
+    type Sent = Record<string, unknown> & { idempotencyKey: string; exerciseId: string };
+
+    const at = (ms: number) => new Date(T0.getTime() + ms);
+    const rightResponse = ({ key }: ExerciseSpec) =>
+      key.kind === 'choice'
+        ? { kind: 'choice', optionId: key.correctOptionId }
+        : { kind: 'text', text: key.accept[0] };
+    const answer = (exercise: Exercise, over: Record<string, unknown> = {}): Sent => ({
+      idempotencyKey: randomUUID(),
+      exerciseId: exercise.id,
+      occurredAt: clock.now().toISOString(),
+      response: rightResponse(exercise.spec),
+      attempt: 1,
+      hints: 0,
+      latencyMs: 1500,
+      ...over,
+    });
+    const WRONG = { response: { kind: 'text', text: 'nonsense' } };
+    const send = (user: string | null, id: string, answers: unknown) =>
+      built.app.inject({
+        method: 'POST',
+        url: `/v1/sessions/${id}/answers`,
+        headers: { origin: ORIGIN, ...(user && { 'x-test-user': user }) },
+        payload: { answers },
+      });
+    const submit = async (user: string, id: string, answers: readonly Sent[]) => {
+      const res = await send(user, id, answers);
+      expect(res.statusCode, res.body).toBe(200);
+      return submitAnswersResponseSchema.parse(res.json()).answers;
+    };
+    const finish = (user: string | null, id: string) =>
+      built.app.inject({
+        method: 'POST',
+        url: `/v1/sessions/${id}/complete`,
+        headers: { origin: ORIGIN, ...(user && { 'x-test-user': user }) },
+      });
+    const complete = async (user: string, id: string) => {
+      const res = await finish(user, id);
+      expect(res.statusCode, res.body).toBe(200);
+      return completeSessionResponseSchema.parse(res.json());
+    };
+    const startOne = async (user: string, body: object = {}) => (await start(user, body)).session!;
+    /** Everything an answer or a completion can write for one learner. */
+    const stateOf = async (user: string) => {
+      const q = async (sql: string) => (await owner.query(sql, [user])).rows;
+      return {
+        sessions: await q(
+          'SELECT id, status, progress, summary FROM drills.session WHERE user_id = $1 ORDER BY id',
+        ),
+        traces: await q('SELECT * FROM memory.memory_trace WHERE user_id = $1 ORDER BY id'),
+        reviews: await q('SELECT * FROM memory.review_event WHERE user_id = $1 ORDER BY id'),
+        keys: await q('SELECT * FROM memory.review_idempotency WHERE user_id = $1 ORDER BY 1, 2'),
+        exposures: await q('SELECT * FROM memory.exposure_event WHERE user_id = $1 ORDER BY id'),
+        events: await outbox(user),
+      };
+    };
+    /** The learner's events, as the outbox delivers them. */
+    const outbox = async (user: string) => {
+      const { rows: stored } = await owner.query<{ payload: object }>(
+        `SELECT payload FROM kernel.outbox WHERE payload->'payload'->>'userId' = $1 ORDER BY id`,
+        [user],
+      );
+      return stored.map((row) => parseEvent({ ...row.payload, schemaVersion: 1 }));
+    };
+
+    it('a new kanji: choice right, typed right, graduated, back when it is due', async () => {
+      const session = await startOne(A, { budgetMinutes: 1 });
+      const [choice, typed] = session.items[0]!.exercises;
+      const [first] = await submit(A, session.id, [answer(choice!)]);
+      expect(first).toMatchObject({
+        status: 'recorded',
+        correct: true,
+        accepted: ['sun'],
+        stage: 'learning',
+      });
+      clock.set(at(60_000));
+      const [second] = await submit(A, session.id, [answer(typed!)]);
+      if (second?.status !== 'recorded') throw new Error('not recorded');
+      expect(second).toMatchObject({ correct: true, stage: 'young' });
+      const { reviews } = await stateOf(A);
+      expect(reviews.map((r) => [r.exercise_type, r.grade, r.counts_for_scheduling])).toEqual([
+        ['E1', 'good', false],
+        ['E1', 'good', true],
+      ]);
+      expect(reviews.map((r) => (r.exercise_spec_hash as Buffer).toString('hex'))).toEqual(
+        [choice!, typed!].map((e) => Buffer.from(hashSpec(e.spec)).toString('hex')),
+      );
+
+      const { summary } = await complete(A, session.id);
+      expect(summary).toEqual({
+        answers: 2,
+        exercisesAnswered: 2,
+        firstTryCorrect: 2,
+        kanjiStarted: 1,
+        kanjiGraduated: 1,
+        items: [{ itemType: 'kanji', itemId: '日', facet: 'meaning', reviewAt: second.reviewAt }],
+      });
+      // Not due in a session planned at once; due in one planned at its date.
+      expect((await startOne(A)).items.map((i) => i.itemId)).not.toContain('日');
+      clock.set(new Date(second.reviewAt));
+      expect((await startOne(A)).items[0]).toMatchObject({ itemId: '日', reason: 'DUE' });
+    });
+
+    it('a new kanji missed once: right the second time it graduates, but comes back sooner', async () => {
+      const session = await startOne(A, { budgetMinutes: 1 });
+      const [choice, typed] = session.items[0]!.exercises;
+      await submit(A, session.id, [answer(choice!)]);
+      clock.set(at(60_000));
+      const [miss] = await submit(A, session.id, [answer(typed!, WRONG)]);
+      expect(miss).toMatchObject({ correct: false, accepted: ['sun'], stage: 'learning' });
+      clock.set(at(120_000));
+      const [again] = await submit(A, session.id, [answer(typed!)]);
+      if (again?.status !== 'recorded') throw new Error('not recorded');
+      expect(again.correct).toBe(true);
+      expect(new Date(again.reviewAt).getTime()).toBeLessThan(at(DAY).getTime());
+      expect(new Date(again.reviewAt).getTime()).toBeGreaterThan(at(120_000).getTime());
+      const { summary } = await complete(A, session.id);
+      expect(summary).toMatchObject({
+        answers: 3,
+        exercisesAnswered: 2,
+        firstTryCorrect: 1,
+        kanjiGraduated: 1,
+      });
+      expect((await startOne(A)).items.map((i) => i.itemId)).not.toContain('日');
+      clock.set(new Date(again.reviewAt));
+      expect((await startOne(A)).items[0]).toMatchObject({ itemId: '日', reason: 'DUE' });
+    });
+
+    it('answers in order, rejects only what is not in the plan, and grades by itself', async () => {
+      const session = await startOne(A);
+      const [one, two] = session.items;
+      const batch = [
+        answer(two!.exercises[0]!),
+        answer(one!.exercises[0]!, { exerciseId: 'x999' }),
+        // The browser's own verdict is no part of the contract.
+        answer(one!.exercises[0]!, { response: { kind: 'choice', optionId: '年' }, correct: true }),
+        answer(two!.exercises[1]!, { response: { kind: 'dont_know' } }),
+      ];
+      const replies = await submit(A, session.id, batch);
+      expect(replies.map((r) => r.idempotencyKey)).toEqual(batch.map((b) => b.idempotencyKey));
+      expect(replies).toMatchObject([
+        { status: 'recorded', correct: true, accepted: ['one'] },
+        { status: 'rejected', reason: 'unknown_exercise', exerciseId: 'x999' },
+        { status: 'recorded', correct: false, accepted: ['sun'] },
+        { status: 'recorded', correct: false, accepted: ['one'] },
+      ]);
+      const before = await stateOf(A);
+      expect(before.traces).toHaveLength(2);
+      expect(before.exposures.map((e) => e.session_id)).toEqual([session.id, session.id]);
+      expect(before.sessions[0]!.progress).toMatchObject({
+        x1: { answers: 1, firstTryCorrect: false, correct: false },
+        x3: { answers: 1, firstTryCorrect: true, correct: true },
+        x4: { answers: 1, firstTryCorrect: false, correct: false },
+      });
+      expect((await get(A, session.id)).json<Session>().progress.x3).toEqual({
+        answers: 1,
+        firstTryCorrect: true,
+        correct: true,
+      });
+      expect(before.events.map((e) => e.type)).toEqual(Array(3).fill('ReviewRecorded'));
+
+      clock.set(at(1000));
+      const repeat = await submit(A, session.id, batch);
+      expect(repeat).toEqual(
+        replies.map((r) => (r.status === 'recorded' ? { ...r, status: 'duplicate' } : r)),
+      );
+      expect(await stateOf(A)).toEqual(before);
+    });
+
+    it('a key used for another item is rejected and saves nothing', async () => {
+      const session = await startOne(A);
+      const [one, two] = session.items;
+      const used = answer(one!.exercises[0]!);
+      await submit(A, session.id, [used]);
+      const { reviews } = await stateOf(A);
+      const { idempotencyKey } = used;
+      expect(
+        await submit(A, session.id, [answer(two!.exercises[0]!, { idempotencyKey })]),
+      ).toMatchObject([{ status: 'rejected', reason: 'key_reused' }]);
+      expect((await stateOf(A)).reviews).toEqual(reviews);
+    });
+
+    it('a real reading that was not asked for is saved as wrong with its own class', async () => {
+      const spec: ExerciseSpec = {
+        version: 1,
+        type: 'E4',
+        input: 'typed',
+        prompt: { text: '明日' },
+        key: { kind: 'reading', accept: ['あした'], altValid: ['みょうにち'] },
+      };
+      const id = newId();
+      await withUserTx(pool, { userId: A }, async (tx) => {
+        const item = { itemType: 'word', itemId: '1', facet: 'context' } as const;
+        const learner = { userId: A, learningDay: (from: Date, n: number) => at(n * DAY) };
+        const { created } = await startTraces(tx, { clock, newId }, learner, [item]);
+        await sessionRepo.insertNew(tx, {
+          id,
+          idempotencyKey: 'by-hand',
+          mode: 'daily',
+          budgetSeconds: 60,
+          plan: {
+            release: '9.9.9',
+            items: [
+              {
+                ...item,
+                reason: 'DUE',
+                traceId: created[0]!.id,
+                lessonCard: null,
+                exercises: [{ id: 'x1', spec }],
+              },
+            ],
+          },
+          seed: 1,
+          plannerVersion: 'planner-old',
+          startedAt: T0,
+        });
+      });
+      const typed = (text: string) =>
+        answer({ id: 'x1', spec }, { response: { kind: 'text', text } });
+      expect(await submit(A, id, [typed('ミョウニチ'), typed('\0あした')])).toMatchObject([
+        { status: 'recorded', correct: false, accepted: ['あした'] },
+        { status: 'recorded' },
+      ]);
+      const { reviews } = await stateOf(A);
+      expect(reviews[0]).toMatchObject({
+        response_raw: 'ミョウニチ',
+        response_norm: 'みょうにち',
+        error_classes: ['R_ALT_VALID'],
+        grade: 'again',
+      });
+      expect(reviews[1]).toMatchObject({ response_raw: 'あした' });
+      const { rows: versions } = await owner.query<{ versions: Record<string, string> }>(
+        `SELECT versions FROM kernel.engine_version_set WHERE id = $1`,
+        [reviews[0]!.engine_version_set_id],
+      );
+      expect(versions[0]!.versions).toMatchObject({ planner: 'planner-old' });
+    });
+
+    it('a failure at any step saves nothing', async () => {
+      const session = await startOne(A, { budgetMinutes: 1 });
+      const batch = session.items[0]!.exercises.map((e) => {
+        const { idempotencyKey, exerciseId, response } = answer(e);
+        const rest = { attempt: 1, hints: 0, latencyMs: 1, occurredAt: T0 };
+        return { idempotencyKey, exerciseId, response: response as { kind: 'dont_know' }, ...rest };
+      });
+      const learner = { userId: A, learningDay: (from: Date, n: number) => at(n * DAY) };
+      const deps = { clock, newId };
+      const commandDeps = {
+        pool,
+        dispatcher: { dispatch: () => Promise.resolve() },
+        logger: noopLogger,
+      };
+      /** Runs the work with the n-th query (or event) failing; false once nothing failed. */
+      const failingAt = async (
+        n: number,
+        work: (tx: UserTx, emit: (e: never) => Promise<void>) => Promise<unknown>,
+      ): Promise<boolean> => {
+        let step = 0;
+        const next = () => {
+          if (++step === n) throw new Error('injected');
+        };
+        try {
+          await runCommand(commandDeps, { userId: A }, (tx, emit) => {
+            const failing = new Proxy(tx, {
+              get: (target, name) => {
+                const value: unknown = Reflect.get(target, name);
+                if (name !== 'query') return value;
+                return async (...args: unknown[]) => {
+                  next();
+                  return (value as (...a: unknown[]) => unknown).apply(target, args);
+                };
+              },
+            });
+            return work(failing, async (event) => {
+              next();
+              await emit(event);
+            });
+          });
+          return false;
+        } catch (error) {
+          expect((error as Error).message).toBe('injected');
+          return true;
+        }
+      };
+      const save = async (tx: UserTx, emit: (e: never) => Promise<void>) => {
+        const { events } = await submitAnswers(tx, deps, learner, session.id, batch);
+        for (const event of events) await emit(event as never);
+      };
+      const end = async (tx: UserTx, emit: (e: never) => Promise<void>) => {
+        const { event } = await completeSession(tx, deps, learner, session.id);
+        if (event) await emit(event as never);
+      };
+      for (const [work, least] of [
+        [save, 10],
+        [end, 4],
+      ] as const) {
+        const before = await stateOf(A);
+        let steps = 1;
+        while (await failingAt(steps, work)) {
+          expect(await stateOf(A), `step ${steps}`).toEqual(before);
+          steps++;
+        }
+        expect(steps).toBeGreaterThanOrEqual(least);
+        expect(await stateOf(A)).not.toEqual(before);
+      }
+    });
+
+    it('overlapping batches from two devices end like one after the other', async () => {
+      /** The parts that must not depend on who came first. */
+      const outcome = async (user: string) => {
+        const { sessions, traces, reviews, keys, events } = await stateOf(user);
+        return {
+          progress: sessions.map((s) => s.progress),
+          traces: traces
+            .map((t) => [t.item_id, t.state, t.stability, t.difficulty, t.due_at] as unknown[])
+            .sort((a, b) => ((a[0] as string) < (b[0] as string) ? -1 : 1)),
+          counts: [reviews.length, keys.length, events.length],
+        };
+      };
+      const batches = (session: Session) => {
+        const all = session.items.flatMap((item, i) =>
+          item.exercises.map((e, k) =>
+            answer(e, {
+              ...(i === 1 && k === 1 ? WRONG : {}),
+              occurredAt: at(i * 10_000 + k * 1000).toISOString(),
+            }),
+          ),
+        );
+        return [all.slice(0, 7), all.slice(3).reverse()] as const;
+      };
+      const alone = await startOne(A);
+      clock.set(at(HOUR));
+      const inTurn = batches(alone);
+      for (const batch of inTurn) await submit(A, alone.id, batch);
+      const expected = await outcome(A);
+      for (let round = 0; round < 3; round++) {
+        clock.set(T0);
+        const user = await newUser();
+        const session = await startOne(user);
+        clock.set(at(HOUR));
+        await Promise.all(batches(session).map((batch) => submit(user, session.id, batch)));
+        expect(await outcome(user)).toEqual(expected);
+      }
+    });
+
+    it('two sessions that start the same kanji at once share its trace', async () => {
+      const sessions = [await startOne(A), await startOne(A)];
+      const sent = await Promise.all(
+        sessions.map((s, i) => {
+          const answers = s.items.map((item) => answer(item.exercises[0]!));
+          return submit(A, s.id, i === 0 ? answers : answers.reverse());
+        }),
+      );
+      expect(sent.flat().map((r) => r.status)).toEqual(Array(10).fill('recorded'));
+      expect((await stateOf(A)).traces).toHaveLength(5);
+    });
+
+    it('accepts answers up to exactly 28 days, then 410; completes up to exactly 7, then 409', async () => {
+      const [session, other] = [await startOne(A), await startOne(A)];
+      const [one, two] = session.items.map((i) => i.exercises[0]!);
+      clock.set(at(7 * DAY));
+      await complete(A, other.id);
+      clock.set(at(7 * DAY + 1));
+      expect((await finish(A, session.id)).statusCode).toBe(409);
+      expect(await submit(A, session.id, [answer(one!)])).toMatchObject([{ status: 'recorded' }]);
+      clock.set(at(28 * DAY));
+      expect(await submit(A, session.id, [answer(two!)])).toMatchObject([{ status: 'recorded' }]);
+      const before = await stateOf(A);
+      clock.set(at(28 * DAY + 1));
+      const res = await send(A, session.id, [answer(one!)]);
+      expect(res.statusCode).toBe(410);
+      expect(res.headers['content-type']).toContain(PROBLEM_CONTENT_TYPE);
+      expect(res.json()).toMatchObject({ status: 410, title: 'Gone' });
+      expect(await stateOf(A)).toEqual(before);
+      // A finished session still gives its summary.
+      expect((await finish(A, other.id)).statusCode).toBe(200);
+    });
+
+    it('completes once, also without answers; a late answer is saved and changes no summary', async () => {
+      const session = await startOne(A);
+      const [choice, typed] = session.items[0]!.exercises;
+      await submit(A, session.id, [answer(choice!)]);
+      clock.set(at(5000));
+      const all = await Promise.all([1, 2, 3].map(() => complete(A, session.id)));
+      for (const result of all) expect(result).toEqual(all[0]);
+      const { completedAt, summary } = all[0]!;
+      expect(completedAt).toBe(at(5000).toISOString());
+      expect(summary).toMatchObject({ answers: 1, kanjiStarted: 1, kanjiGraduated: 0 });
+      expect(summary.items.map((i) => i.reviewAt === null)).toEqual([
+        false,
+        true,
+        true,
+        true,
+        true,
+      ]);
+      const completions = async () =>
+        (await outbox(A)).filter((e) => e.type === 'SessionCompleted');
+      const { items: _items, ...counts } = summary;
+      const event = await completions();
+      expect(event).toMatchObject([
+        {
+          schemaVersion: 1,
+          payload: {
+            userId: A,
+            sessionId: session.id,
+            mode: 'daily',
+            startedAt: T0.toISOString(),
+            completedAt,
+            ...counts,
+          },
+        },
+      ]);
+
+      clock.set(at(DAY));
+      expect(await submit(A, session.id, [answer(typed!)])).toMatchObject([
+        { status: 'recorded', stage: 'young' },
+      ]);
+      expect(await complete(A, session.id)).toEqual(all[0]);
+      expect(await completions()).toEqual(event);
+      expect((await get(A, session.id)).json()).toMatchObject({
+        status: 'completed',
+        progress: { x2: { correct: true } },
+      });
+
+      const unanswered = await startOne(B);
+      expect((await complete(B, unanswered.id)).summary).toMatchObject({
+        answers: 0,
+        exercisesAnswered: 0,
+        kanjiStarted: 0,
+      });
+    });
+
+    it("404 for another learner's session, 401 without a user, 400 for a bad batch", async () => {
+      const session = await startOne(A);
+      const good = answer(session.items[0]!.exercises[0]!);
+      const before = await stateOf(A);
+      for (const id of [session.id, randomUUID()]) {
+        expect((await send(B, id, [good])).statusCode).toBe(404);
+        expect((await finish(B, id)).statusCode).toBe(404);
+      }
+      expect((await send(null, session.id, [good])).statusCode).toBe(401);
+      expect((await finish(null, session.id)).statusCode).toBe(401);
+      for (const bad of [
+        [],
+        Array(51).fill(good),
+        [{ ...good, attempt: 0 }],
+        [{ ...good, response: { kind: 'correct' } }],
+        [{ ...good, idempotencyKey: 'short' }],
+      ])
+        expect((await send(A, session.id, bad)).statusCode).toBe(400);
+      expect(await stateOf(A)).toEqual(before);
+      expect((await stateOf(B)).traces).toEqual([]);
+    });
   });
 });

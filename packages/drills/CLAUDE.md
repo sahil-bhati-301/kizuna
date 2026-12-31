@@ -1,6 +1,6 @@
 # drills: rules for Claude
 
-Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3).
+Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6).
 
 ## Public API
 - `@kizuna/drills/grading` (`src/grading/index.ts`): the only entry `apps/web` may import. `@kizuna/drills` (`src/index.ts`) re-exports it.
@@ -11,6 +11,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `putSpecs(tx, specs)` stores specs once each and returns their hashes in the order given; `hashSpec(spec)` is SHA-256 over canonical JSON. Server only. Call `putSpecs` once per transaction (lock order).
 - `planSession(snapshot, content, config, now, seed)` is pure. `PLANNER_VERSION`: change it with any change that can alter a plan.
 - `startSession(tx, deps, learner, { idempotencyKey, mode, budgetMinutes? })` returns `{ session, nextReviewAt }`; `getSession(tx, now, id)`. Server only, on the caller's `UserTx`. `learner` comes from `account.getStudySettings`: `apps/server` passes it in.
+- `submitAnswers(tx, deps, learner, sessionId, answers)` returns `{ outcomes, events }`; `completeSession(tx, deps, learner, sessionId)` returns `{ completedAt, summary, event }` (`event` null on a repeat). The caller emits the events in the same transaction. `judge` is the pure verdict on one answer.
 - `sessionRepo` (every method in `isolationRegistry`).
 
 ## Layout
@@ -18,6 +19,15 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `src/grading/` imports only its own folder and `wanakana` (rule `drills-grading-wanakana-only`; tests are exempt).
 - `src/domain/exercises/`: `content.ts` (what is read from the release index), `keys.ts` (answer keys), `options.ts` (choices), `generate.ts`, `lesson-card.ts`, `canonical-json.ts`.
 - `src/infra/exercise-spec-repo.ts` (raw SQL), `src/schema/tables.ts` (drizzle-kit only). The store's test is `packages/persistence/test/exercise-spec.test.ts`.
+
+## Decisions (W08-6)
+- `attempt` is the try within one showing. An exercise shown again later in the session starts at 1 again, so a new kanji missed once can still graduate (Q1a); 2 or more always counts as missed.
+- The first try is the earliest answer by clamped time, not the first to arrive, so the order of batches does not matter. It counts only without help.
+- Answers are accepted for 28 days (`GoneError`), also after completion: then progress moves but the summary does not (Q2a). Completing works for 7 days (`ConflictError`), also with no answers.
+- `alt_valid` is saved as wrong with the class `R_ALT_VALID` until W11-1. NUL characters are dropped before storing.
+- A key that belongs to an answer about another item is `rejected` (`key_reused`). The same key for another exercise of the same item is a `duplicate`.
+- "Graduated" means the answer moved the item out of Learning, whatever its stage: after a miss the stage can still be `learning`.
+- Locks: the session row, new traces, then the order of `recordReviews`.
 
 ## Decisions (W08-3)
 - Due means `reviewAt <= now` (Q1a). `OVERDUE`: the second learning day after `reviewAt` has begun.

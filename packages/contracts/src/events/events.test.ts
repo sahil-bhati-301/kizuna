@@ -29,6 +29,7 @@ describe('parseEvent', () => {
   it('registers the events of every producer, and TestPing', () => {
     expect(Object.keys(eventRegistry).sort()).toEqual([
       'ReviewRecorded',
+      'SessionCompleted',
       'SettingsChanged',
       'TestPing',
       'TraceStageChanged',

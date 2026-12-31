@@ -6,7 +6,7 @@ The small, pure foundation every module depends on (arch §2.2, §2.3). It depen
 - Clock: `Clock`, `FakeClock`, `systemClock`, `createFixedClock(at)`, `createFakeClock(start)`.
 - RNG: `Rng` (`nextUint32()`, `next()`), `createSeededRng(seed)`: sfc32 seeded via splitmix32. Deterministic, not cryptographically secure.
 - IDs: `createIdGenerator({ clock, rng })` returns `() => string` making UUIDv7 (RFC 9562): 48-bit ms timestamp, version 7, variant 0b10, 42-bit monotonic counter (method 1), 32 random bits. Strictly increasing per generator. `isUuidV7(value)`.
-- Errors: abstract `AppError` (`code`, `details?`, `cause`), `NotFoundError`, `ValidationError`, `ConflictError`, `ForbiddenError`, `isAppError(e)`.
+- Errors: abstract `AppError` (`code`, `details?`, `cause`), `NotFoundError`, `ValidationError`, `ConflictError`, `ForbiddenError`, `GoneError`, `isAppError(e)`.
 - Logger: `Logger`, `LogLevel`, `LogFields`, `LogEntry`, `noopLogger`, `createMemoryLogger()` (test double).
 - Events: `DomainEvent<TType, TPayload>`, `createEvent({ newId, clock }, type, payload)`. Base types only; concrete events live in `packages/contracts`.
 

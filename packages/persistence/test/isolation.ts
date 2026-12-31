@@ -10,7 +10,14 @@ import {
   type StoredSettings,
 } from '@kizuna/account';
 import type { SessionRecord } from '@kizuna/drills';
-import { getSession, sessionRepo, startSession, type StartSessionDeps } from '@kizuna/drills';
+import {
+  completeSession,
+  getSession,
+  sessionRepo,
+  startSession,
+  submitAnswers,
+  type StartSessionDeps,
+} from '@kizuna/drills';
 import { buildReleaseIndex } from '@kizuna/content';
 import {
   exposureRepo,
@@ -431,6 +438,44 @@ const drillsEntries: readonly IsolationEntry[] = [
     name: 'drills.getSession',
     setup: seedSession,
     method: (tx, s) => getSession(tx, at, s.id).catch((e: Error) => e.name),
+  }),
+  // W08-6: answers and completion.
+  entry({
+    name: 'drills.session.lockById',
+    setup: seedSession,
+    method: (tx, s) => sessionRepo.lockById(tx, s.id),
+  }),
+  entry({
+    name: 'drills.session.setProgress',
+    setup: seedSession,
+    method: (tx, s) => sessionRepo.setProgress(tx, s.id, {}).catch((e: Error) => e.message),
+  }),
+  entry({
+    name: 'drills.session.complete',
+    setup: seedSession,
+    method: (tx, s) =>
+      sessionRepo
+        .complete(tx, s.id, at, {
+          answers: 0,
+          exercisesAnswered: 0,
+          firstTryCorrect: 0,
+          kanjiStarted: 0,
+          kanjiGraduated: 0,
+          items: [],
+        })
+        .catch((e: Error) => e.message),
+  }),
+  entry({
+    name: 'drills.submitAnswers',
+    setup: seedSession,
+    method: async (tx, s) =>
+      submitAnswers(tx, drillsDeps, await learnerOf(tx), s.id, []).catch((e: Error) => e.name),
+  }),
+  entry({
+    name: 'drills.completeSession',
+    setup: seedSession,
+    method: async (tx, s) =>
+      completeSession(tx, drillsDeps, await learnerOf(tx), s.id).catch((e: Error) => e.name),
   }),
 ];
 

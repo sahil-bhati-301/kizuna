@@ -19,4 +19,13 @@ export type {
   StudyLearner,
 } from './app/start-session.js';
 export { sessionRepo } from './infra/session-repo.js';
-export type { ExerciseProgress, SessionProgress, SessionRecord } from './infra/session-repo.js';
+export type { SessionRecord } from './infra/session-repo.js';
+export type { ExerciseProgress, SessionProgress } from './domain/progress.js';
+// W08-6: saving answers and completing. Server only, on the caller's `UserTx`.
+export { submitAnswers } from './app/submit-answers.js';
+export type { AnswerOutcome, SubmitAnswersResult } from './app/submit-answers.js';
+export { judge } from './domain/answers.js';
+export type { JudgedAnswer, SubmittedAnswer } from './domain/answers.js';
+export { completeSession } from './app/complete-session.js';
+export type { CompleteSessionResult, SessionCompletedPayload } from './app/complete-session.js';
+export type { SessionSummary, SummaryItem } from './domain/summary.js';

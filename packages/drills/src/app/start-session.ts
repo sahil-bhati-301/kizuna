@@ -10,7 +10,8 @@ import {
 } from '../domain/planner.js';
 import { canResume } from '../domain/windows.js';
 import { putSpecs } from '../infra/exercise-spec-repo.js';
-import { sessionRepo, type SessionProgress, type SessionRecord } from '../infra/session-repo.js';
+import type { SessionProgress } from '../domain/progress.js';
+import { sessionRepo, type SessionRecord } from '../infra/session-repo.js';
 
 export interface StartSessionDeps {
   readonly clock: Clock;
