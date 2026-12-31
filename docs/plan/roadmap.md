@@ -14,8 +14,8 @@ Legend: 🔄 in progress · ⏸ paused · [x] done · [ ] not started. One line 
 - [x] W06 Accounts, web shell, staging: Sign in on a real URL (all 8 WPs merged, PRs #55, #57–#63; calibration 0.67 on the five measured WPs, ≈1.8% per M-eq, schedule kept; sign-in works locally, the real URL did not happen: carried to W15 with O-12 and O-13 by the owner, 2026-12-30)
 - [x] W07 Memory module: The event log and traces, correct under concurrency (all 5 WPs merged, PRs #68–#72; no strikes, no must-fix; schedule kept; carry-overs: owner hand test of sign-in, O-6, O-7, D7, O-9)
 - [x] W08 Walking skeleton: First end-to-end study session (all 6 WPs merged, PRs #75–#80; no strikes, 1 must-fix, fixed; schedule kept; carry-overs: O-14 with the sign-in test, O-6, O-7, D7, O-9)
-- [ ] W09 Planner v1: Explainable sessions within the time budget (approved 2026-12-31; 6 WPs, W09-6, W09-1, W09-5 and W09-2 done)
-- [ ] W10 Curriculum and lessons: Learners can progress
+- [x] W09 Planner v1: Explainable sessions within the time budget (all 6 WPs merged, PRs #82–#87; no strikes, 1 must-fix, fixed; schedule kept; workload gate passes on time and progress but not on recall: rule for stuck items in W10-5, gate blocking in W10-2; carry-overs: O-14, O-6, O-7, D7, O-9)
+- [ ] W10 Curriculum and lessons: Learners can progress (approved 2026-12-31; 7 WPs, order W10-7, 5, 1, 2, 4, 3, 6)
 - [ ] W11 Session client: Resilient and pleasant to use
 - [ ] W12 Classifier, distractors · consolidation: Diagnostic data from day 1
 - [ ] W13 Learner screens: Progress you can see
