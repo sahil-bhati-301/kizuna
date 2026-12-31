@@ -187,7 +187,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
       id: session!.id,
       user_id: A,
       budget_s: 600,
-      planner_version: 'planner-3',
+      planner_version: 'planner-4',
       plan: { release: '9.9.9', order },
     });
     // W09-1 AC6: five new kanji add 12.3594569 s each over the week. The API does not show it.
@@ -839,6 +839,48 @@ describe.skipIf(!run)('/v1/sessions', () => {
       clock.set(at(1000));
       await submit(A, session.id, [answer(typed!)]);
       expect((await complete(A, session.id)).summary).toMatchObject({ kanjiGraduated: 1 });
+    });
+
+    it('a stored word card is returned on its item only (W10-7)', async () => {
+      const spec: ExerciseSpec = {
+        version: 1,
+        type: 'E5',
+        input: 'typed',
+        prompt: { text: '生物', reading: 'せいぶつ' },
+        key: { kind: 'meaning', accept: ['living thing'] },
+      };
+      const wordCard = {
+        text: '生物',
+        reading: 'せいぶつ',
+        meanings: ['living thing'],
+        kanji: [{ kanji: '生', keyword: 'life' }],
+      };
+      const word = { itemType: 'word', itemId: '1379430', reason: 'CONTEXT_UNLOCK' } as const;
+      const stored = { ...word, traceId: null, lessonCard: null };
+      const id = newId();
+      await withUserTx(pool, { userId: A }, (tx) =>
+        sessionRepo.insertNew(tx, {
+          id,
+          idempotencyKey: 'word-card',
+          mode: 'daily',
+          budgetSeconds: 60,
+          plan: {
+            release: '9.9.9',
+            items: [
+              { ...stored, facet: 'word_meaning', wordCard, exercises: [{ id: 'x1', spec }] },
+              { ...stored, facet: 'context', exercises: [{ id: 'x2', spec }] },
+            ],
+          },
+          seed: 1,
+          plannerVersion: 'planner-4',
+          startedAt: T0,
+        }),
+      );
+      const { items } = (await get(A, id)).json<Session>();
+      expect(items[0]).toMatchObject({ wordCard, lessonCard: null });
+      expect(items[0]!.exercises[0]!.spec.prompt).toEqual({ text: '生物', reading: 'せいぶつ' });
+      // Plans without the field load as before, here and in the planner-0 and planner-2 tests above.
+      expect(items[1]).not.toHaveProperty('wordCard');
     });
 
     it('a failure at any step saves nothing', async () => {
