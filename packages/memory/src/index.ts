@@ -23,6 +23,7 @@ export type {
   AnswerOutcome,
   LearningContext,
 } from './domain/learning.js';
+export { reviewAt } from './domain/review-at.js';
 export { traceStage } from './domain/stage.js';
 export type { Stage } from './domain/stage.js';
 export { clampOccurredAt } from './domain/clamp.js';

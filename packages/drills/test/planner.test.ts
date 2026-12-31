@@ -1,5 +1,6 @@
 // W08-3 AC 2-4, W09-1, W09-2: the pure planner over the fixture release. The choice itself (costs,
 // forecast, brake) is in select.test.ts, the rules of the order in sequence.test.ts.
+import { createHash } from 'node:crypto';
 import type { ReleaseIndex } from '@kizuna/content';
 import { sessionItemSchema } from '@kizuna/contracts';
 import type { MemorySnapshot, SnapshotTrace } from '@kizuna/memory';
@@ -14,6 +15,8 @@ import {
   type SessionPlan,
 } from '../src/index.js';
 import { fixtureRows, indexOf } from './fixture.js';
+import { checkGolden, goldenProblem } from './golden.js';
+import { NAMED_LEARNERS } from './learners.js';
 
 const DAY = 86_400_000;
 const NOW = new Date('2026-12-31T12:00:00.000Z');
@@ -93,25 +96,6 @@ describe('order and reasons (AC2)', () => {
     expect(first({ dailyGoalSeconds: 300 }).slice(0, 2)).toEqual(['海', '森']);
     expect(first({ dailyGoalSeconds: 605, budgetSeconds: 60 })[0]).toBe(lost[0]!.itemId);
     expect(ids(plan([lost[0]!, good, mid]))[0]).toBe(lost[0]!.itemId);
-  });
-
-  it('matches the golden plans', async () => {
-    nextId = 0;
-    const normal = [
-      trace({ itemId: '海', belief: belief(0.7), reviewAt: ago(4) }),
-      trace({ itemId: '日', state: 'learning', step: 'mc' }),
-      trace({ itemId: '1201260', itemType: 'word', facet: 'context' }),
-      trace({ itemId: '1201260', itemType: 'word', facet: 'word_meaning' }),
-    ];
-    const backlog = kanji
-      .slice(0, 60)
-      .map((itemId, i) => trace({ itemId, belief: belief(i / 60) }));
-    const golden = {
-      firstDay: plan([], { budgetSeconds: 300 }),
-      normal: plan(normal, { budgetSeconds: 300, newPerDayMax: 1 }),
-      catchUp: ids(plan(backlog, { budgetSeconds: 60, dailyGoalSeconds: 60 })),
-    };
-    await expect(JSON.stringify(golden, null, 2)).toMatchFileSnapshot('__golden__/plans.json');
   });
 
   it('the seed changes only the choices, and the same seed gives the same plan', () => {
@@ -215,27 +199,6 @@ describe('the order to show the exercises in (W09-2)', () => {
     expect(again).toEqual(first);
     expect(JSON.parse(JSON.stringify(again))).toEqual(stored.plan);
     expect(first.order).toHaveLength(25);
-  });
-
-  it('matches the golden orders', async () => {
-    nextId = 0;
-    const normal = [
-      ...['海', '森', '犬', '空', '職', '年'].map((itemId, i) =>
-        trace({ itemId, belief: belief(0.6 + i / 20) }),
-      ),
-      trace({ itemId: '日', ...learning }),
-      trace({ ...word, facet: 'context', belief: belief(0.82) }),
-      trace({ ...word, facet: 'word_meaning', belief: belief(0.72) }),
-    ];
-    const backlog = kanji
-      .slice(0, 60)
-      .map((itemId, i) => trace({ itemId, belief: belief(i / 60) }));
-    const golden = {
-      firstDay: shown(planOver(ix, [], { budgetSeconds: 300 })),
-      normal: shown(planOver(ix, normal, { newPerDayMax: 3 })),
-      catchUp: shown(planOver(ix, backlog, { budgetSeconds: 200, dailyGoalSeconds: 60 })),
-    };
-    await expect(JSON.stringify(golden, null, 2)).toMatchFileSnapshot('__golden__/orders.json');
   });
 });
 
@@ -394,5 +357,45 @@ describe('exercises (AC4)', () => {
     const short = planOver(noMeaning, due, { budgetSeconds: 10 });
     expect(ids(short.items)).toEqual(['森']);
     expect(short).toEqual(planOver(noMeaning, due.slice(1), { budgetSeconds: 10 }));
+  });
+});
+
+describe('golden plans (W09-3)', () => {
+  /** What is asked, in which order and why; the texts only as a hash. */
+  const summaryOf = ({ items, order, workload }: SessionPlan) => {
+    const nameOf = new Map(
+      items.flatMap((i) =>
+        i.exercises.map((e) => [e.id, `${i.itemId} ${e.spec.type} ${e.spec.input}`]),
+      ),
+    );
+    return {
+      items: items.map((i) => `${i.itemId} ${i.facet} ${i.reason}`),
+      order: order!.map((id) => nameOf.get(id)),
+      // Rounded: the last digits may differ from one Node version to the next.
+      workload: { ...workload!, forecastSeconds: Number(workload!.forecastSeconds.toFixed(6)) },
+      textsSha256: createHash('sha256').update(JSON.stringify(items)).digest('hex'),
+    };
+  };
+
+  it('six named learners', () => {
+    const plans = Object.entries(NAMED_LEARNERS).map(([name, { traces, config: c, now }]) => [
+      name,
+      summaryOf(planSession({ traces }, ix, c, now, 1)),
+    ]);
+    checkGolden(new URL('./__golden__/plans.json', import.meta.url), {
+      planner: PLANNER_VERSION,
+      release: ix.semver,
+      plans: Object.fromEntries(plans) as unknown,
+    });
+  });
+
+  it('a changed plan needs a new planner version, and a new version new golden plans', () => {
+    const stored = { planner: 'planner-1', release: '1.0.0', plans: { a: ['x1'] } };
+    const changed = { ...stored, plans: { a: ['x2'] } };
+    expect(goldenProblem(stored, structuredClone(stored))).toBeNull();
+    expect(goldenProblem(stored, changed)).toMatch('PLANNER_VERSION is still planner-1');
+    expect(goldenProblem(stored, { ...changed, planner: 'planner-2' })).toMatch('Check the change');
+    expect(goldenProblem(stored, { ...stored, planner: 'planner-2' })).toMatch('UPDATE_GOLDEN=1');
+    expect(goldenProblem(null, stored)).toMatch('UPDATE_GOLDEN=1');
   });
 });

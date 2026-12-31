@@ -177,10 +177,12 @@ export function kanjiStartedToday(
  * limit and the coming week allow. Pure, and needs no content release.
  */
 export function selectItems(
-  { known, fresh }: Candidates,
+  { known: unordered, fresh }: Candidates,
   config: PlannerConfig,
   now: Date,
 ): Selection {
+  // Sums of decimals depend on their order in the last digit, and the plan must not.
+  const known = [...unordered].sort(byId);
   const { budgetSeconds, dailyGoalSeconds, learningDay, retention } = config;
   const speeds = speedTable(config.speeds);
   const costOf = (facet: Facet, inputs: readonly ExerciseInput[], recall: number) =>
