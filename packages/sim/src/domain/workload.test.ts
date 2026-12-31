@@ -1,4 +1,3 @@
-import { setImmediate } from 'node:timers/promises';
 import {
   BRAKE_SHARE,
   isPractice,
@@ -45,7 +44,7 @@ import {
 
 // The simulations never pause by themselves, and a test process that is blocked for 60 s fails the run.
 beforeEach(async () => {
-  await setImmediate();
+  await new Promise((resolve) => setImmediate(resolve));
 });
 
 const ALL_FACETS: readonly FacetFamily[] = [
