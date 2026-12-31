@@ -6,8 +6,10 @@ const GAP = 5;
 /**
  * The search counts its steps, not the time, so a plan never depends on the machine. It first tries
  * a few steps with the best-looking exercise at each place; if that is not enough, more steps with
- * the hardest exercise to place first. `EASY_ENDS_STEPS` is for all four easy places together.
+ * the hardest exercise to place first. `EASY_ENDS_STEPS` is for all four easy places together. Up
+ * to `EXACT_SIZE` exercises there is no limit: the gap and the easy places are the best possible.
  */
+const EXACT_SIZE = 10;
 const QUICK_STEPS = 1000;
 const THOROUGH_STEPS = 4000;
 const EASY_ENDS_STEPS = 12_000;
@@ -52,6 +54,8 @@ interface Session {
   readonly groups: readonly (readonly Entry[])[];
   /** The steps taken so far. */
   steps: number;
+  /** With this gap the quick search gave up once, so it is not tried again. */
+  isHard: boolean;
 }
 
 /** Entries that have their place already. */
@@ -66,6 +70,7 @@ type Fixed = ReadonlyMap<number, Entry>;
 export function sequence(items: readonly SequenceItem[], seed: number): string[] {
   const session = sessionOf(items, seed);
   for (let gap = GAP; gap >= 0; gap--) {
+    session.isHard = false;
     const order = findOrder(session, gap, new Map());
     if (order) return withEasyEnds(session, gap, order).map((e) => e.id);
   }
@@ -113,7 +118,7 @@ function sessionOf(items: readonly SequenceItem[], seed: number): Session {
     if (joins !== undefined) alone.delete(joins);
   }
   for (const same of kanji.values()) relate(same, same);
-  return { entries, groups: [...groups, ...alone.values()], steps: 0 };
+  return { entries, groups: [...groups, ...alone.values()], steps: 0, isHard: false };
 }
 
 /**
@@ -125,7 +130,7 @@ function withEasyEnds(session: Session, gap: number, order: Entry[]): Entry[] {
   const reviews = session.entries
     .filter((e) => e.item.recall !== null)
     .sort((a, b) => b.item.recall! - a.item.recall!);
-  const maxSteps = session.steps + EASY_ENDS_STEPS;
+  const maxSteps = last < EXACT_SIZE ? Infinity : session.steps + EASY_ENDS_STEPS;
   let best = order;
   let fixed: Fixed = new Map();
   for (const place of [0, last, 1, last - 1]) {
@@ -174,9 +179,13 @@ function twinKey({ index, item, earlier, later, related }: Entry, taken: Readonl
  * means there is none, or it would take too long to find.
  */
 function findOrder(session: Session, gap: number, fixed: Fixed): Entry[] | null {
-  const quick = new Search(session, gap, fixed, false, QUICK_STEPS).run();
-  if (quick !== 'gave up') return quick;
-  const thorough = new Search(session, gap, fixed, true, THOROUGH_STEPS).run();
+  if (!session.isHard) {
+    const quick = new Search(session, gap, fixed, false, QUICK_STEPS).run();
+    if (quick !== 'gave up') return quick;
+    session.isHard = true;
+  }
+  const maxSteps = session.entries.length <= EXACT_SIZE ? Infinity : THOROUGH_STEPS;
+  const thorough = new Search(session, gap, fixed, true, maxSteps).run();
   return thorough === 'gave up' ? null : thorough;
 }
 
@@ -186,7 +195,7 @@ class Search {
   private readonly order: (Entry | undefined)[];
   private readonly placeOf = new Map<Entry, number>();
   private readonly taken: ReadonlySet<Entry>;
-  /** The last place each entry can have because of the fixed ones after it. */
+  /** The last place for each entry: a fixed related one at the end leaves no room behind it. */
   private readonly latest: readonly number[];
   private readonly twinKeys: readonly string[];
   /** The places where a new item should start, evenly spread. */
@@ -248,6 +257,7 @@ class Search {
 
   /** What may stand at this place, the best first. */
   private candidates(place: number): Entry[] {
+    if (this.lacksOthers(place)) return [];
     const urgent = this.urgentGroups(place);
     const near = this.around(place, this.gap);
     const possible = urgent
@@ -266,6 +276,20 @@ class Search {
     return this.order
       .slice(Math.max(0, place - distance), place + distance + 1)
       .filter((e) => e !== undefined);
+  }
+
+  /**
+   * Whether too few unrelated exercises are left to stand around one of those that wait: a kanji of
+   * many words has to come before the others are used up.
+   */
+  private lacksOthers(place: number): boolean {
+    const after = this.size - place - 1;
+    const needed = Math.min(this.gap, after);
+    return this.session.entries.some(
+      (e) =>
+        !this.placeOf.has(e) &&
+        after - count(e.related, (r) => (this.placeOf.get(r) ?? place) >= place) < needed,
+    );
   }
 
   /**
@@ -311,9 +335,7 @@ class Search {
     const wide = this.gap < GAP ? this.around(place, GAP) : [];
 
     const scoreOf = (e: Entry): number[] => {
-      const hardest = this.hardestFirst
-        ? -[...e.related].filter((r) => !this.placeOf.has(r)).length
-        : 0;
+      const hardest = this.hardestFirst ? -count(e.related, (r) => !this.placeOf.has(r)) : 0;
       const tooNear = wide.some((n) => e.related.has(n)) ? 1 : 0;
       if (e.before) return [hardest, tooNear, 0, this.placeOf.get(e.before)!];
       if (isStart(e)) return [hardest, tooNear, isTimeForNew ? 1 : 3, e.index];
@@ -332,3 +354,9 @@ class Search {
 
 /** The first exercise of a new item. */
 const isStart = (e: Entry) => e.item.recall === null && !e.before;
+
+function count<T>(all: Iterable<T>, test: (one: T) => boolean): number {
+  let n = 0;
+  for (const one of all) if (test(one)) n++;
+  return n;
+}

@@ -1,6 +1,6 @@
 # drills: rules for Claude
 
-Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5).
+Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5), the order of a session (W09-2).
 
 ## Public API
 - `@kizuna/drills/grading` (`src/grading/index.ts`): the only entry `apps/web` may import. `@kizuna/drills` (`src/index.ts`) re-exports it.
@@ -10,7 +10,8 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `generateExercise(ix, { type, input, itemId }, rng)` returns an `ExerciseSpec` (schema in `contracts`); `buildLessonCard(ix, kanji)` a `LessonCard`. Both pure. `ExerciseUnavailableError`: the release lacks the item, its meanings or enough wrong choices.
 - `putSpecs(tx, specs)` stores specs once each and returns their hashes in the order given; `hashSpec(spec)` is SHA-256 over canonical JSON. Server only. Call `putSpecs` once per transaction (lock order).
 - `selectItems({ known, fresh }, config, now)` returns `{ items, workload }`: which items a session takes, with reason, inputs and planned seconds. Pure, for all six facets, without a content release. `known` holds every trace, due or not; `fresh` the new items in order, without known ones.
-- `planSession(snapshot, content, config, now, seed)` is pure: `selectItems`, then the generators. `SessionPlan.workload` (forecast, limit, speeds, `catchUp`) is absent in `planner-0` plans and not in the API. `PLANNER_VERSION`: change it with any change that can alter a plan.
+- `planSession(snapshot, content, config, now, seed)` is pure: `selectItems`, then the generators, then `sequence`. `SessionPlan.workload` (forecast, limit, speeds, `catchUp`) is absent in `planner-0` plans and not in the API. `PLANNER_VERSION`: change it with any change that can alter a plan.
+- `sequence(items, seed)` returns the exercise IDs in the order to show them. Pure; it knows nothing of the release or the traces.
 - `startSession(tx, deps, learner, { idempotencyKey, mode, budgetMinutes? })` returns `{ session, nextReviewAt }`; `getSession(tx, now, id)`. Server only, on the caller's `UserTx`. `learner` comes from `account.getStudySettings`: `apps/server` passes it in.
 - `submitAnswers(tx, deps, learner, sessionId, answers)` returns `{ outcomes, events }`; `completeSession(tx, deps, learner, sessionId)` returns `{ completedAt, summary, event }` (`event` null on a repeat). The caller emits the events in the same transaction. `judge` is the pure verdict on one answer.
 - `sessionRepo` (every method in `isolationRegistry`).
@@ -20,6 +21,14 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `src/grading/` imports only its own folder and `wanakana` (rule `drills-grading-wanakana-only`; tests are exempt).
 - `src/domain/exercises/`: `content.ts` (what is read from the release index), `keys.ts` (answer keys), `options.ts` (choices), `generate.ts`, `lesson-card.ts`, `canonical-json.ts`.
 - `src/infra/exercise-spec-repo.ts` (raw SQL), `src/schema/tables.ts` (drizzle-kit only). The store's test is `packages/persistence/test/exercise-spec.test.ts`.
+
+## Decisions (W09-2)
+- `PLANNER_VERSION` is `planner-3`: `SessionPlan.order` holds every exercise ID once. Older plans have no `order`; the client shows them item by item. `items` stay in the order chosen (due, then new).
+- Related: exercises of one kanji or word, or of a word and a kanji in it. Two words with a common kanji are not.
+- What wins, in this order: a choice before its typed exercise; the largest smallest gap between related exercises, up to 5; the easiest reviews first, last, second and second-last; then the middle (typed as soon as its gap allows, new items evenly spread, reviews drawn from the seed with kinds mixed).
+- `sequence` searches place by place and counts steps, never time. Up to 10 exercises it has no limit, so gap and ends are the best possible; above that it may settle for less. Changing a limit can change plans: new `PLANNER_VERSION`.
+- Recall in the order: 0.7 in Learning, null for a new item.
+- Reasons: a new word is `CONTEXT_UNLOCK` and has no lesson card, but the 20 s for one stay in its cost until W10-2. `RELEARN` is the client's own and never in a plan.
 
 ## Decisions (W09-5)
 - A `repeat` (the question was already answered in this session) of an item that had graduated when the session was planned is practice: saved, but it does not change the schedule (Q1a). In Learning and for new items every typed answer counts.
