@@ -2,6 +2,7 @@ import { PROBLEM_CONTENT_TYPE, type FieldError, type Problem } from '@kizuna/con
 import {
   ConflictError,
   ForbiddenError,
+  GoneError,
   NotFoundError,
   ValidationError,
   isAppError,
@@ -24,6 +25,7 @@ const TITLES: Record<number, string> = {
   404: 'Not found',
   405: 'Method not allowed',
   409: 'Conflict',
+  410: 'Gone',
   413: 'Payload too large',
   415: 'Unsupported media type',
   422: 'Unprocessable',
@@ -70,6 +72,7 @@ export function mapError(error: unknown): MappedProblem {
     [ForbiddenError, 403, 'forbidden'],
     [NotFoundError, 404, 'not-found'],
     [ConflictError, 409, 'conflict'],
+    [GoneError, 410, 'gone'],
     [UnavailableError, 503, 'unavailable'],
   ];
   for (const [Type, status, slug] of known) {

@@ -554,7 +554,9 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
       // Even when the retry now claims something else, the stored event answers.
       const retry = await review(u, [{ ...a, result: 'wrong', hints: 3 }], after(2 * HOUR));
       expect(retry.events).toEqual([]);
-      expect(retry.outcomes).toEqual([{ ...first.outcomes[0], status: 'duplicate' }]);
+      expect(retry.outcomes).toEqual([
+        { ...first.outcomes[0], status: 'duplicate', graduated: false },
+      ]);
       expect(await snapshot(u)).toEqual(before);
     });
 
@@ -599,7 +601,10 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
       const before = await traceOf(u, two!);
 
       const alone = await review(u, [{ ...a, traceId: two! }], after(2 * HOUR));
-      expect(alone).toEqual({ outcomes: [{ ...first, status: 'duplicate' }], events: [] });
+      expect(alone).toEqual({
+        outcomes: [{ ...first, status: 'duplicate', graduated: false }],
+        events: [],
+      });
       expect(await traceOf(u, two!)).toEqual(before);
 
       // The stored event's trace also moves in this batch: the state is the one after the batch.
@@ -636,7 +641,7 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
         const [first, second] = await overlap(u, send(a), send(b));
         expect(statuses(first.outcomes)).toEqual(['recorded']);
         expect(second).toEqual({
-          outcomes: [{ ...first.outcomes[0], status: 'duplicate' }],
+          outcomes: [{ ...first.outcomes[0], status: 'duplicate', graduated: false }],
           events: [],
         });
         expect(await eventsOf(u)).toHaveLength(1);

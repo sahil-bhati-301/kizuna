@@ -34,6 +34,12 @@ export class ForbiddenError extends AppError {
   override readonly name = 'ForbiddenError';
 }
 
+/** It existed, but too long ago: asking again will not help. */
+export class GoneError extends AppError {
+  readonly code = 'GONE';
+  override readonly name = 'GoneError';
+}
+
 export function isAppError(e: unknown): e is AppError {
   return e instanceof AppError;
 }

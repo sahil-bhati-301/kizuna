@@ -10,6 +10,7 @@ export {
   ValidationError,
   ConflictError,
   ForbiddenError,
+  GoneError,
   isAppError,
 } from './domain/errors.js';
 export type { AppErrorOptions } from './domain/errors.js';

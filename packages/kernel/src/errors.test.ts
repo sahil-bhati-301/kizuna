@@ -3,6 +3,7 @@ import {
   AppError,
   ConflictError,
   ForbiddenError,
+  GoneError,
   NotFoundError,
   ValidationError,
   isAppError,
@@ -20,6 +21,7 @@ const cases = [
   [ValidationError, 'VALIDATION', 'ValidationError'],
   [ConflictError, 'CONFLICT', 'ConflictError'],
   [ForbiddenError, 'FORBIDDEN', 'ForbiddenError'],
+  [GoneError, 'GONE', 'GoneError'],
 ] as const;
 
 describe('typed errors', () => {

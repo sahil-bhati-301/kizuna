@@ -16,6 +16,7 @@ export {
   settingsChangedPayloadSchema,
   reviewRecordedPayloadSchema,
   traceStageChangedPayloadSchema,
+  sessionCompletedPayloadSchema,
   testPingPayloadSchema,
   eventRegistry,
   EventParseError,
@@ -32,6 +33,7 @@ export type {
   SettingsChangedPayload,
   ReviewRecordedPayload,
   TraceStageChangedPayload,
+  SessionCompletedPayload,
   TestPingPayload,
 } from './events/events.js';
 export {
@@ -54,6 +56,16 @@ export {
   pendingScheduleSchema,
 } from './routes/me.js';
 export {
+  MAX_ANSWERS,
+  answerOutcomeSchema,
+  answerResponseSchema,
+  completeSessionResponseSchema,
+  completeSessionRoute,
+  sessionSummarySchema,
+  submitAnswersBodySchema,
+  submitAnswersResponseSchema,
+  submitAnswersRoute,
+  submittedAnswerSchema,
   exerciseProgressSchema,
   getSessionRoute,
   reasonCodeSchema,

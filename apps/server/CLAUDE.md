@@ -41,7 +41,7 @@
 - `createHandlers` gained `clock`, `newId` and `dispatcher`. `getMe` reads through `withUserTx`; `updateSettings` runs in `runCommand` and emits `SettingsChanged` only when something changed (Q2b: no Idempotency-Key). A kernel `ValidationError` with `details.field` answers 400 with `errors: [{ path: 'body.<field>' }]`. Test: `me.int.test.ts` (stub auth reads `x-test-user`).
 
 ## Session routes (W08-3)
-- `startSession` and `getSession` call `@kizuna/drills`; `account` gives the study settings and learning days. `newSeed` (default `node:crypto`) seeds each plan. Without loaded content `POST /v1/sessions` is 503. Test: `sessions.int.test.ts`.
+- `startSession` and `getSession` call `@kizuna/drills`; `account` gives the study settings and learning days. `newSeed` (default `node:crypto`) seeds each plan. Without loaded content `POST /v1/sessions` is 503. `submitAnswers` and `completeSession` (W08-6) emit through the outbox and need no content. `GoneError` is 410. Test: `sessions.int.test.ts`.
 - `buildApp` lower-cases the header names of a route's `headers` schema, because Node does so with the request.
 
 ## Environment and staging deploy (W06-4)

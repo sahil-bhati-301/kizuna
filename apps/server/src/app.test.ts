@@ -331,6 +331,8 @@ describe('route table contract', () => {
       'get /v1/sessions/:id',
       'patch /v1/me/settings',
       'post /v1/sessions',
+      'post /v1/sessions/:id/answers',
+      'post /v1/sessions/:id/complete',
     ]);
   });
 

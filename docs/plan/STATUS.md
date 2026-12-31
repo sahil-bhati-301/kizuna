@@ -1,9 +1,9 @@
 # STATUS
 
-Phase 1 · Week W08 (Walking skeleton) in progress, 3 of 6 WPs done · Updated: W08-3 (2026-12-31)
+Phase 1 · Week W08 (Walking skeleton) in progress, 4 of 6 WPs done · Updated: W08-6 (2026-12-31)
 
 ## Next step
-- W08-6 next. The owner asked for the rest of W08 one WP after another in one thread, each merged when its checks pass (2026-12-31). Plan: docs/plan/weeks/W08.md.
+- W08-4 next. The owner asked for the rest of W08 one WP after another in one thread, each merged when its checks pass (2026-12-31). Plan: docs/plan/weeks/W08.md.
 - Order: W08-1 → W08-2 → W08-3 → W08-6 → W08-4 → W08-5.
 - W07 done: all 5 WPs merged (PRs #68–#72). Retro in docs/plan/weeks/W07.md.
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
@@ -18,7 +18,7 @@ Phase 1 · Week W08 (Walking skeleton) in progress, 3 of 6 WPs done · Updated: 
 - Routes: add to the `contracts` table, run its `openapi` script, then add the handler in `createHandlers`.
 - `memory`: `startTraces`, `recordReviews`, `getSnapshot`. Lock order in `recordReviews`: engine version set, traces by ID, keys ascending. Check IDs and dates before calling; a trace ID that is not a UUID fails the whole batch.
 - `drills/grading` (W08-1): `grade(key, response)`; what W08-2 and W08-4 need is in the W08-1 Handoff.
-- `drills` sessions (W08-3): `startSession`, `getSession`, `sessionRepo`; what W08-6 and W08-4 need is in the W08-3 Handoff.
+- `drills` sessions (W08-3): `startSession`, `getSession`, `sessionRepo`; and `submitAnswers`, `completeSession` (W08-6); what W08-4 needs is in the Handoffs of both.
 - `drills` may import `memory`, `content` and `kernel`, not `account`; `apps/server` passes in retention, goal, daily limit and learning days.
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`.
 

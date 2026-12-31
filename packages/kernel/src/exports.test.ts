@@ -6,6 +6,7 @@ const EXPECTED = [
   'AppError',
   'ConflictError',
   'ForbiddenError',
+  'GoneError',
   'NotFoundError',
   'ValidationError',
   'createEvent',

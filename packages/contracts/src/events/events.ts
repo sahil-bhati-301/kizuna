@@ -80,6 +80,25 @@ export const traceStageChangedPayloadSchema = z.object({
 });
 export type TraceStageChangedPayload = z.infer<typeof traceStageChangedPayloadSchema>;
 
+/**
+ * A learner finished a session (W08-6). Once per session, in the transaction that completes it.
+ * The counts are those of the summary; answers that arrive later do not change them, and a session
+ * may be finished with no answers at all.
+ */
+export const sessionCompletedPayloadSchema = z.object({
+  userId: z.uuid(),
+  sessionId: z.uuid(),
+  mode: z.enum(['daily']),
+  startedAt: z.iso.datetime(),
+  completedAt: z.iso.datetime(),
+  answers: z.number().int().min(0),
+  exercisesAnswered: z.number().int().min(0),
+  firstTryCorrect: z.number().int().min(0),
+  kanjiStarted: z.number().int().min(0),
+  kanjiGraduated: z.number().int().min(0),
+});
+export type SessionCompletedPayload = z.infer<typeof sessionCompletedPayloadSchema>;
+
 /** For W05-4 outbox tests only. Not produced by any module. */
 export const testPingPayloadSchema = z.object({ message: z.string() });
 export type TestPingPayload = z.infer<typeof testPingPayloadSchema>;
@@ -93,6 +112,7 @@ export const eventRegistry = {
   SettingsChanged: settingsChangedPayloadSchema,
   ReviewRecorded: reviewRecordedPayloadSchema,
   TraceStageChanged: traceStageChangedPayloadSchema,
+  SessionCompleted: sessionCompletedPayloadSchema,
   TestPing: testPingPayloadSchema,
 } as const;
 export type EventType = keyof typeof eventRegistry;

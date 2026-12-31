@@ -101,14 +101,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sessions/{id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grade and save answers; each key is saved once. 410 from 28 days after the start */
+        post: operations["submitAnswers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish a session and get its summary; a repeat returns the stored one */
+        post: operations["completeSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AnswerOutcome: {
+            accepted: string[];
+            correct: boolean;
+            exerciseId: string;
+            idempotencyKey: string;
+            /** Format: date-time */
+            reviewAt: string;
+            /** @enum {string} */
+            stage: "new" | "learning" | "young" | "mature" | "strong" | "mastered";
+            /** @constant */
+            status: "recorded";
+        } | {
+            accepted: string[];
+            correct: boolean;
+            exerciseId: string;
+            idempotencyKey: string;
+            /** Format: date-time */
+            reviewAt: string;
+            /** @enum {string} */
+            stage: "new" | "learning" | "young" | "mature" | "strong" | "mastered";
+            /** @constant */
+            status: "duplicate";
+        } | {
+            exerciseId: string;
+            idempotencyKey: string;
+            /** @enum {string} */
+            reason: "unknown_exercise" | "key_reused";
+            /** @constant */
+            status: "rejected";
+        };
+        CompleteSessionResult: {
+            /** Format: date-time */
+            completedAt: string;
+            summary: components["schemas"]["SessionSummary"];
+        };
         ExerciseProgress: {
             answers: number;
             correct: boolean;
-            firstTryCorrect: boolean | null;
+            firstTryCorrect: boolean;
         };
         ExerciseSpec: {
             /** @constant */
@@ -289,6 +358,21 @@ export interface components {
             /** @enum {string} */
             reason: "DUE" | "OVERDUE" | "NEW";
         };
+        SessionSummary: {
+            answers: number;
+            exercisesAnswered: number;
+            firstTryCorrect: number;
+            items: {
+                /** @enum {string} */
+                facet: "meaning" | "context" | "word_meaning";
+                itemId: string;
+                /** @enum {string} */
+                itemType: "kanji" | "word";
+                reviewAt: string | null;
+            }[];
+            kanjiGraduated: number;
+            kanjiStarted: number;
+        };
         StartSession: {
             budgetMinutes?: number;
             /** @constant */
@@ -297,6 +381,33 @@ export interface components {
         StartSessionResult: {
             nextReviewAt: string | null;
             session: components["schemas"]["Session"] | null;
+        };
+        SubmitAnswers: {
+            answers: components["schemas"]["SubmittedAnswer"][];
+        };
+        SubmitAnswersResult: {
+            answers: components["schemas"]["AnswerOutcome"][];
+        };
+        SubmittedAnswer: {
+            attempt: number;
+            exerciseId: string;
+            hints: number;
+            idempotencyKey: string;
+            latencyMs: number;
+            /** Format: date-time */
+            occurredAt: string;
+            response: {
+                /** @constant */
+                kind: "text";
+                text: string;
+            } | {
+                /** @constant */
+                kind: "choice";
+                optionId: string;
+            } | {
+                /** @constant */
+                kind: "dont_know";
+            };
         };
         UpdateSettings: {
             /** @constant */
@@ -610,6 +721,144 @@ export interface operations {
             };
             /** @description Error (RFC 9457 problem details) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    submitAnswers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SubmitAnswers"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmitAnswersResult"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    completeSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompleteSessionResult"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

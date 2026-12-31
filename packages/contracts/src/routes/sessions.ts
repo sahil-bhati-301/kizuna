@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { exerciseSpecSchema, lessonCardSchema } from '../exercises/exercises.js';
-import { idempotencyKeyHeaderSchema } from '../pagination/pagination.js';
+import { IDEMPOTENCY_KEY_HEADER, idempotencyKeyHeaderSchema } from '../pagination/pagination.js';
 import type { Route } from './route.js';
 
 // Study sessions (W08-3; web.md §7.3, drills.md §6.1, §6.2). Until content comes from the CDN
@@ -35,8 +35,8 @@ export const exerciseProgressSchema = z
   .object({
     /** Answers saved for this exercise. */
     answers: z.number().int(),
-    /** Whether the first try was right; null until that answer has arrived. */
-    firstTryCorrect: z.boolean().nullable(),
+    /** Whether the earliest answer was right without help. */
+    firstTryCorrect: z.boolean(),
     /** True once any answer was right. */
     correct: z.boolean(),
   })
@@ -95,4 +95,114 @@ export const getSessionRoute = {
   response: sessionSchema,
   successStatus: 200,
   errorStatuses: [400, 401, 404],
+} as const satisfies Route;
+
+/** What the learner did; equals `AnswerResponse` of `drills/grading` (tested there). */
+export const answerResponseSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('text'), text: z.string().max(200) }),
+  z.object({ kind: z.literal('choice'), optionId: z.string().max(64) }),
+  z.object({ kind: z.literal('dont_know') }),
+]);
+
+/** The most answers in one request. */
+export const MAX_ANSWERS = 50;
+
+export const submittedAnswerSchema = z
+  .object({
+    /** New for every answer, the same when it is sent again. */
+    idempotencyKey: idempotencyKeyHeaderSchema.shape[IDEMPOTENCY_KEY_HEADER],
+    exerciseId: z.string().max(64),
+    occurredAt: z.iso.datetime(),
+    response: answerResponseSchema,
+    /** The try within one showing of the exercise: 1 again when it is shown again later. */
+    attempt: z.number().int().min(1).max(100),
+    hints: z.number().int().min(0).max(100),
+    latencyMs: z.number().int().min(0).max(2_147_483_647),
+  })
+  .meta({ id: 'SubmittedAnswer' });
+
+export const submitAnswersBodySchema = z
+  .object({ answers: z.array(submittedAnswerSchema).min(1).max(MAX_ANSWERS) })
+  .meta({ id: 'SubmitAnswers' });
+
+const answerRef = { idempotencyKey: z.string(), exerciseId: z.string() };
+const savedAnswerFields = {
+  ...answerRef,
+  correct: z.boolean(),
+  /** What counts as right, to show the learner. */
+  accepted: z.array(z.string()),
+  /** `stage` and `reviewAt`: the item as it is after the whole batch. */
+  stage: z.enum(['new', 'learning', 'young', 'mature', 'strong', 'mastered']),
+  reviewAt: z.iso.datetime(),
+};
+export const answerOutcomeSchema = z
+  .discriminatedUnion('status', [
+    z.object({ status: z.literal('recorded'), ...savedAnswerFields }),
+    /** The key was saved before; `correct` is what was saved then. */
+    z.object({ status: z.literal('duplicate'), ...savedAnswerFields }),
+    /** Nothing was saved for this answer, and sending it again will not help. */
+    z.object({
+      status: z.literal('rejected'),
+      ...answerRef,
+      reason: z.enum(['unknown_exercise', 'key_reused']),
+    }),
+  ])
+  .meta({ id: 'AnswerOutcome' });
+
+export const submitAnswersResponseSchema = z
+  .object({
+    /** One per answer, in the order sent. */
+    answers: z.array(answerOutcomeSchema),
+  })
+  .meta({ id: 'SubmitAnswersResult' });
+
+export const sessionSummarySchema = z
+  .object({
+    /** Every answer saved, repeats included. */
+    answers: z.number().int(),
+    /** Exercises with at least one answer: what `firstTryCorrect` is out of. */
+    exercisesAnswered: z.number().int(),
+    firstTryCorrect: z.number().int(),
+    /** New kanji with at least one answer. */
+    kanjiStarted: z.number().int(),
+    /** Kanji whose learning phase ended in this session: a typed answer was right. */
+    kanjiGraduated: z.number().int(),
+    /** In plan order. */
+    items: z.array(
+      z.object({
+        itemType: z.enum(['kanji', 'word']),
+        itemId: z.string(),
+        facet: z.enum(['meaning', 'context', 'word_meaning']),
+        /** The next review; null for a new item that was not answered. */
+        reviewAt: z.iso.datetime().nullable(),
+      }),
+    ),
+  })
+  .meta({ id: 'SessionSummary' });
+
+export const completeSessionResponseSchema = z
+  .object({ completedAt: z.iso.datetime(), summary: sessionSummarySchema })
+  .meta({ id: 'CompleteSessionResult' });
+
+export const submitAnswersRoute = {
+  operationId: 'submitAnswers',
+  method: 'post',
+  path: '/v1/sessions/{id}/answers',
+  summary: 'Grade and save answers; each key is saved once. 410 from 28 days after the start',
+  params: z.object({ id: z.uuid() }),
+  body: submitAnswersBodySchema,
+  response: submitAnswersResponseSchema,
+  successStatus: 200,
+  errorStatuses: [400, 401, 404, 410],
+} as const satisfies Route;
+
+export const completeSessionRoute = {
+  operationId: 'completeSession',
+  method: 'post',
+  path: '/v1/sessions/{id}/complete',
+  summary: 'Finish a session and get its summary; a repeat returns the stored one',
+  params: z.object({ id: z.uuid() }),
+  response: completeSessionResponseSchema,
+  successStatus: 200,
+  errorStatuses: [400, 401, 404, 409],
 } as const satisfies Route;

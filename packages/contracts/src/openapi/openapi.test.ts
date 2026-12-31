@@ -16,6 +16,8 @@ describe('generated artefacts', () => {
       '/v1/me/settings',
       '/v1/sessions',
       '/v1/sessions/{id}',
+      '/v1/sessions/{id}/answers',
+      '/v1/sessions/{id}/complete',
     ]);
     expect(doc.components.schemas.Problem.required).toEqual(
       expect.arrayContaining(['type', 'title', 'status', 'detail', 'instance', 'requestId']),

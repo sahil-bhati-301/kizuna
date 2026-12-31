@@ -1,15 +1,24 @@
 import { getMe, getStudySettings, updateSettings, type SettingsRecord } from '@kizuna/account';
 import {
+  completeSessionRoute,
   getMeRoute,
   getSessionRoute,
   healthRoute,
   readyRoute,
   startSessionRoute,
   type startSessionBodySchema,
+  type submitAnswersBodySchema,
+  submitAnswersRoute,
   updateSettingsRoute,
   type Route,
 } from '@kizuna/contracts';
-import { getSession, startSession, type SessionView } from '@kizuna/drills';
+import {
+  completeSession,
+  getSession,
+  startSession,
+  submitAnswers,
+  type SessionView,
+} from '@kizuna/drills';
 import { runCommand, withUserTx, type Dispatcher } from '@kizuna/kernel/db';
 import type { Clock } from '@kizuna/kernel';
 import type { ReleaseIndex } from '@kizuna/content';
@@ -59,7 +68,12 @@ const sessionBody = (s: SessionView) => ({
     lessonCard,
     exercises,
   })),
-  progress: s.progress,
+  progress: Object.fromEntries(
+    Object.entries(s.progress).map(([id, { answers, firstTryCorrect, correct }]) => [
+      id,
+      { answers, firstTryCorrect, correct },
+    ]),
+  ),
 });
 
 /**
@@ -135,6 +149,34 @@ export function createHandlers(deps: HandlerDeps): Record<string, RouteHandler> 
       const { id } = request.params as { id: string };
       const now = deps.clock.now();
       return sessionBody(await withUserTx(deps.pool, ctx, (tx) => getSession(tx, now, id)));
+    },
+    [submitAnswersRoute.operationId]: async (request) => {
+      const ctx = requireUser(request.ctx);
+      const { id } = request.params as { id: string };
+      const body = request.body as z.infer<typeof submitAnswersBodySchema>;
+      const answers = body.answers.map((a) => ({ ...a, occurredAt: new Date(a.occurredAt) }));
+      const { outcomes } = await runCommand(command, ctx, async (tx, emit) => {
+        const learner = { userId: ctx.userId, ...(await getStudySettings(tx)) };
+        const r = await submitAnswers(tx, deps, learner, id, answers);
+        for (const event of r.events) await emit(event);
+        return r;
+      });
+      return {
+        answers: outcomes.map((o) =>
+          o.status === 'rejected' ? o : { ...o, reviewAt: o.reviewAt.toISOString() },
+        ),
+      };
+    },
+    [completeSessionRoute.operationId]: async (request) => {
+      const ctx = requireUser(request.ctx);
+      const { id } = request.params as { id: string };
+      const { completedAt, summary } = await runCommand(command, ctx, async (tx, emit) => {
+        const learner = { userId: ctx.userId, ...(await getStudySettings(tx)) };
+        const r = await completeSession(tx, deps, learner, id);
+        if (r.event) await emit(r.event);
+        return r;
+      });
+      return { completedAt: completedAt.toISOString(), summary };
     },
     [readyRoute.operationId]: async (request) => {
       try {

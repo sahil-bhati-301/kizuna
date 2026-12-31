@@ -17,6 +17,7 @@ Memory traces, FSRS scheduling and trace stages (arch §2.2, §4.1–§4.3, §4.
 ## Commands (W07-2, server only; on the caller's `UserTx`)
 - `startTraces(tx, deps, learner, items, { sessionId? })` returns `{ created, existing }`, each in `items` order: one Learning trace per item and facet, one `lesson` exposure per `(itemType, itemId)` with a new trace. Existing traces are untouched. Inserts run in sorted order (no deadlock).
 - `recordReviews(tx, deps, learner, batch)` returns `{ outcomes, events }`: outcomes in batch order (`recorded`, `duplicate`, `unknown_trace`), events (`ReviewRecorded`, `TraceStageChanged`) in apply order. The caller emits the events in the same transaction. `deps.engineVersions` names the other components; memory adds `scheduler`.
+- Each saved outcome of `recordReviews` also has `graduated` (this answer moved the trace out of Learning; false for a duplicate) and `reviewAt` (W08-6).
 - `getSnapshot(tx, now, { retention? })` returns `{ traces }`: every trace with stage, `state`, Learning `step`, `startedAt`, `dueAt`, `reviewAt` and belief, in one query. Plan by and show `reviewAt` (W08-3 Q1a): in Learning the rule-based date, after graduation the moment recall falls to the target. The stored `dueAt` can differ by days. W09 adds learner statistics.
 - `recordReviews` adds evidence (`n_eff`, `n_eff_at`) for each new answer, late ones included; a rebuild never recomputes it. `startTraces` sets `prior_p`.
 - Lock order, never to be changed in one place only: engine version set, traces by ID, keys ascending, then apply (clamped time, then batch order). Read further traces with `getByIds`, which takes no lock.
@@ -30,6 +31,7 @@ Every method takes a `UserTx`, scopes by `app.user_id` and is in `isolationRegis
 - `traceRepo`: `insertNew(tx, record)` (false if the item and facet already have a trace), `lockByIds(tx, ids)` (`FOR UPDATE`, ascending ID order), `getByIds(tx, ids)` (same order, no lock), `getByItems(tx, items)` (by item and facet, no order, no lock), `listForUser(tx)`, `update(tx, id, progress)` (false if none). Types `TraceRecord`, `TraceProgress`, `TraceRecordState`, `TraceSource`, `ItemType`, `Facet`.
 - `reviewEventRepo` (append-only): `insert`, `getByRef(tx, { reviewEventId, receivedAt })`, `listSchedulingEvents(tx, traceId, receivedSince)` (scheduling events only, bound inclusive, by `occurred_at`, `received_at`, id). `pre*`/`post*` are `real`, so they come back rounded.
 - `reviewIdempotencyRepo.claim(tx, { idempotencyKey, reviewEventId, receivedAt })`: `{ claimed: true }`, or the earlier `reviewEventId` and `receivedAt`. Keys are per user. READ COMMITTED only.
+- `reviewIdempotencyRepo.listUsed(tx, keys)`: the keys this user has used before, without a lock (W08-6).
 - `exposureRepo.insert`.
 - `scheduler_params` has no repository: `FAMILY_PARAMS` in code is the only parameter set in use.
 

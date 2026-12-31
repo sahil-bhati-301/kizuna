@@ -1,0 +1,73 @@
+import { grade, type AnswerResponse } from '../grading/index.js';
+import type { PlannedExercise, PlannedItem, SessionPlan } from './planner.js';
+
+/** One answer as the browser reports it. It never says whether the answer was right. */
+export interface SubmittedAnswer {
+  readonly idempotencyKey: string;
+  readonly exerciseId: string;
+  /** The client's time. */
+  readonly occurredAt: Date;
+  readonly response: AnswerResponse;
+  /**
+   * The try within one showing of the exercise. An exercise shown again later in the session
+   * starts at 1 again; 2 or more is a retry on the spot, which always counts as missed.
+   */
+  readonly attempt: number;
+  readonly hints: number;
+  readonly latencyMs: number;
+}
+
+export interface JudgedAnswer {
+  readonly result: 'correct' | 'wrong' | 'dont_know';
+  readonly errorClasses: readonly string[];
+  readonly responseRaw: string | null;
+  readonly responseNorm: string | null;
+}
+
+/** Postgres cannot store the NUL character in text. */
+const storable = (text: string): string => text.replaceAll('\0', '');
+
+/** The server's own verdict: the same function on the same key as in the browser. */
+export function judge({ spec }: PlannedExercise, response: AnswerResponse): JudgedAnswer {
+  const { result, normalised } = grade(spec.key, response);
+  const raw =
+    response.kind === 'text'
+      ? response.text
+      : response.kind === 'choice'
+        ? response.optionId
+        : null;
+  return {
+    // Wrong until the learner can try again on the spot (W11-1); the class keeps them apart.
+    result: result === 'alt_valid' ? 'wrong' : result,
+    errorClasses: result === 'alt_valid' ? ['R_ALT_VALID'] : [],
+    responseRaw: raw === null ? null : storable(raw),
+    responseNorm: raw === null ? null : storable(normalised),
+  };
+}
+
+/** What to show as the right answer: the meanings or readings that count, or the option's text. */
+export function acceptedAnswers({ spec }: PlannedExercise): readonly string[] {
+  if (spec.input === 'typed') return spec.key.accept;
+  const { correctOptionId } = spec.key;
+  return spec.options.filter((o) => o.id === correctOptionId).map((o) => o.text);
+}
+
+export interface PlacedExercise {
+  readonly item: PlannedItem;
+  readonly exercise: PlannedExercise;
+}
+
+/** The plan's exercises by their ID. */
+export const exercisesById = (plan: SessionPlan): ReadonlyMap<string, PlacedExercise> =>
+  new Map(
+    plan.items.flatMap((item) =>
+      item.exercises.map((exercise) => [exercise.id, { item, exercise }] as const),
+    ),
+  );
+
+/** Names one thing the learner remembers: the same for a planned item and its trace. */
+export const itemKey = (i: {
+  readonly itemType: string;
+  readonly itemId: string;
+  readonly facet: string;
+}): string => JSON.stringify([i.itemType, i.itemId, i.facet]);
