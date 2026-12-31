@@ -151,7 +151,9 @@ export const wordCardSchema = z
     /** Up to three English meanings. */
     meanings: z.array(z.string()).max(3).readonly(),
     /** The kanji of the word in the order written, each once. */
-    kanji: z.array(z.strictObject({ kanji: z.string(), keyword: z.string() }).readonly()).readonly(),
+    kanji: z
+      .array(z.strictObject({ kanji: z.string(), keyword: z.string() }).readonly())
+      .readonly(),
   })
   .readonly()
   .meta({ id: 'WordCard' });

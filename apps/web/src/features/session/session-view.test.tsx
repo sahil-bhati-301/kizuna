@@ -13,14 +13,7 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-import {
-  dueItem,
-  newKanji,
-  newWord,
-  readingSpec,
-  sessionWith,
-  typedSpec,
-} from './session-fixture';
+import { dueItem, newKanji, newWord, readingSpec, sessionWith, typedSpec } from './session-fixture';
 import { SessionView } from './session-view';
 import { StartSession } from './start-session';
 

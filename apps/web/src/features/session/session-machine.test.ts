@@ -1,13 +1,6 @@
 import type { AnswerResponse } from '@kizuna/drills/grading';
 import { describe, expect, it } from 'vitest';
-import {
-  dueItem,
-  newKanji,
-  newWord,
-  readingSpec,
-  sessionWith,
-  typedSpec,
-} from './session-fixture';
+import { dueItem, newKanji, newWord, readingSpec, sessionWith, typedSpec } from './session-fixture';
 import {
   exercisesLeft,
   initialState,

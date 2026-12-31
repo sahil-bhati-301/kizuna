@@ -135,14 +135,7 @@ export function generateExercise(
         text: word.headword,
         ...(sameSpelling(ix, word).length > 0 && { reading: word.kana }),
       };
-      return meaning(
-        request,
-        prompt,
-        item,
-        commonWords(ix),
-        () => nearWordMeanings(ix),
-        rng,
-      );
+      return meaning(request, prompt, item, commonWords(ix), () => nearWordMeanings(ix), rng);
     }
   }
 }

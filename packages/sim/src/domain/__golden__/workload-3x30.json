@@ -25,7 +25,7 @@
     },
     "recall": {
       "passed": true,
-      "share": 0.8207008964955175,
+      "share": 0.8104575163398693,
       "minShare": 0.8
     },
     "progress": {
@@ -36,64 +36,64 @@
   },
   "learnersPassed": 3,
   "passRate": 1,
-  "p50DailyMinutes": 2.42,
-  "p90DailyMinutes": 4.79,
-  "p50TotalMinutes": 6.21,
-  "p90TotalMinutes": 8.08,
+  "p50DailyMinutes": 3.36,
+  "p90DailyMinutes": 6.29,
+  "p50TotalMinutes": 7.94,
+  "p90TotalMinutes": 9.47,
   "recall": {
     "due": {
-      "answered": 1227,
-      "correct": 1007,
-      "share": 0.8207008964955175
+      "answered": 1530,
+      "correct": 1240,
+      "share": 0.8104575163398693
     },
     "all": {
-      "answered": 1300,
-      "correct": 1061,
-      "share": 0.8161538461538461
+      "answered": 1623,
+      "correct": 1303,
+      "share": 0.8028342575477511
     },
     "dueWithoutStuck": {
-      "answered": 1167,
-      "correct": 1007,
-      "share": 0.8628963153384748
+      "answered": 1452,
+      "correct": 1240,
+      "share": 0.8539944903581267
     },
     "byFacet": {
       "meaning": {
-        "answered": 606,
-        "correct": 499,
-        "share": 0.8234323432343235
+        "answered": 598,
+        "correct": 496,
+        "share": 0.8294314381270903
       },
       "word_meaning": {
-        "answered": 320,
-        "correct": 257,
-        "share": 0.803125
+        "answered": 428,
+        "correct": 373,
+        "share": 0.8714953271028038
       },
       "context": {
-        "answered": 301,
-        "correct": 251,
-        "share": 0.8338870431893688
+        "answered": 504,
+        "correct": 371,
+        "share": 0.7361111111111112
       }
     },
     "byReview": {
       "first": {
-        "answered": 633,
-        "correct": 553,
-        "share": 0.8736176935229067
+        "answered": 764,
+        "correct": 655,
+        "share": 0.8573298429319371
       },
       "second": {
-        "answered": 324,
-        "correct": 276,
-        "share": 0.8518518518518519
+        "answered": 420,
+        "correct": 356,
+        "share": 0.8476190476190476
       },
       "later": {
-        "answered": 270,
-        "correct": 178,
-        "share": 0.6592592592592592
+        "answered": 346,
+        "correct": 229,
+        "share": 0.661849710982659
       }
     },
     "stuck": {
-      "items": 765,
+      "items": 933,
       "stuck": 8,
-      "share": 0.01045751633986928
+      "share": 0.00857449088960343
     }
   },
   "adherent": {
@@ -120,10 +120,10 @@
     },
     {
       "daysStudied": 23,
-      "daysWithinGoal": 23,
+      "daysWithinGoal": 22,
       "catchUpDays": 0,
       "passed": true,
-      "kanjiIntroduced": 110
+      "kanjiIntroduced": 107
     }
   ]
 }

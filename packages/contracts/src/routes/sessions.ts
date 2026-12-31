@@ -1,9 +1,5 @@
 import { z } from 'zod';
-import {
-  exerciseSpecSchema,
-  lessonCardSchema,
-  wordCardSchema,
-} from '../exercises/exercises.js';
+import { exerciseSpecSchema, lessonCardSchema, wordCardSchema } from '../exercises/exercises.js';
 import { IDEMPOTENCY_KEY_HEADER, idempotencyKeyHeaderSchema } from '../pagination/pagination.js';
 import type { Route } from './route.js';
 
