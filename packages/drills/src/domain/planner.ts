@@ -1,5 +1,5 @@
 import type { ReleaseIndex } from '@kizuna/content';
-import type { ExerciseSpec, LessonCard } from '@kizuna/contracts';
+import type { ExerciseSpec, LessonCard, WordCard } from '@kizuna/contracts';
 import { createSeededRng } from '@kizuna/kernel';
 import type { MemorySnapshot, SnapshotTrace } from '@kizuna/memory';
 import { kanjiOfWord, newKanjiOrder } from './exercises/content.js';
@@ -10,6 +10,7 @@ import {
   type ExerciseRequest,
 } from './exercises/generate.js';
 import { buildLessonCard } from './exercises/lesson-card.js';
+import { buildWordCard } from './exercises/word-card.js';
 import {
   EXERCISE_TYPE,
   itemKey,
@@ -26,7 +27,7 @@ import {
 import { sequence, type SequenceItem } from './sequence.js';
 
 /** Stored with every session. Change it with any change that can alter a plan. */
-export const PLANNER_VERSION = 'planner-3';
+export const PLANNER_VERSION = 'planner-4';
 
 export type SessionFacet = 'meaning' | 'context' | 'word_meaning';
 
@@ -49,6 +50,8 @@ export interface PlannedItem {
    */
   readonly graduated?: boolean;
   readonly lessonCard: LessonCard | null;
+  /** Only on one item of a new word, the one asked first; the key is absent on all others. */
+  readonly wordCard?: WordCard;
   readonly exercises: readonly PlannedExercise[];
 }
 
@@ -96,6 +99,15 @@ export function planSession(
   let fresh = newKanjiOrder(content)
     .filter((itemId) => !learnt.has(itemId))
     .map((itemId): StudyItem => ({ itemType: 'kanji', itemId, facet: 'meaning' }));
+  const knownKeys = new Set(traces.map(itemKey));
+  const words = (config.newWords ?? []).filter(
+    (w) =>
+      w.itemType === 'word' &&
+      (w.facet === 'context' || w.facet === 'word_meaning') &&
+      !knownKeys.has(itemKey(w)) &&
+      canAsk(content, EXERCISE_TYPE[w.facet], w.itemId),
+  );
+  fresh = [...fresh, ...words];
 
   for (;;) {
     const startedAndGone = startedToday - kanjiStartedToday(known, config, now);
@@ -145,12 +157,37 @@ export function planSession(
         items.map((i) => sequenceItemOf(i, content, recallOf)),
         seed,
       );
-      return { release: content.semver, items, order, workload };
+      const carded = withWordCards(items, order, known, content);
+      return { release: content.semver, items: carded, order, workload };
     }
     // Rare: too few wrong choices in the release. Choose again without it.
     known = known.filter((t) => !unavailable.has(itemKey(t)));
     fresh = fresh.filter((t) => !unavailable.has(itemKey(t)));
   }
+}
+
+/**
+ * Gives each new word (no trace of it in `known`) its one card: on the item whose exercise comes
+ * first in the order.
+ */
+function withWordCards(
+  items: readonly PlannedItem[],
+  order: readonly string[],
+  known: readonly KnownItem[],
+  content: ReleaseIndex,
+): PlannedItem[] {
+  const met = new Set(known.filter((t) => t.itemType === 'word').map((t) => t.itemId));
+  const itemOf = new Map(items.flatMap((item) => item.exercises.map((e) => [e.id, item] as const)));
+  const first = new Set<PlannedItem>();
+  for (const id of order) {
+    const item = itemOf.get(id)!;
+    if (item.itemType !== 'word' || met.has(item.itemId)) continue;
+    met.add(item.itemId);
+    first.add(item);
+  }
+  return items.map((item) =>
+    first.has(item) ? { ...item, wordCard: buildWordCard(content, item.itemId) } : item,
+  );
 }
 
 /** What `sequence` has to know about an item. */

@@ -419,7 +419,8 @@
         "type": "E5",
         "input": "choice",
         "prompt": {
-          "text": "生物"
+          "text": "生物",
+          "reading": "せいぶつ"
         },
         "options": [
           {
@@ -453,7 +454,8 @@
         "type": "E5",
         "input": "typed",
         "prompt": {
-          "text": "生物"
+          "text": "生物",
+          "reading": "せいぶつ"
         },
         "key": {
           "kind": "meaning",
@@ -494,7 +496,8 @@
         "type": "E5",
         "input": "choice",
         "prompt": {
-          "text": "市場"
+          "text": "市場",
+          "reading": "いちば"
         },
         "options": [
           {
@@ -528,7 +531,8 @@
         "type": "E5",
         "input": "typed",
         "prompt": {
-          "text": "市場"
+          "text": "市場",
+          "reading": "いちば"
         },
         "key": {
           "kind": "meaning",
@@ -564,7 +568,8 @@
         "type": "E5",
         "input": "choice",
         "prompt": {
-          "text": "辛い"
+          "text": "辛い",
+          "reading": "からい"
         },
         "options": [
           {
@@ -598,7 +603,8 @@
         "type": "E5",
         "input": "typed",
         "prompt": {
-          "text": "辛い"
+          "text": "辛い",
+          "reading": "からい"
         },
         "key": {
           "kind": "meaning",
@@ -893,6 +899,98 @@
           "text": "就職",
           "reading": "しゅうしょく",
           "gloss": "finding employment"
+        }
+      ]
+    }
+  ],
+  "wordCards": [
+    {
+      "text": "海外",
+      "reading": "かいがい",
+      "meanings": [
+        "foreign",
+        "abroad",
+        "overseas"
+      ],
+      "kanji": [
+        {
+          "kanji": "海",
+          "keyword": "sea"
+        },
+        {
+          "kanji": "外",
+          "keyword": "outside"
+        }
+      ]
+    },
+    {
+      "text": "今日",
+      "reading": "きょう",
+      "meanings": [
+        "today",
+        "this day",
+        "these days"
+      ],
+      "kanji": [
+        {
+          "kanji": "今",
+          "keyword": "now"
+        },
+        {
+          "kanji": "日",
+          "keyword": "sun"
+        }
+      ]
+    },
+    {
+      "text": "生物",
+      "reading": "せいぶつ",
+      "meanings": [
+        "living thing",
+        "organism",
+        "creature"
+      ],
+      "kanji": [
+        {
+          "kanji": "生",
+          "keyword": "life"
+        },
+        {
+          "kanji": "物",
+          "keyword": "thing"
+        }
+      ]
+    },
+    {
+      "text": "市場",
+      "reading": "いちば",
+      "meanings": [
+        "(town) market",
+        "marketplace"
+      ],
+      "kanji": [
+        {
+          "kanji": "市",
+          "keyword": "city"
+        },
+        {
+          "kanji": "場",
+          "keyword": "place"
+        }
+      ]
+    },
+    {
+      "text": "辛い",
+      "reading": "からい",
+      "meanings": [
+        "spicy",
+        "hot",
+        "salty"
+      ],
+      "kanji": [
+        {
+          "kanji": "辛",
+          "keyword": "spicy"
         }
       ]
     }

@@ -111,7 +111,26 @@ describe('selectItems: items and their cost (AC1, AC4)', () => {
     expect(items[0]!.seconds).toBeCloseTo(1.5 * speed, 9);
     // The typed answer and, but for context, a choice of 4 s.
     const answers = speed + (facet === 'context' ? 0 : 4);
-    expect(items[1]!.seconds).toBeCloseTo(20 + 1.3 * answers, 9);
+    expect(items[1]!.seconds).toBeCloseTo(10 + 1.3 * answers, 9);
+  });
+
+  it('a new word costs 10 s once for its card, on the first of its items taken', () => {
+    const word = { itemType: 'word', itemId: 'w' } as const;
+    const fresh: Fresh[] = [
+      { ...word, facet: 'context' },
+      { ...word, facet: 'word_meaning' },
+    ];
+    // 1.3 × 7 and 1.3 × (4 + 7).
+    const seconds = (traces: readonly Known[], list = fresh) =>
+      select(traces, list).items.flatMap((i) => (i.traceId === null ? [i.seconds] : []));
+    const close = (list: number[]) => list.map((s) => expect.closeTo(s, 9) as number);
+    expect(seconds([])).toEqual(close([19.1, 14.3]));
+    expect(seconds([], [fresh[1]!, fresh[0]!])).toEqual(close([24.3, 9.1]));
+    // Met before, due or not.
+    for (const reviewAt of [NOW, day(3)]) {
+      const met = known({ ...word, facet: 'context', reviewAt });
+      expect(seconds([met], [fresh[1]!])).toEqual(close([14.3]));
+    }
   });
 
   it('a new word is unlocked by its kanji, a new kanji is just new (W09-2)', () => {

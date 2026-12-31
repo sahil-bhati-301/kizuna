@@ -8,6 +8,7 @@ export {
   LESSON_CARD_SECONDS,
   MAX_ITEMS,
   selectItems,
+  WORD_CARD_SECONDS,
 } from './domain/select.js';
 export type {
   Candidates,

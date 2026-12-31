@@ -60,12 +60,13 @@ const sessionBody = (s: SessionView) => ({
   startedAt: s.startedAt.toISOString(),
   completedAt: s.completedAt?.toISOString() ?? null,
   // Without the trace IDs: they are the server's own.
-  items: s.items.map(({ itemType, itemId, facet, reason, lessonCard, exercises }) => ({
+  items: s.items.map(({ itemType, itemId, facet, reason, lessonCard, wordCard, exercises }) => ({
     itemType,
     itemId,
     facet,
     reason,
     lessonCard,
+    ...(wordCard && { wordCard }),
     exercises,
   })),
   ...(s.order && { order: [...s.order] }),

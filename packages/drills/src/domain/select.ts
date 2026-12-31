@@ -12,8 +12,10 @@ import {
 export const MAX_ITEMS = 200;
 /** Used until the learner has enough answers of a kind (W09-1 Q4a). */
 const DEFAULT_SPEED: Speed = { typed: 7, choice: 4 };
-/** Planned for the lesson card of a new item. */
+/** Planned for the lesson card of a new kanji. */
 export const LESSON_CARD_SECONDS = 20;
+/** Planned for the one card of a new word, which its two items share. */
+export const WORD_CARD_SECONDS = 10;
 /** The chance of a right answer in Learning and for a new item (Q3a). */
 export const LEARNING_RECALL = 0.7;
 /** The rest of the time stays free: slow answers take longer than the median suggests (Q3a). */
@@ -56,6 +58,11 @@ export interface PlannerConfig {
   readonly retention: number;
   /** Default: `BRAKE_SHARE`. Only the simulation sets it, to compare values (W09-4). */
   readonly brakeShare?: number | undefined;
+  /**
+   * New words to offer after the new kanji, in this order. Only `planSession` reads it. None in the
+   * app until W10-2.
+   */
+  readonly newWords?: readonly StudyItem[] | undefined;
 }
 
 /** A new item, or what a trace is about. */
@@ -241,13 +248,20 @@ export function selectItems(
   const limitSeconds = (config.brakeShare ?? BRAKE_SHARE) * capacity;
   if (allDue && !catchUp) {
     let newLeft = config.newPerDayMax - kanjiStartedToday(known, config, now);
+    /** Words the learner has met, or whose card is planned: they need no card any more. */
+    const metWords = new Set(known.filter((t) => t.itemType === 'word').map((t) => t.itemId));
+    const cardSeconds = ({ itemType, itemId }: StudyItem) => {
+      if (itemType !== 'word') return LESSON_CARD_SECONDS;
+      return metWords.has(itemId) ? 0 : WORD_CARD_SECONDS;
+    };
     for (const item of fresh) {
       const withItem = weekSeconds + weeks[item.facet].afterLearning[0]!;
       if (newLeft <= 0 || withItem / FORECAST_DAYS >= limitSeconds) break;
       const inputs = inputsFor(item.facet, true);
-      const seconds = LESSON_CARD_SECONDS + costOf(item.facet, inputs, LEARNING_RECALL);
+      const seconds = cardSeconds(item) + costOf(item.facet, inputs, LEARNING_RECALL);
       const reason = item.itemType === 'word' ? 'CONTEXT_UNLOCK' : 'NEW';
       if (!add({ ...item, reason, traceId: null, inputs, seconds })) break;
+      if (item.itemType === 'word') metWords.add(item.itemId);
       weekSeconds = withItem;
       newLeft--;
     }

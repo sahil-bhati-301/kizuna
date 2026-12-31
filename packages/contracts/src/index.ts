@@ -85,10 +85,12 @@ export {
   exerciseSpecSchema,
   lessonCardSchema,
   optionRelationSchema,
+  wordCardSchema,
 } from './exercises/exercises.js';
 export type {
   ExerciseAnswerKey,
   ExerciseOption,
   ExerciseSpec,
   LessonCard,
+  WordCard,
 } from './exercises/exercises.js';

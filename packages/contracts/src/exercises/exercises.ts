@@ -50,6 +50,14 @@ export const exerciseOptionSchema = z
 /** `text` is Japanese: show it with `lang="ja"`. */
 const promptSchema = z.strictObject({ text: z.string() }).readonly();
 
+const wordMeaningPromptSchema = z
+  .strictObject({
+    text: z.string(),
+    /** Kana, given only when another word has the same spelling. */
+    reading: z.string().exactOptional(),
+  })
+  .readonly();
+
 const wordReadingPromptSchema = z
   .strictObject({
     text: z.string(),
@@ -61,25 +69,25 @@ const wordReadingPromptSchema = z
 const version = z.literal(EXERCISE_SPEC_VERSION);
 const options = z.array(exerciseOptionSchema).min(2).readonly();
 
-const choiceSpec = <T extends 'E1' | 'E5'>(type: T) =>
+const choiceSpec = <T extends 'E1' | 'E5', P extends z.ZodType>(type: T, prompt: P) =>
   z
     .strictObject({
       version,
       type: z.literal(type),
       input: z.literal('choice'),
-      prompt: promptSchema,
+      prompt,
       options,
       key: choiceKeySchema,
     })
     .readonly();
 
-const typedMeaningSpec = <T extends 'E1' | 'E5'>(type: T) =>
+const typedMeaningSpec = <T extends 'E1' | 'E5', P extends z.ZodType>(type: T, prompt: P) =>
   z
     .strictObject({
       version,
       type: z.literal(type),
       input: z.literal('typed'),
-      prompt: promptSchema,
+      prompt,
       key: meaningKeySchema,
     })
     .readonly();
@@ -87,8 +95,8 @@ const typedMeaningSpec = <T extends 'E1' | 'E5'>(type: T) =>
 /** E1 kanji meaning, E4 word reading, E5 word meaning. */
 export const exerciseSpecSchema = z
   .union([
-    choiceSpec('E1'),
-    typedMeaningSpec('E1'),
+    choiceSpec('E1', promptSchema),
+    typedMeaningSpec('E1', promptSchema),
     z
       .strictObject({
         version,
@@ -98,8 +106,8 @@ export const exerciseSpecSchema = z
         key: readingKeySchema,
       })
       .readonly(),
-    choiceSpec('E5'),
-    typedMeaningSpec('E5'),
+    choiceSpec('E5', wordMeaningPromptSchema),
+    typedMeaningSpec('E5', wordMeaningPromptSchema),
   ])
   .meta({ id: 'ExerciseSpec' });
 
@@ -134,7 +142,24 @@ export const lessonCardSchema = z
   .readonly()
   .meta({ id: 'LessonCard' });
 
+/** Shown once, before the first exercise of a new word. */
+export const wordCardSchema = z
+  .strictObject({
+    text: z.string(),
+    /** Kana. */
+    reading: z.string(),
+    /** Up to three English meanings. */
+    meanings: z.array(z.string()).max(3).readonly(),
+    /** The kanji of the word in the order written, each once. */
+    kanji: z
+      .array(z.strictObject({ kanji: z.string(), keyword: z.string() }).readonly())
+      .readonly(),
+  })
+  .readonly()
+  .meta({ id: 'WordCard' });
+
 export type ExerciseAnswerKey = z.infer<typeof answerKeySchema>;
 export type ExerciseOption = z.infer<typeof exerciseOptionSchema>;
 export type ExerciseSpec = z.infer<typeof exerciseSpecSchema>;
 export type LessonCard = z.infer<typeof lessonCardSchema>;
+export type WordCard = z.infer<typeof wordCardSchema>;

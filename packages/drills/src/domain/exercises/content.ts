@@ -94,11 +94,14 @@ export const englishGlosses = (word: WordRow): string[] =>
 
 const altForms = (word: WordRow): readonly AltForm[] => word.altForms as readonly AltForm[];
 
-/** Every kana form of the dictionary entry, the main one first. */
+/** Kana marks of forms that are irregular or only there for searching: not `ok`, `rk`, `gikun`. */
+const UNACCEPTED_KANA: ReadonlySet<string> = new Set(['ik', 'sk']);
+
+/** The kana forms that count as a reading, the main one (always) first. */
 export const kanaForms = (word: WordRow): string[] => [
   word.kana,
   ...altForms(word)
-    .filter((f) => f.kind === 'kana')
+    .filter((f) => f.kind === 'kana' && !f.info.some((i) => UNACCEPTED_KANA.has(i)))
     .map((f) => f.text),
 ];
 
