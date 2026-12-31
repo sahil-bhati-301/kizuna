@@ -62,7 +62,7 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W04-2 review) sim adherence: a short geometric break can start the day after a 7-day break, lengthening it slightly; `answer.dontKnowRate` is not range-checked to [0, 1].
 - (W04-3) dependency-cruiser `domain-no-io` omits `node:zlib` (and possibly other builtins); in `packages/sim/src/domain/` only `boundaries.test.ts` catches it. Extend the list to all `node:` builtins. Done: W05-6.
 - (W04-3 review) Stub planner caps due items by count only; also cap by time spent so a day of slow items cannot overrun the budget.
-- W04-4: desired retention 0.85 vs 0.90 (arch §14 item 4) not swept; the facet matrix fails everywhere, so it is not borderline. Rerun after the W09 planner.
+- W04-4: desired retention 0.85 vs 0.90 (arch §14 item 4) not swept; the facet matrix fails everywhere, so it is not borderline. Rerun after the W09 planner. Planned: W09-4.
 - Gate 0 spot check (O-10, 2026-12-03): place-name words missing (栃木, 茨城); 頰 has no words (JMdict 頬 spelling vs Jōyō 頰); 潰 core readings miss かい; 餌 stroke count (15 with 飠 vs 14) and missing じ. Minor glosses: 周辺, 惜しむ. Optional core kun: 敵 かたき, 善 よ.い.
 - (W05-6) `apps/pipeline/src/domain/diff/` imports `node:crypto` (createHash) in a `domain/` file; `domain-no-io` now bans every builtin, so the rule has a path-scoped exception in `.dependency-cruiser.cjs`. Fix: inject the hasher, or move the hashing to `infra/`, then drop the exception.
 - (W05-1 review) `@kizuna/contracts` barrel exports `buildOpenApiDocument`, so `zod-openapi` reaches the browser bundle (browser-safe, only bloat). Move it to an `./openapi` subpath export before W06-3 uses the client.
@@ -90,10 +90,16 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W07-4 review) memory: one `new` or `suspended` trace makes `getSnapshot` throw for that user. Unreachable today; decide with the W07-2 line on suspended traces.
 - (W07-4 review) memory: `kanjiMastery` scans all of the learner's traces on every call. Index them once for group mastery (W13).
 - (W07-5 review) scripts: the 60-line cap in `verify-summary.mjs` can cut the repeat command of a second failing property. Print the first line of every failure before the details.
-- (W08 planning) memory: a card missed and then typed right on the same day gets a stored `due_at` 3 days out while its S is about 0.2 days (recall then about 66%), because ts-fsrs keeps Good at least one day above Hard and Hard above Again. The planner follows recall (W08-3 Q1 a); decide in W09-1 whether `due_at` should hold that date too.
-- (W08 planning) drills: decide in W09-2 whether a repeated typed answer in one session (relearn) counts for scheduling. The simulation leaves relearn steps out of FSRS; `recordReviews` counts every typed answer, and each extra miss shrinks S sharply (13.8 → 1.7 → 0.4 → 0.1 days).
+- (W08 planning) memory: a card missed and then typed right on the same day gets a stored `due_at` 3 days out while its S is about 0.2 days (recall then about 66%), because ts-fsrs keeps Good at least one day above Hard and Hard above Again. The planner follows recall (W08-3 Q1 a); decide in W09-1 whether `due_at` should hold that date too. Planned: W09-1 Q2, Q5.
+- (W08 planning) drills: decide in W09-2 whether a repeated typed answer in one session (relearn) counts for scheduling. The simulation leaves relearn steps out of FSRS; `recordReviews` counts every typed answer, and each extra miss shrinks S sharply (13.8 → 1.7 → 0.4 → 0.1 days). Planned: W09-5.
 - (W08-1 review) boundaries: the global `exclude` of `dist/` hides npm packages whose entry is under `dist/` from every npm-based rule. Limit the exclude to workspace `dist/` folders.
 - (W08-1) drills: decide in W11-2 whether romaji `honn` and `matcha` are converted as a Japanese keyboard would.
 - (W08-2) drills: `rejects` also holds spelling variants and plurals from other items, so for 中 (center) a typed "centre" is wrong, and for 原 (plain) "plains". Decide in W11-1 whether British and American spellings and plurals of an accepted meaning count as right.
 - (W08-2) drills: every kana form of an entry is accepted (AC 3), also the forms JMdict marks as irregular (`ik`) or search-only (`sk`), such as おみあげ for お土産. Decide before words appear (W10-2) whether those stay out.
 - (W08-2) drills: E5 shows only the written form, so for 生物 (せいぶつ) the meaning of its other entry, "raw food", is wrong. Decide before words appear (W10-2) whether the prompt adds the reading.
+- (W08-3) drills: with nothing due and the daily limit reached, `nextReviewAt` names the next review and not the next day with new kanji. Decide with the real Home (W13-1).
+- (W08-3 review) drills: a due item that the content release no longer has still counts towards the backlog. Look again when releases can remove items (W10-4).
+- (W08-6 review) drills: if two open sessions both introduce the same kanji, both summaries count it as started.
+- (W09 planning) drills: answer times stop when the answer is given, so reading the feedback is not part of the time budget. Compare with the clock in O-14 and the beta, then decide whether the budget adds it.
+- (W09 planning) drills: session modes `reviews` and `lessons` (§7.3) are not built; add them with the first screen that offers them.
+- (W09 planning) drills: keep look-alike kanji at least 5 questions apart (§6.6) once the pairs are in use (W10-1, W12-2).
