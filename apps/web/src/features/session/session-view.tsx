@@ -16,6 +16,7 @@ import { LessonCard } from './lesson-card';
 import { Question } from './question';
 import { exercisesLeft, initialState, sessionReducer } from './session-machine';
 import { Summary } from './summary';
+import { WordCard } from './word-card';
 
 export function SessionView({ id }: { id: string }) {
   const query = useStudySession(
@@ -122,6 +123,9 @@ function RunningSession({ session }: { session: StudySession }) {
       <div className="my-auto">
         {phase === 'lesson' && state.step.item.lessonCard ? (
           <LessonCard card={state.step.item.lessonCard} onContinue={onContinue} />
+        ) : null}
+        {phase === 'lesson' && state.step.item.wordCard ? (
+          <WordCard card={state.step.item.wordCard} onContinue={onContinue} />
         ) : null}
         {phase === 'answering' ? (
           <Question spec={state.step.exercise.spec} onAnswer={onAnswer} />

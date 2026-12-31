@@ -13,7 +13,14 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-import { dueItem, newKanji, readingSpec, sessionWith, typedSpec } from './session-fixture';
+import {
+  dueItem,
+  newKanji,
+  newWord,
+  readingSpec,
+  sessionWith,
+  typedSpec,
+} from './session-fixture';
 import { SessionView } from './session-view';
 import { StartSession } from './start-session';
 
@@ -122,6 +129,32 @@ describe('SessionView', () => {
       ['x2', { kind: 'text', text: 'sun' }, 1],
     ]);
     expect(new Set(server.sent.map((a) => a.idempotencyKey)).size).toBe(2);
+  });
+
+  it('shows the card of a new word by keyboard, then the reading in its question', async () => {
+    const user = userEvent.setup();
+    open(sessionWith(() => newWord('word_meaning'), { order: ['x2', 'x1', 'x3'] }));
+    const card = await heading();
+    expect(document.activeElement).toBe(card);
+    expect(card.textContent).toBe('生物せいぶつ');
+    expect(screen.getByText('New word')).toBeTruthy();
+    expect(screen.getByText('生物').getAttribute('lang')).toBe('ja');
+    expect(screen.getByText('せいぶつ').getAttribute('lang')).toBe('ja');
+    expect(screen.getByText('living thing, organism')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Kanji' })).toBeTruthy();
+    expect(screen.getByText('生').getAttribute('lang')).toBe('ja');
+    expect(screen.getByText('thing')).toBeTruthy();
+
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Continue' }));
+    await user.keyboard('{Enter}');
+    const question = await heading();
+    expect(document.activeElement).toBe(question);
+    expect(question.textContent).toContain('What does this word mean?');
+    const reading = screen.getByText('せいぶつ');
+    expect(question.contains(reading)).toBe(true);
+    expect(reading.getAttribute('lang')).toBe('ja');
+    expect(screen.queryByText('New word')).toBeNull();
   });
 
   it('after a miss shows the answer, says it returns, and asks again', async () => {

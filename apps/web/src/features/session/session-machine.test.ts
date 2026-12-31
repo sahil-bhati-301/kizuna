@@ -1,6 +1,13 @@
 import type { AnswerResponse } from '@kizuna/drills/grading';
 import { describe, expect, it } from 'vitest';
-import { dueItem, newKanji, readingSpec, sessionWith, typedSpec } from './session-fixture';
+import {
+  dueItem,
+  newKanji,
+  newWord,
+  readingSpec,
+  sessionWith,
+  typedSpec,
+} from './session-fixture';
 import {
   exercisesLeft,
   initialState,
@@ -262,5 +269,63 @@ describe('sessionReducer with an order (W09-2)', () => {
     const due = load(reviews(1));
     expect(reasonNow(due)).toBe('DUE');
     expect(reasonNow(next(answer(due, wrong)))).toBe('RELEARN');
+  });
+});
+
+describe('sessionReducer with a new word (W10-7)', () => {
+  const done = { answers: 1, firstTryCorrect: false, correct: false };
+  const cardOf = (step: Step) =>
+    step.kind === 'lesson' ? `card ${step.item.facet}` : nameOf(step);
+  const steps = (state: SessionState) =>
+    state.phase === 'loading' || state.phase === 'summary'
+      ? []
+      : [cardOf(state.step), ...state.rest.map(cardOf)];
+  // x1 reading, x2 meaning choice, x3 meaning typed.
+  const make = (cardOn: 'context' | 'word_meaning') => () => [
+    ...newWord(cardOn),
+    dueItem(typedSpec('人')),
+  ];
+  const cases = [
+    {
+      cardOn: 'context',
+      order: ['x1', 'x4', 'x2', 'x3'],
+      shows: ['card context', 'x1', 'x4', 'x2', 'x3'],
+    },
+    {
+      cardOn: 'word_meaning',
+      order: ['x2', 'x4', 'x1', 'x3'],
+      shows: ['card word_meaning', 'x2', 'x4', 'x1', 'x3'],
+    },
+  ] as const;
+
+  it.each(cases)('one card, before the first question ($cardOn)', ({ cardOn, order, shows }) => {
+    let state = load(make(cardOn), { order: [...order] });
+    expect(steps(state)).toEqual(shows);
+    expect(exercisesLeft(state)).toBe(4);
+    expect(reasonOf({ ...(state as Extract<SessionState, { phase: 'lesson' }>).step })).toBe(
+      'CONTEXT_UNLOCK',
+    );
+    state = next(state);
+    expect(state).toMatchObject({ phase: 'answering', step: { exercise: { id: order[0] } } });
+  });
+
+  it.each(cases)('loaded again before any answer, the card is back ($cardOn)', (c) => {
+    const { cardOn, order, shows } = c;
+    const progress = { x4: done };
+    const state = load(make(cardOn), { order: [...order], progress });
+    expect(steps(state)).toEqual(shows.filter((name) => name !== 'x4'));
+  });
+
+  it.each(cases)('after an answer about either item, no card ($cardOn)', ({ cardOn, order }) => {
+    for (const id of ['x1', 'x2', 'x3']) {
+      const state = load(make(cardOn), { order: [...order], progress: { [id]: done } });
+      expect(steps(state).filter((name) => name.startsWith('card'))).toEqual([]);
+    }
+  });
+
+  it('a missed choice comes back without the card', () => {
+    let state = next(load(make('word_meaning'), { order: ['x2', 'x4', 'x1', 'x3'] }));
+    state = next(answer(state, { kind: 'choice', optionId: '1' }));
+    expect(steps(state)).toEqual(['x4', 'x1', 'x2', 'x3']);
   });
 });

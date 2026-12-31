@@ -77,6 +77,13 @@ function stepsOf({ items, order, progress }: StudySession): Step[] {
   // with a missed choice, as it did when those sessions were planned.
   const needsCard = ({ lessonCard, exercises }: SessionItem) =>
     lessonCard !== null && exercises.every((e) => (order ? !progress[e.id] : isOpen(e)));
+  // A word has one card for both its items: any answer about the word means it has been seen.
+  const needsWordCard = ({ wordCard, itemType, itemId }: SessionItem) =>
+    wordCard !== undefined &&
+    all.every(
+      ({ item, exercise }) =>
+        item.itemType !== itemType || item.itemId !== itemId || !progress[exercise.id],
+    );
 
   const seen = new Set<SessionItem>();
   return planned.flatMap(({ item, exercise }): Step[] => {
@@ -85,7 +92,9 @@ function stepsOf({ items, order, progress }: StudySession): Step[] {
     const step: Step = { kind: 'exercise', item, exercise, repeat };
     const isFirst = !seen.has(item);
     seen.add(item);
-    return isFirst && needsCard(item) ? [{ kind: 'lesson', item }, step] : [step];
+    return isFirst && (needsCard(item) || needsWordCard(item))
+      ? [{ kind: 'lesson', item }, step]
+      : [step];
   });
 }
 

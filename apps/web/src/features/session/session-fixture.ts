@@ -58,6 +58,59 @@ export const newKanji = (kanji: string): Item => ({
   },
   exercises: exercises(choiceSpec(kanji), typedSpec(kanji)),
 });
+/** Both items of the new word 生物; the card is on the one named, as the server puts it. */
+export const newWord = (cardOn: 'context' | 'word_meaning' = 'context'): [Item, Item] => {
+  const item = (facet: 'context' | 'word_meaning', ...specs: Spec[]): Item => ({
+    itemType: 'word',
+    itemId: '1379430',
+    facet,
+    reason: 'CONTEXT_UNLOCK',
+    lessonCard: null,
+    ...(facet === cardOn && {
+      wordCard: {
+        text: '生物',
+        reading: 'せいぶつ',
+        meanings: ['living thing', 'organism'],
+        kanji: [
+          { kanji: '生', keyword: 'life' },
+          { kanji: '物', keyword: 'thing' },
+        ],
+      },
+    }),
+    exercises: exercises(...specs),
+  });
+  const prompt = { text: '生物', reading: 'せいぶつ' };
+  return [
+    item('context', {
+      version: 1,
+      type: 'E4',
+      input: 'typed',
+      prompt: { text: '生物', gloss: 'living thing' },
+      key: { kind: 'reading', accept: ['せいぶつ'] },
+    }),
+    item(
+      'word_meaning',
+      {
+        version: 1,
+        type: 'E5',
+        input: 'choice',
+        prompt,
+        options: [
+          { id: '1', text: 'book', relation: 'random' },
+          { id: '1379430', text: 'living thing', relation: 'correct' },
+        ],
+        key: { kind: 'choice', correctOptionId: '1379430' },
+      },
+      {
+        version: 1,
+        type: 'E5',
+        input: 'typed',
+        prompt,
+        key: { kind: 'meaning', accept: ['living thing'] },
+      },
+    ),
+  ];
+};
 export const dueItem = (spec: Spec): Item => ({
   itemType: spec.type === 'E1' ? 'kanji' : 'word',
   itemId: spec.type === 'E1' ? spec.prompt.text : '1234',

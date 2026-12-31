@@ -29,6 +29,11 @@ export function Question({ spec, onAnswer }: { spec: Spec; onAnswer: Answer }) {
           <span lang="ja" className="text-7xl leading-tight">
             {spec.prompt.text}
           </span>
+          {'reading' in spec.prompt && spec.prompt.reading ? (
+            <span lang="ja" className="text-2xl">
+              {spec.prompt.reading}
+            </span>
+          ) : null}
           {'gloss' in spec.prompt && spec.prompt.gloss ? (
             <span className="text-base">meaning “{spec.prompt.gloss}”</span>
           ) : null}
