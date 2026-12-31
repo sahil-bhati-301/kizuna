@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { exerciseSpecSchema, lessonCardSchema } from '../exercises/exercises.js';
+import {
+  exerciseSpecSchema,
+  lessonCardSchema,
+  wordCardSchema,
+} from '../exercises/exercises.js';
 import { IDEMPOTENCY_KEY_HEADER, idempotencyKeyHeaderSchema } from '../pagination/pagination.js';
 import type { Route } from './route.js';
 
@@ -29,6 +33,11 @@ export const sessionItemSchema = z
     reason: reasonCodeSchema,
     /** Only for a new kanji: shown before its first exercise. */
     lessonCard: lessonCardSchema.nullable(),
+    /**
+     * Only on one item of a new word: shown before its first exercise. Absent otherwise and in
+     * older sessions. An item has at most one card.
+     */
+    wordCard: wordCardSchema.optional(),
     /** A choice, if any, comes before the typed exercise. The session's `order` says when. */
     exercises: z.array(sessionExerciseSchema).min(1),
   })

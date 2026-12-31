@@ -1140,6 +1140,9 @@
               }
             ]
           },
+          "wordCard": {
+            "$ref": "#/components/schemas/WordCard"
+          },
           "exercises": {
             "minItems": 1,
             "type": "array",
@@ -1241,6 +1244,54 @@
           "meanings",
           "readings",
           "words"
+        ],
+        "additionalProperties": false
+      },
+      "WordCard": {
+        "readOnly": true,
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "reading": {
+            "type": "string"
+          },
+          "meanings": {
+            "readOnly": true,
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kanji": {
+            "readOnly": true,
+            "type": "array",
+            "items": {
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "kanji": {
+                  "type": "string"
+                },
+                "keyword": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kanji",
+                "keyword"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "text",
+          "reading",
+          "meanings",
+          "kanji"
         ],
         "additionalProperties": false
       },
@@ -1511,6 +1562,9 @@
                 "properties": {
                   "text": {
                     "type": "string"
+                  },
+                  "reading": {
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -1598,6 +1652,9 @@
                 "type": "object",
                 "properties": {
                   "text": {
+                    "type": "string"
+                  },
+                  "reading": {
                     "type": "string"
                   }
                 },

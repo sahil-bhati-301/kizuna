@@ -64,6 +64,7 @@ describe('public surface', () => {
       'userProfileSchema',
       'userRegisteredPayloadSchema',
       'userSettingsSchema',
+      'wordCardSchema',
     ]);
   });
 });

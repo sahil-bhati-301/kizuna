@@ -248,6 +248,7 @@ export interface components {
                 text: string;
             }[];
             readonly prompt: {
+                reading?: string;
                 text: string;
             };
             /** @constant */
@@ -264,6 +265,7 @@ export interface components {
                 readonly rejects?: string[];
             };
             readonly prompt: {
+                reading?: string;
                 text: string;
             };
             /** @constant */
@@ -358,6 +360,7 @@ export interface components {
             lessonCard: components["schemas"]["LessonCard"] | null;
             /** @enum {string} */
             reason: "DUE" | "OVERDUE" | "NEW" | "CONTEXT_UNLOCK";
+            wordCard?: components["schemas"]["WordCard"];
         };
         SessionSummary: {
             answers: number;
@@ -455,6 +458,15 @@ export interface components {
             ui: {
                 [key: string]: unknown;
             };
+        };
+        WordCard: {
+            readonly kanji: {
+                kanji: string;
+                keyword: string;
+            }[];
+            readonly meanings: string[];
+            reading: string;
+            text: string;
         };
     };
     responses: never;
