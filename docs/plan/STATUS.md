@@ -1,9 +1,9 @@
 # STATUS
 
-Phase 1 · Week W08 (Walking skeleton) approved, not started · Updated: W08 approval (2026-12-31)
+Phase 1 · Week W08 (Walking skeleton) in progress, 1 of 6 WPs done · Updated: W08-1 (2026-12-31)
 
 ## Next step
-- `/wp W08-1` in its own session, when the owner asks for it. Plan: docs/plan/weeks/W08.md.
+- `/wp W08-2` in its own session, when the owner asks for it. Plan: docs/plan/weeks/W08.md.
 - Order: W08-1 → W08-2 → W08-3 → W08-6 → W08-4 → W08-5.
 - W07 done: all 5 WPs merged (PRs #68–#72). Retro in docs/plan/weeks/W07.md.
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
@@ -17,6 +17,7 @@ Phase 1 · Week W08 (Walking skeleton) approved, not started · Updated: W08 app
 - User-owned tables: create in a migration, call `kernel.enable_user_rls('<schema>.<table>')`, grant `kizuna_app` explicitly, take `UserTx`, add every method to `isolationRegistry`. Next migration number: 0012.
 - Routes: add to the `contracts` table, run its `openapi` script, then add the handler in `createHandlers`.
 - `memory`: `startTraces`, `recordReviews`, `getSnapshot`. Lock order in `recordReviews`: engine version set, traces by ID, keys ascending. Check IDs and dates before calling; a trace ID that is not a UUID fails the whole batch. `getSnapshot` does not return the Learning step yet (W08-3 AC 1).
+- `drills/grading` (W08-1): `grade(key, response)`; what W08-2 and W08-4 need is in the W08-1 Handoff.
 - `drills` may import `memory`, `content` and `kernel`, not `account`; `apps/server` passes in retention, goal, daily limit and learning days.
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`.
 
