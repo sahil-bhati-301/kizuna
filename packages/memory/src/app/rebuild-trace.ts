@@ -22,7 +22,7 @@ export interface RebuiltTrace {
 }
 
 /**
- * Replays the trace's stored typed answers together with one late answer that is not stored yet.
+ * Replays the trace's stored counting answers together with a late one that is not stored yet.
  * Only reads: the caller holds the trace's row lock and saves the result in the same transaction.
  */
 export async function rebuildTrace(

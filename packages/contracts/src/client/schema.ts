@@ -396,6 +396,7 @@ export interface components {
             latencyMs: number;
             /** Format: date-time */
             occurredAt: string;
+            repeat?: boolean;
             response: {
                 /** @constant */
                 kind: "text";

@@ -154,13 +154,26 @@ test('sign in, learn new kanji, and get them back when they are due', async ({ p
     [id],
   );
   await start(page);
+  // One is missed. The answer decides its schedule; the repeat at the end is only practice (W09-5).
+  const missed = await shown(page);
+  expect(missed.kind).toBe('typed');
+  await type(page, 'nonsense');
+  await verdict(page, 'Not quite');
+  await resume(page);
   const again = await finish(page);
+  expect(again.at(-1)!.kanji).toBe(missed.kanji);
   expect(again.map((s) => s.kind)).toEqual(Array(NEW_PER_DAY).fill('typed'));
   expect(again.map((s) => s.kanji).sort()).toEqual([...kanji].sort());
+  const ofMissed = (await reviewsOf(id)).filter((r) => r.item_id === missed.kanji);
+  expect(ofMissed.slice(-2).map((r) => [r.correct, r.counts_for_scheduling])).toEqual([
+    [false, true],
+    [true, false],
+  ]);
 });
 
 test('a wrong choice and a wrong typed answer come back later', async ({ page }) => {
-  await signUp(page, 'miss@example.test');
+  const email = 'miss@example.test';
+  await signUp(page, email);
   await start(page);
   await passStep(page, await shown(page));
   const missed = await shown(page);
@@ -190,6 +203,20 @@ test('a wrong choice and a wrong typed answer come back later', async ({ page })
   expect(kinds(typed.kanji)).toEqual(['typed']);
   await expect(fact(page, 'Answers')).toHaveText('12');
   await expect(fact(page, 'Right first time')).toHaveText('8 of 10');
+  // Both kanji are new: every typed answer counts, the repeat too (W09-5).
+  const reviews = await reviewsOf(await userId(email));
+  const saved = (kanji: string) =>
+    reviews.filter((r) => r.item_id === kanji).map((r) => [r.correct, r.counts_for_scheduling]);
+  expect(saved(missed.kanji)).toEqual([
+    [false, false],
+    [true, false],
+    [true, true],
+  ]);
+  expect(saved(typed.kanji)).toEqual([
+    [true, false],
+    [false, true],
+    [true, true],
+  ]);
 });
 
 test('an answer given while the network is down is saved exactly once', async ({ page }) => {

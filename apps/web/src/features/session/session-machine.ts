@@ -109,8 +109,9 @@ function withVerdict(
   { answerKey, response, graded, waiting }: Omit<Feedback, 'correct' | 'returns'>,
   correct: boolean,
 ): SessionState {
-  // A choice returns until it is right; a typed answer only once, because every miss makes
-  // later reviews more frequent (W08-6 Q1a).
+  // A choice returns until it is right; a typed answer only once: for an item in Learning
+  // every miss makes later reviews more frequent (W08-6 Q1a). Once graduated, the repeat is only
+  // practice (W09-5).
   const returns = !correct && (step.exercise.spec.input === 'choice' || !step.repeat);
   return {
     phase: 'feedback',

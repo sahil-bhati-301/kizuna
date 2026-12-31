@@ -118,6 +118,8 @@ export const submittedAnswerSchema = z
     attempt: z.number().int().min(1).max(100),
     hints: z.number().int().min(0).max(100),
     latencyMs: z.number().int().min(0).max(2_147_483_647),
+    /** This question was already answered in this session. Absent means false. */
+    repeat: z.boolean().optional(),
   })
   .meta({ id: 'SubmittedAnswer' });
 

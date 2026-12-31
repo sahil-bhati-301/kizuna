@@ -6,7 +6,7 @@ Memory traces, FSRS scheduling and trace stages (arch §2.2, §4.1–§4.3, §4.
 - Grades: `Grade` (`'again' | 'good'`, no Hard or Easy in v1), `AnswerFacts`, `gradeAnswer(facts)`.
 - Parameters: `FacetFamily`, `FACET_FAMILIES`, `FAMILY_PARAMS` (21 FSRS-6 weights per family; D₀ follows from w[4], w[5]), `DEFAULT_RETENTION` 0.90, `MIN_RETENTION` 0.80, `MAX_RETENTION` 0.95, `checkRetention(r)`, `InvalidRetentionError` (a kernel `ValidationError`).
 - Scheduling: `FsrsMemory`, `scheduleTyped(prev, grade, at, { family, retention? })` (`prev = null` is the first rating), `retrievability(t, S, d)`, `nextInterval(S, r, d)`.
-- Learning flow: `Trace`, `LearningDay`, `startTrace(lessonAt, { learningDay })`, `applyAnswer(trace, { mode, grade, at }, { family, retention?, learningDay })` returning `{ trace, countsForScheduling }`.
+- Learning flow: `Trace`, `LearningDay`, `startTrace(lessonAt, { learningDay })`, `applyAnswer(trace, { mode, grade, at, practice? }, { family, retention?, learningDay })` returning `{ trace, countsForScheduling }`.
 - Stages: `Stage`, `traceStage(trace | null)`.
 - `replayTrace({ trace, asOf? }, events, ctx)` returns `{ trace, steps }`: pure, events in any order, sorted by `occurred_at`, `received_at`, ID; events before `asOf` are left out.
 - Uncertainty (§4.4): `addEvidence(e, { mode, at })` (typed 1, multiple choice 0.5, fades over 60 days, same sum in any order), `fadeEvidence(e, now)`, `recallBelief(trace, now)` returning recall (R, or `prior_p` without S), alpha, beta, the 80% interval `low`/`high` (for display) and `sd` (rank "how unsure" by this). `DEFAULT_PRIOR` 0.5 until W19.
@@ -18,12 +18,12 @@ Memory traces, FSRS scheduling and trace stages (arch §2.2, §4.1–§4.3, §4.
 - `startTraces(tx, deps, learner, items, { sessionId? })` returns `{ created, existing }`, each in `items` order: one Learning trace per item and facet, one `lesson` exposure per `(itemType, itemId)` with a new trace. Existing traces are untouched. Inserts run in sorted order (no deadlock).
 - `recordReviews(tx, deps, learner, batch)` returns `{ outcomes, events }`: outcomes in batch order (`recorded`, `duplicate`, `unknown_trace`), events (`ReviewRecorded`, `TraceStageChanged`) in apply order. The caller emits the events in the same transaction. `deps.engineVersions` names the other components; memory adds `scheduler`.
 - Each saved outcome of `recordReviews` also has `graduated` (this answer moved the trace out of Learning; false for a duplicate) and `reviewAt` (W08-6).
-- `getSnapshot(tx, now, { learningDay, retention? })` returns `{ traces }`: every trace with stage, `state`, Learning `step`, `startedAt`, `dueAt`, `reviewAt` and belief, in one query. Plan by and show `reviewAt` (W08-3 Q1a): in Learning the rule-based date, after graduation the moment recall falls to the target, and never before the learning day after the last typed answer (W09-1). The stored `dueAt` can differ by days.
+- `getSnapshot(tx, now, { learningDay, retention? })` returns `{ traces }`: every trace with stage, `state`, Learning `step`, `startedAt`, `dueAt`, `reviewAt` and belief, in one query. Plan by and show `reviewAt` (W08-3 Q1a): in Learning the rule-based date, after graduation the moment recall falls to the target, and never before the learning day after the last typed answer that counts (W09-1). The stored `dueAt` can differ by days.
 - `getAnswerSpeeds(tx)` returns `AnswerSpeed[]` (`{ exerciseType, mode, seconds }`): the learner's median answer time per exercise type and input, only for kinds with 20 or more usable answers. One query. `medianSeconds(latenciesMs)` is the pure part, null below 20 (W09-1).
 - `recordReviews` adds evidence (`n_eff`, `n_eff_at`) for each new answer, late ones included; a rebuild never recomputes it. `startTraces` sets `prior_p`.
 - Lock order, never to be changed in one place only: engine version set, traces by ID, keys ascending, then apply (clamped time, then batch order). Read further traces with `getByIds`, which takes no lock.
 - An unknown trace claims no key. `stage` and `dueAt` in an outcome are the trace after the whole batch.
-- Late typed answers (`occurred_at <= last_review_at`): `rebuildTrace` replays the stored scheduling events plus the late one from `initial_state`, under the same row lock, and sets `replayed_at` (never moved back). The late event is inserted after the replay, once, with `pre_*`/`post_*` from its place in the history. Late multiple choice never rebuilds.
+- Late typed answers that count (`occurred_at <= last_review_at`): `rebuildTrace` replays the stored scheduling events plus the late one from `initial_state`, under the same row lock, and sets `replayed_at` (never moved back). The late event is inserted after the replay, once, with `pre_*`/`post_*` from its place in the history. Late multiple choice or practice never rebuilds.
 - `deps.loadCheckpoint(tx, traceId)` is the seam for `trace_checkpoint` (W16); absent means none. An answer from before `asOf` is stored with null `pre_*`/`post_*`, and replay ignores it.
 - Payload types `ReviewRecordedPayload` and `TraceStageChangedPayload` mirror the schemas in `contracts`, which memory may not import.
 
@@ -44,6 +44,11 @@ Every method takes a `UserTx`, scopes by `app.user_id` and is in `isolationRegis
 - `src/schema/tables.ts`: Drizzle source of the `memory` schema, read only by drizzle-kit.
 - `src/domain/__golden__/`: byte-exact `toMatchFileSnapshot` goldens, excluded from Prettier. Regenerate only on an intentional ts-fsrs or parameter change.
 - `src/index.ts` is the only entry; `src/exports.test.ts` pins its runtime export list.
+
+## Decisions (W09-5)
+- `practice: true` on a typed answer: it is saved with `mode = 'typed'` and `counts_for_scheduling = false`, and adds evidence with weight 1. S, D, dates, stage and step stay, in Learning too, and it is never part of a rebuild. For multiple choice it changes nothing.
+- `countsForScheduling` in `domain/learning.ts` is the only place that says which answers schedule. Do not read typed or choice from the stored flag: use `mode`.
+- The caller decides what is practice (packages/drills/CLAUDE.md, W09-5).
 
 ## Decisions (W09-1)
 - `reviewAt` is at least `learningDay(lastReviewAt, 1)` (Q2a), in Learning too, so a time-zone change moves it with the learning day. Without a typed answer it stays `dueAt`.

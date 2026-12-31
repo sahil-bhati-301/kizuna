@@ -6,6 +6,7 @@
       "facet": "meaning",
       "reason": "NEW",
       "traceId": null,
+      "graduated": false,
       "lessonCard": {
         "kanji": "日",
         "keyword": "sun",
@@ -123,6 +124,7 @@
       "facet": "meaning",
       "reason": "NEW",
       "traceId": null,
+      "graduated": false,
       "lessonCard": {
         "kanji": "一",
         "keyword": "one",
@@ -231,6 +233,7 @@
       "facet": "meaning",
       "reason": "NEW",
       "traceId": null,
+      "graduated": false,
       "lessonCard": {
         "kanji": "人",
         "keyword": "person",
@@ -334,6 +337,7 @@
       "facet": "meaning",
       "reason": "NEW",
       "traceId": null,
+      "graduated": false,
       "lessonCard": {
         "kanji": "年",
         "keyword": "year",
@@ -435,6 +439,7 @@
       "facet": "meaning",
       "reason": "NEW",
       "traceId": null,
+      "graduated": false,
       "lessonCard": {
         "kanji": "大",
         "keyword": "big",
@@ -553,6 +558,7 @@
       "facet": "meaning",
       "reason": "DUE",
       "traceId": "t00002",
+      "graduated": false,
       "lessonCard": null,
       "exercises": [
         {
@@ -623,6 +629,7 @@
       "facet": "meaning",
       "reason": "OVERDUE",
       "traceId": "t00001",
+      "graduated": true,
       "lessonCard": null,
       "exercises": [
         {
@@ -652,6 +659,7 @@
       "facet": "context",
       "reason": "DUE",
       "traceId": "t00003",
+      "graduated": true,
       "lessonCard": null,
       "exercises": [
         {
@@ -680,6 +688,7 @@
       "facet": "word_meaning",
       "reason": "DUE",
       "traceId": "t00004",
+      "graduated": true,
       "lessonCard": null,
       "exercises": [
         {
@@ -710,6 +719,7 @@
       "facet": "meaning",
       "reason": "NEW",
       "traceId": null,
+      "graduated": false,
       "lessonCard": {
         "kanji": "一",
         "keyword": "one",

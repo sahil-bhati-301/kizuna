@@ -1,6 +1,6 @@
 # drills: rules for Claude
 
-Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1).
+Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5).
 
 ## Public API
 - `@kizuna/drills/grading` (`src/grading/index.ts`): the only entry `apps/web` may import. `@kizuna/drills` (`src/index.ts`) re-exports it.
@@ -20,6 +20,11 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `src/grading/` imports only its own folder and `wanakana` (rule `drills-grading-wanakana-only`; tests are exempt).
 - `src/domain/exercises/`: `content.ts` (what is read from the release index), `keys.ts` (answer keys), `options.ts` (choices), `generate.ts`, `lesson-card.ts`, `canonical-json.ts`.
 - `src/infra/exercise-spec-repo.ts` (raw SQL), `src/schema/tables.ts` (drizzle-kit only). The store's test is `packages/persistence/test/exercise-spec.test.ts`.
+
+## Decisions (W09-5)
+- A `repeat` (the question was already answered in this session) of an item that had graduated when the session was planned is practice: saved, but it does not change the schedule (Q1a). In Learning and for new items every typed answer counts.
+- `isPractice` uses only the answer's flag and `PlannedItem.graduated`, never the trace as it is now, progress or earlier answers, so the order of arrival does not matter.
+- `graduated` is absent in `planner-0` and `planner-1` plans, which means false, and it is not in the API. Progress and the summary count practice like any answer.
 
 ## Decisions (W09-1)
 - Cost: the answer times × (2 − chance of a right answer), plus 20 s for a lesson card. The chance is the recall, or 70% in Learning and for new items (Q3a). Speeds are the learner's own, else typed 7 s and choice 4 s. A plan fills at most 88% of the session's time.

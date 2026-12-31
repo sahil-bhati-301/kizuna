@@ -126,7 +126,7 @@ describe('SessionView', () => {
 
   it('after a miss shows the answer, says it returns, and asks again', async () => {
     const user = userEvent.setup();
-    open(sessionWith(() => [dueItem(typedSpec('日', ['sun', 'day']))]));
+    const server = open(sessionWith(() => [dueItem(typedSpec('日', ['sun', 'day']))]));
     await user.type(await screen.findByRole('textbox'), 'moon{Enter}');
     expect(await screen.findByText('Not quite')).toBeTruthy();
     expect(screen.getByText('Also right: day')).toBeTruthy();
@@ -137,6 +137,8 @@ describe('SessionView', () => {
     await user.click(screen.getByRole('button', { name: /don’t know/ }));
     expect(await screen.findByText('Not quite')).toBeTruthy();
     expect(screen.queryByText(/comes back later/)).toBeNull();
+    // The second answer says that it is a repeat (W09-5).
+    await waitFor(() => expect(server.sent.map((a) => a.repeat)).toEqual([false, true]));
   });
 
   it('explains another valid reading, in Japanese type', async () => {

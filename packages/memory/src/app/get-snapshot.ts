@@ -23,7 +23,7 @@ export interface SnapshotTrace {
   readonly dueAt: Date;
   /**
    * When the item is due: at the retention target, or by the rule of the Learning flow, but never
-   * before the learning day after the last typed answer.
+   * before the learning day after the last typed answer that counts.
    */
   readonly reviewAt: Date;
   /** Recall at `now`, and how sure we are of it. */

@@ -1511,6 +1511,102 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
       });
     });
 
+    describe('W09-5: practice', () => {
+      const practice = (id: string, at: Date, grade: Grade = 'again') => ({
+        ...typed(id, at, grade),
+        practice: true,
+      });
+
+      // Evidence (W07-4): weight 1, and what is older fades over 60 days to the newest answer.
+      it.each([
+        ['after the last answer', 4, (n: number) => n * Math.exp(-1 / 60) + 1],
+        ['at the time of the last answer', 3, (n: number) => n + 1],
+        ['late', 1, (n: number) => n + Math.exp(-2 / 60)],
+      ])('%s: is stored, but changes only the evidence', async (_name, when, nEff) => {
+        for (const grade of ['again', 'good'] as const) {
+          const { u, id } = await graduated();
+          // What a counting answer or a rebuild would overwrite.
+          await q(`UPDATE memory.memory_trace SET scheduler_version = 'older' WHERE id = $1`, [id]);
+          const before = await traceOf(u, id);
+          const sent = practice(id, day(when), grade);
+          const { outcomes, events } = await send(u, day(5), [sent]);
+          expect(await traceOf(u, id)).toEqual({
+            ...before,
+            nEff: expect.closeTo(nEff(before.nEff), 9) as number,
+            nEffAt: day(Math.max(when, 3)),
+            updatedAt: day(5),
+          });
+          const correct = grade === 'good';
+          expect(outcomes).toMatchObject([
+            { status: 'recorded', correct, grade, graduated: false, dueAt: before.dueAt },
+          ]);
+          expect(events.map((e) => e.type)).toEqual(['ReviewRecorded']);
+          expect(events[0]!.payload).toMatchObject({ grade, countsForScheduling: false });
+
+          const stored = (await eventsOf(u)).find((e) => e.idempotencyKey === sent.idempotencyKey)!;
+          const [s, d] = [f32(before.stability), f32(before.difficulty)];
+          expect(figures(stored)).toEqual({
+            occurredAt: day(when),
+            preS: s,
+            preD: d,
+            postS: s,
+            postD: d,
+          });
+          expect(stored).toMatchObject({
+            mode: 'typed',
+            correct,
+            grade,
+            countsForScheduling: false,
+          });
+          if (when < 3) expect(stored.preR).toBeNull();
+          else expect(stored.preR).toBeCloseTo(specR(when - 3, before.stability!, 'meaning'), 6);
+        }
+      });
+
+      it('is no part of a rebuild, from an earlier batch or the same one', async () => {
+        const { u, id } = await graduated();
+        await send(u, day(4), [practice(id, day(1))]);
+        await send(u, day(5), [practice(id, day(1.5)), typed(id, day(2), 'again')]);
+        const trace = last(play([good(day(0)), again(day(2)), good(day(3))]));
+        expect(await traceOf(u, id)).toMatchObject({ ...asRow(trace), replayedAt: day(5) });
+      });
+
+      it('a miss and its repeat end in one trace, in any order of delivery', async () => {
+        const expected = asRow(last(play([good(day(0)), again(day(3))])));
+        for (const order of [
+          [0, 1, 2],
+          [0, 2, 1],
+          [1, 0, 2],
+          [1, 2, 0],
+          [2, 0, 1],
+          [2, 1, 0],
+        ]) {
+          const u = randomUUID();
+          const [id] = await lesson(u);
+          const answers = [
+            typed(id!, day(0)),
+            typed(id!, day(3), 'again'),
+            practice(id!, new Date(day(3).getTime() + 2 * MIN)),
+          ];
+          for (const [i, n] of order.entries()) await send(u, day(4 + i), [answers[n]!]);
+          expect(await traceOf(u, id!), `order ${order}`).toMatchObject(expected);
+        }
+      });
+
+      it('with a key sent twice the first saved answer decides', async () => {
+        for (const first of [true, false]) {
+          const { u, id } = await graduated();
+          const sent = { ...typed(id, day(4), 'again'), practice: first };
+          await send(u, day(4), [sent]);
+          expect((await eventAt(u, day(4))).countsForScheduling).toBe(!first);
+          const before = await snapshot(u);
+          const { outcomes } = await send(u, day(5), [{ ...sent, practice: !first }]);
+          expect(statuses(outcomes)).toEqual(['duplicate']);
+          expect(await snapshot(u)).toEqual(before);
+        }
+      });
+    });
+
     it('property: any delivery order ends in the trace of in-order delivery', async () => {
       const step = fc.record({
         // Zero gaps give equal times; those count in the order they were received.

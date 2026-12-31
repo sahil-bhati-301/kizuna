@@ -12,7 +12,7 @@ Next.js App Router client for Kizuna (arch §7.1). May import only contracts, dr
 - `/study` and Home start a session (`StartSession`), `/study/[id]` runs it (`SessionView`) without the navigation bars.
 - `session-machine.ts`: a pure reducer, `loading → lesson | answering → feedback → … → summary`. A miss returns after five other exercises: a choice until right, a typed one once. The typed exercise of a missed choice waits for it. New rules go here, with a test, not into components.
 - `answer-outbox.ts`: sends each answer at once and tries again with the same keys while the page is open; 400, 404 and 410 are final. The summary waits until it is empty.
-- Always send `attempt: 1`: it counts tries within one showing (packages/drills/CLAUDE.md, W08-6).
+- Always send `attempt: 1`: it counts tries within one showing (packages/drills/CLAUDE.md, W08-6). `repeat` says that the question was already answered in this session; the server decides whether it counts (W09-5).
 - After a reload the plan continues without the answered exercises; answers not saved by then are lost until W11-3.
 
 ## How to test
