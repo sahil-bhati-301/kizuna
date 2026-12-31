@@ -31,7 +31,7 @@ Migrations for every module (one journal), local database set-up and the test ha
 
 ## Memory schema (W07-1)
 - `0011_memory_schema.sql`: tables generated from packages/memory/src/schema/tables.ts; `PARTITION BY`, partitions, RLS and grants are hand-written. `kizuna_app`: SELECT, INSERT, UPDATE on `memory_trace`; SELECT, INSERT on `review_event`, `review_idempotency`, `exposure_event`; SELECT on `scheduler_params` (own and population rows, no write policy).
-- `0015_memory_exposure_item_index.sql` (W10-5): the index by user and item that `listTaughtAgain` needs.
+- `0015_exposure_event_item_index.sql` (W10-5): the index by user and item that `listTaughtAgain` needs.
 - `review_event` is partitioned by month on `received_at` (UTC), plus `review_event_default`. `memory.ensure_review_event_partitions(from_at, months_ahead)` (owner only) creates missing months, each with forced RLS and no app or worker privilege. The migration made the current month and the next 24; the monthly job is W16. A month with rows already in the default partition cannot be created until they are moved.
 - A test that migrates part of the journal must cut it at a migration, not filter one out: Drizzle skips migrations older than the last one applied.
 - `0014_review_event_mode.sql` (W09-1): `review_event.mode` (`typed` or `mc`), not null, no default. Old rows are filled from `counts_for_scheduling` with `ALTER COLUMN … TYPE … USING`. RLS is forced, so a plain UPDATE by an owner that is not a superuser finds no rows: fill user-owned tables this way.
