@@ -1,0 +1,40 @@
+/** Bump on any change that can alter a result: it is stored with every answer (engine version set). */
+export const GRADER_VERSION = 'grading-1/wanakana-5.3.1';
+
+/** What counts as right for one exercise. Texts are raw: the grader normalises both sides. */
+export type AnswerKey =
+  | {
+      readonly kind: 'meaning';
+      readonly accept: readonly string[];
+      /** Meanings of other kanji that a typing mistake must never turn into a right answer (Q1). */
+      readonly rejects?: readonly string[];
+    }
+  | {
+      readonly kind: 'reading';
+      /** Every reading that is right, for a word all readings of its dictionary entry (Q2). */
+      readonly accept: readonly string[];
+      /** Real readings that were not asked for: another entry, or the wrong kind of kanji reading. */
+      readonly alternatives?: readonly string[];
+    }
+  | { readonly kind: 'choice'; readonly correctOptionId: string };
+
+export type AnswerResponse =
+  | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'choice'; readonly optionId: string }
+  | { readonly kind: 'dont_know' };
+
+export type GradeResult = 'correct' | 'wrong' | 'dont_know' | 'alt_valid';
+
+export interface GradedAnswer {
+  readonly result: GradeResult;
+  /** The answer as compared: normalised text, the option ID, or '' for "I don't know". */
+  readonly normalised: string;
+  /** The entry of `accept` or `alternatives` (as given), or the option ID, that matched; else null. */
+  readonly matched: string | null;
+  /** True only when a typing mistake in a meaning was forgiven. */
+  readonly typoTolerated: boolean;
+}
+
+export function grade(_key: AnswerKey, _response: AnswerResponse): GradedAnswer {
+  throw new Error('not implemented');
+}
