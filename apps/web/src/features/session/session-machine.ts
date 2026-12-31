@@ -26,6 +26,8 @@ export interface Feedback {
   readonly correct: boolean;
   /** The question comes back later in this session. */
   readonly returns: boolean;
+  /** The steps that waited before this answer, to plan again if the server disagrees. */
+  readonly waiting: readonly Step[];
 }
 
 export type SessionState =
@@ -101,6 +103,23 @@ function putBack(missed: ExerciseStep, rest: readonly Step[]): Step[] {
   return [...others.slice(0, at), ...returning, ...others.slice(at)];
 }
 
+/** The feedback on an answer, and whether its question returns. */
+function withVerdict(
+  step: ExerciseStep,
+  { answerKey, response, graded, waiting }: Omit<Feedback, 'correct' | 'returns'>,
+  correct: boolean,
+): SessionState {
+  // A choice returns until it is right; a typed answer only once, because every miss makes
+  // later reviews more frequent (W08-6 Q1a).
+  const returns = !correct && (step.exercise.spec.input === 'choice' || !step.repeat);
+  return {
+    phase: 'feedback',
+    step,
+    rest: returns ? putBack(step, waiting) : waiting,
+    feedback: { answerKey, response, graded, waiting, correct, returns },
+  };
+}
+
 export function sessionReducer(state: SessionState, action: SessionAction): SessionState {
   switch (action.type) {
     case 'loaded':
@@ -114,20 +133,12 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
       const { answerKey, response } = action;
       const graded = grade(step.exercise.spec.key, response);
       const correct = graded.result === 'correct';
-      // A choice returns until it is right; a typed answer only once, because every miss makes
-      // later reviews more frequent (W08-6 Q1a).
-      const returns = !correct && (step.exercise.spec.input === 'choice' || !step.repeat);
-      return {
-        phase: 'feedback',
-        step,
-        rest: returns ? putBack(step, rest) : rest,
-        feedback: { answerKey, response, graded, correct, returns },
-      };
+      return withVerdict(step, { answerKey, response, graded, waiting: rest }, correct);
     }
     case 'confirmed':
       if (state.phase !== 'feedback' || state.feedback.answerKey !== action.answerKey) return state;
       if (state.feedback.correct === action.correct) return state;
-      return { ...state, feedback: { ...state.feedback, correct: action.correct } };
+      return withVerdict(state.step, state.feedback, action.correct);
     case 'continued':
       return state.phase === 'lesson' || state.phase === 'feedback' ? advance(state.rest) : state;
   }

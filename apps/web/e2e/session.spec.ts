@@ -1,0 +1,218 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import pg from 'pg';
+import { seriousIssues, signUp } from './helpers';
+
+// W08-5: the whole path of a learner, in a real browser against the real server and database.
+
+const { tables } = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, 'fixture/release.json'), 'utf8'),
+) as { tables: { item_keyword: { itemId: string; keyword: string }[] } };
+const keywordOf = new Map(tables.item_keyword.map((k) => [k.itemId, k.keyword]));
+
+/** The default limit of new kanji a day; all fit in 5 minutes. */
+const NEW_PER_DAY = 5;
+
+let db: pg.Pool;
+test.beforeAll(() => {
+  // As the owner: the tests look at every learner's rows.
+  db = new pg.Pool({ connectionString: process.env.E2E_DATABASE_URL });
+});
+test.afterAll(() => db.end());
+
+const userId = async (email: string): Promise<string> =>
+  (await db.query<{ id: string }>(`SELECT id FROM identity."user" WHERE email = $1`, [email]))
+    .rows[0]!.id;
+const rows = async (sql: string, id: string) => (await db.query(sql, [id])).rows;
+const reviewsOf = (id: string) =>
+  rows(
+    `SELECT t.item_id, e.correct, e.counts_for_scheduling, e.exercise_type
+       FROM memory.review_event e JOIN memory.memory_trace t ON t.id = e.trace_id
+      WHERE e.user_id = $1 ORDER BY e.id`,
+    id,
+  );
+
+/** Moves the learner to a time zone where it is about noon, so no learning day ends mid-test. */
+async function atNoon(id: string): Promise<void> {
+  const west = new Date().getUTCHours() - 12; // Etc/GMT+3 is three hours west of UTC.
+  await db.query(`UPDATE identity.user_profile SET timezone = $2 WHERE id = $1`, [
+    id,
+    `Etc/GMT${west < 0 ? '' : '+'}${west}`,
+  ]);
+}
+
+const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+const resume = (page: Page) => page.getByRole('button', { name: 'Continue' }).click();
+type Shown = { kind: 'card' | 'choice' | 'typed' | 'done'; kanji: string; keyword: string };
+
+/** What the session shows now, apart from feedback. */
+async function shown(page: Page): Promise<Shown> {
+  await expect(
+    page.getByText(/^(New kanji|What does this kanji mean\?|Done for today)$/),
+  ).toBeVisible();
+  if (await page.getByText('Done for today').isVisible())
+    return { kind: 'done', kanji: '', keyword: '' };
+  const kanji = await heading(page).locator('[lang="ja"]').innerText();
+  const isCard = await page.getByText('New kanji', { exact: true }).isVisible();
+  const isTyped = await page.getByRole('textbox').isVisible();
+  return {
+    kind: isCard ? 'card' : isTyped ? 'typed' : 'choice',
+    kanji,
+    keyword: keywordOf.get(kanji)!,
+  };
+}
+
+const options = (page: Page) => page.getByRole('listitem').getByRole('button');
+const choose = (page: Page, text: string) =>
+  options(page)
+    .filter({ hasText: new RegExp(`^\\d?\\s*${text}$`) })
+    .click();
+async function type(page: Page, text: string) {
+  await page.getByLabel('Meaning').fill(text);
+  await page.getByRole('button', { name: 'Check' }).click();
+}
+const verdict = (page: Page, text: 'Right' | 'Not quite') =>
+  expect(page.getByText(text, { exact: true })).toBeVisible();
+
+/** Answers what is shown right, or goes past a card, and stands before the next step. */
+async function passStep(page: Page, step: Shown): Promise<void> {
+  if (step.kind === 'choice') await choose(page, step.keyword);
+  if (step.kind === 'typed') await type(page, step.keyword);
+  if (step.kind !== 'card') await verdict(page, 'Right');
+  await resume(page);
+}
+async function finish(page: Page): Promise<Shown[]> {
+  const steps: Shown[] = [];
+  for (;;) {
+    const step = await shown(page);
+    if (step.kind === 'done') return steps;
+    steps.push(step);
+    await passStep(page, step);
+  }
+}
+const start = (page: Page) => page.getByRole('button', { name: 'Start studying' }).click();
+const fact = (page: Page, label: string) =>
+  page.locator('dl > div').filter({ hasText: label }).locator('dd');
+
+test('sign in, learn new kanji, and get them back when they are due', async ({ page }) => {
+  const email = 'path@example.test';
+  await signUp(page, email);
+  const id = await userId(email);
+  await atNoon(id);
+  await start(page);
+  await expect(page).toHaveURL(/\/study\/[0-9a-f-]{36}$/);
+  await expect(page.getByText('New kanji', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Readings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Words' })).toBeVisible();
+  expect(await seriousIssues(page)).toEqual([]);
+
+  const steps = await finish(page);
+  const kanji = [...new Set(steps.map((s) => s.kanji))];
+  expect(kanji).toHaveLength(NEW_PER_DAY);
+  expect(steps.map((s) => [s.kanji, s.kind])).toEqual(
+    kanji.flatMap((k) => ['card', 'choice', 'typed'].map((kind) => [k, kind])),
+  );
+  await expect(fact(page, 'Answers')).toHaveText('10');
+  await expect(fact(page, 'Right first time')).toHaveText('10 of 10');
+  await expect(fact(page, 'New kanji started')).toHaveText('5');
+  expect(await seriousIssues(page)).toEqual([]);
+
+  const traces = await rows(
+    `SELECT item_id, facet, state, reps FROM memory.memory_trace WHERE user_id = $1 ORDER BY id`,
+    id,
+  );
+  expect(traces.map((t) => t.item_id).sort()).toEqual([...kanji].sort());
+  for (const t of traces) expect(t).toMatchObject({ facet: 'meaning', state: 'review', reps: 1 });
+  expect(await reviewsOf(id)).toEqual(
+    kanji.flatMap((k) =>
+      [false, true].map((counts) => ({
+        item_id: k,
+        correct: true,
+        counts_for_scheduling: counts,
+        exercise_type: 'E1',
+      })),
+    ),
+  );
+  const completed = await rows(
+    `SELECT payload->'payload'->>'answers' AS answers FROM kernel.outbox
+      WHERE payload->>'type' = 'SessionCompleted' AND payload->'payload'->>'userId' = $1`,
+    id,
+  );
+  expect(completed).toEqual([{ answers: '10' }]);
+
+  // Right after: nothing is due and today's new kanji are used up.
+  await page.getByRole('link', { name: 'Back to Home' }).click();
+  await start(page);
+  await expect(page.getByText(/nothing to study right now\. Your next review is/)).toBeVisible();
+
+  // Thirty days later, as far as these traces know.
+  await db.query(
+    `UPDATE memory.memory_trace
+        SET last_review_at = last_review_at - interval '30 days', due_at = due_at - interval '30 days'
+      WHERE user_id = $1`,
+    [id],
+  );
+  await start(page);
+  const again = await finish(page);
+  expect(again.map((s) => s.kind)).toEqual(Array(NEW_PER_DAY).fill('typed'));
+  expect(again.map((s) => s.kanji).sort()).toEqual([...kanji].sort());
+});
+
+test('a wrong choice and a wrong typed answer come back later', async ({ page }) => {
+  await signUp(page, 'miss@example.test');
+  await start(page);
+  await passStep(page, await shown(page));
+  const missed = await shown(page);
+  expect(missed.kind).toBe('choice');
+  const texts = await options(page).allInnerTexts();
+  const wrong = texts.map((t) => t.replace(/^\d\s*/, '')).find((t) => t !== missed.keyword)!;
+  await choose(page, wrong);
+  await verdict(page, 'Not quite');
+  await expect(page.getByText(`You answered: ${wrong}`)).toBeVisible();
+  await resume(page);
+
+  // The next kanji: choice right, typed wrong.
+  await passStep(page, await shown(page));
+  await passStep(page, await shown(page));
+  const typed = await shown(page);
+  expect(typed.kind).toBe('typed');
+  expect(typed.kanji).not.toBe(missed.kanji);
+  await type(page, 'nonsense');
+  await verdict(page, 'Not quite');
+  await expect(page.getByText('This one comes back later in the session.')).toBeVisible();
+  await resume(page);
+
+  const rest = await finish(page);
+  const kinds = (kanji: string) => rest.filter((s) => s.kanji === kanji).map((s) => s.kind);
+  expect(rest[0]!.kanji).not.toBe(typed.kanji);
+  expect(kinds(missed.kanji)).toEqual(['choice', 'typed']);
+  expect(kinds(typed.kanji)).toEqual(['typed']);
+  await expect(fact(page, 'Answers')).toHaveText('12');
+  await expect(fact(page, 'Right first time')).toHaveText('8 of 10');
+});
+
+test('an answer given while the network is down is saved exactly once', async ({ page }) => {
+  const email = 'offline@example.test';
+  await signUp(page, email);
+  await start(page);
+  await passStep(page, await shown(page));
+
+  // The first request reaches the server, but its reply is lost; then the network is gone.
+  let requests = 0;
+  let firstSaved = false;
+  await page.route('**/api/v1/sessions/*/answers', async (route) => {
+    if (++requests === 1) firstSaved = (await route.fetch()).ok();
+    await route.abort('internetdisconnected');
+  });
+  await passStep(page, await shown(page));
+  await expect(page.getByText(/Your answers are not saved yet/)).toBeVisible();
+  await expect.poll(() => requests).toBeGreaterThan(1);
+  expect(firstSaved).toBe(true);
+  await page.unroute('**/api/v1/sessions/*/answers');
+  await expect(page.getByText(/Your answers are not saved yet/)).toBeHidden({ timeout: 15_000 });
+
+  await finish(page);
+  await expect(fact(page, 'Answers')).toHaveText('10');
+  expect(await reviewsOf(await userId(email))).toHaveLength(10);
+});

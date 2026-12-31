@@ -10,7 +10,7 @@ import {
   useStudySession,
   type StudySession,
 } from '../../shared/api';
-import { AnswerOutbox, type OutboxStatus } from './answer-outbox';
+import { AnswerOutbox, answersSent, rememberOutbox, type OutboxStatus } from './answer-outbox';
 import { FeedbackPanel, resultSentence } from './feedback';
 import { LessonCard } from './lesson-card';
 import { Question } from './question';
@@ -18,7 +18,10 @@ import { exercisesLeft, initialState, sessionReducer } from './session-machine';
 import { Summary } from './summary';
 
 export function SessionView({ id }: { id: string }) {
-  const query = useStudySession(id);
+  const query = useStudySession(
+    id,
+    useCallback(() => answersSent(id), [id]),
+  );
   if (query.data?.status === 'expired')
     return <Problem>This session is more than a week old. Start a new one from Home.</Problem>;
   if (query.data) return <RunningSession session={query.data} />;
@@ -81,6 +84,7 @@ function RunningSession({ session }: { session: StudySession }) {
       if (!step) return;
       const idempotencyKey = crypto.randomUUID();
       dispatch({ type: 'answered', answerKey: idempotencyKey, response });
+      rememberOutbox(session.id, outbox);
       outbox.add({
         idempotencyKey,
         exerciseId: step.exercise.id,
@@ -92,7 +96,7 @@ function RunningSession({ session }: { session: StudySession }) {
         latencyMs: Math.max(0, Math.round(performance.now() - shownAt.current)),
       });
     },
-    [step, outbox],
+    [step, outbox, session.id],
   );
 
   const left = exercisesLeft(state);
@@ -144,8 +148,8 @@ function SaveNotice({ status: { failing, lost } }: { status: OutboxStatus }) {
       ) : null}
       {lost > 0 ? (
         <Alert tone="error">
-          {lost === 1 ? 'One answer' : `${lost} answers`} could not be saved, because this session
-          is too old or no longer available.
+          {lost === 1 ? 'One answer' : `${lost} answers`} could not be saved. The session may be too
+          old, or no longer available.
         </Alert>
       ) : null}
     </>

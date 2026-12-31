@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiStatusError, type AnswerOutcome, type SubmittedAnswer } from '../../shared/api';
-import { AnswerOutbox } from './answer-outbox';
+import { AnswerOutbox, answersSent, rememberOutbox } from './answer-outbox';
 
 const answer = (key: string): SubmittedAnswer => ({
   idempotencyKey: key,
@@ -71,6 +71,35 @@ describe('AnswerOutbox', () => {
     expect(outbox.getStatus().pending).toBe(0);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('someone coming back waits until the answers are saved', async () => {
+    const send = vi
+      .fn(async (batch: SubmittedAnswer[]) => batch.map(saved))
+      .mockRejectedValueOnce(new TypeError('offline'));
+    const outbox = new AnswerOutbox(send, () => {});
+    rememberOutbox('s1', outbox);
+    await answersSent('s1');
+    await answersSent('unknown');
+    outbox.add(answer('a'));
+    const done = vi.fn();
+    void answersSent('s1').then(done);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(done).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('a refused batch does not take later answers with it', async () => {
+    const send = vi
+      .fn(async (batch: SubmittedAnswer[]) => batch.map(saved))
+      .mockRejectedValueOnce(new ApiStatusError(400));
+    const outbox = new AnswerOutbox(send, () => {});
+    outbox.add(answer('a'));
+    outbox.add(answer('b'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(keys(send)).toEqual([['a'], ['b']]);
+    expect(outbox.getStatus()).toEqual({ pending: 0, failing: false, lost: 1 });
   });
 
   it('drops answers the server refuses for good', async () => {

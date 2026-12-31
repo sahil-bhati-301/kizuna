@@ -44,6 +44,13 @@ pnpm dev
 
 Open <http://localhost:3000>. Ask for a sign-in link with any email address, even a made-up one. No email is sent: open <http://localhost:3000/api/dev/mailbox> and copy the link from there into the address bar.
 
+### Try a study session
+
+1. Sign in, pick a daily goal, and press **Start studying** on Home or Study.
+2. Read the card of a new kanji and press **Continue** (or the space bar).
+3. Pick its meaning (or press 1 to 4), then type it and press Enter.
+4. At the end, the summary says when each kanji comes back. Until then **Start studying** offers other kanji, up to five new ones a day, or says when the next review is.
+
 Stop the app with Ctrl+C. Stop the database with `pnpm db:down`; your data is kept.
 
 ## After new code is merged

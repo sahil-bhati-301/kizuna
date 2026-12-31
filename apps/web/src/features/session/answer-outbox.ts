@@ -64,28 +64,47 @@ export class AnswerOutbox {
   async #flush(): Promise<void> {
     if (this.#sending) return;
     this.#sending = true;
-    try {
-      while (this.#queue.length > 0) {
-        const batch = this.#queue.slice(0, BATCH);
+    while (this.#queue.length > 0) {
+      const batch = this.#queue.slice(0, BATCH);
+      try {
         const outcomes = await this.send(batch);
         this.#queue.splice(0, batch.length);
         this.#delay = FIRST_DELAY_MS;
         const refused = outcomes.filter((o) => o.status === 'rejected').length;
         this.#update({ failing: false, lost: this.#status.lost + refused });
         outcomes.forEach(this.onOutcome);
+      } catch (error) {
+        if (!isFinal(error)) {
+          this.#timer = setTimeout(this.retryNow, this.#delay);
+          this.#delay = Math.min(this.#delay * 2, MAX_DELAY_MS);
+          this.#update({ failing: true });
+          break;
+        }
+        // Only these: the next ones may still be accepted.
+        this.#queue.splice(0, batch.length);
+        this.#update({ failing: false, lost: this.#status.lost + batch.length });
       }
-    } catch (error) {
-      if (isFinal(error)) {
-        const lost = this.#status.lost + this.#queue.length;
-        this.#queue = [];
-        this.#update({ failing: false, lost });
-      } else {
-        this.#timer = setTimeout(this.retryNow, this.#delay);
-        this.#delay = Math.min(this.#delay * 2, MAX_DELAY_MS);
-        this.#update({ failing: true });
-      }
-    } finally {
-      this.#sending = false;
     }
+    this.#sending = false;
   }
+}
+
+/** By session ID. An outbox outlives its screen, so a learner who comes back meets it again. */
+const outboxes = new Map<string, AnswerOutbox>();
+
+export const rememberOutbox = (sessionId: string, outbox: AnswerOutbox): void => {
+  outboxes.set(sessionId, outbox);
+};
+
+/** Resolves once no answer to this session, given on this page, is waiting to be saved. */
+export function answersSent(sessionId: string): Promise<void> {
+  const outbox = outboxes.get(sessionId);
+  return new Promise((resolve) => {
+    if (!outbox || outbox.getStatus().pending === 0) return resolve();
+    const stop = outbox.subscribe(() => {
+      if (outbox.getStatus().pending > 0) return;
+      stop();
+      resolve();
+    });
+  });
 }
