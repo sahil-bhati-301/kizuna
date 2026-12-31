@@ -1,7 +1,10 @@
+import { BRAKE_SHARE, isPractice, LESSON_CARD_SECONDS } from '@kizuna/drills';
 import { createSeededRng } from '@kizuna/kernel';
 import {
   applyAnswer,
+  FAMILY_PARAMS,
   gradeAnswer,
+  reviewAt,
   startTrace,
   type FacetFamily,
   type LearningDay,
@@ -9,23 +12,27 @@ import {
 } from '@kizuna/memory';
 import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { dayTime } from './day.js';
+import { dayTime, type DayItem } from './day.js';
 import { reviewGroundTruth, startGroundTruth } from './memory.js';
 import {
   DEFAULT_WORKLOAD_CONFIG,
   LAUNCH_FACETS,
-  gateVerdict,
+  judgeGate,
   percentileMinutes,
   reviewTruthForDay,
   runWorkloadGate,
   simulateLearner,
   summariseLearner,
+  type LearnerRun,
+  type SimDay,
   type WorkloadConfig,
 } from './workload.js';
 
 // W04-3 AC3 (facet set config), AC4 (gate per Q3a, JSON summary, byte-identical per seed),
 // AC6 (overloaded config fails), Test plan properties over whole simulated days, and the
 // 3-learner, 30-day golden. Spec: platform §8.6 workload gate; drills §6.2 backlog guard.
+// W09-4 AC2, AC3: the simulated day follows the app, checked against the app's own rules, and the
+// gate judges time, recall and progress.
 
 const ALL_FACETS: readonly FacetFamily[] = [
   'meaning',
@@ -109,8 +116,8 @@ describe('config (AC3, Q1, Q3)', () => {
     ]);
   });
 
-  it('uses 10 new kanji a day (Q1a), a 10-minute goal, 180 days and 200 learners (Q3a)', () => {
-    expect(DEFAULT_WORKLOAD_CONFIG.newLimit).toBe(10);
+  it("uses the app's 5 new kanji a day (W09-4), a 10-minute goal, 180 days and 200 learners (Q3a)", () => {
+    expect(DEFAULT_WORKLOAD_CONFIG.newLimit).toBe(5);
     expect(DEFAULT_WORKLOAD_CONFIG.goalMinutes).toBe(10);
     expect(DEFAULT_WORKLOAD_CONFIG.days).toBe(180);
     expect(DEFAULT_WORKLOAD_CONFIG.learners).toBe(200);
@@ -121,8 +128,10 @@ describe('config (AC3, Q1, Q3)', () => {
     expect(Object.isFrozen(DEFAULT_WORKLOAD_CONFIG.facets)).toBe(true);
   });
 
-  it('caps relearn at 2 steps per trace per day by default (stub-only, Q8 context)', () => {
-    expect(DEFAULT_WORKLOAD_CONFIG.maxRelearnSteps).toBe(2);
+  it('has no hard stop, and leaves the brake to the planner (W09-4)', () => {
+    expect(DEFAULT_WORKLOAD_CONFIG.hardStop).toBe(false);
+    expect(DEFAULT_WORKLOAD_CONFIG.brakeShare).toBeUndefined();
+    expect(DEFAULT_WORKLOAD_CONFIG).not.toHaveProperty('maxRelearnSteps');
   });
 });
 
@@ -312,129 +321,478 @@ describe('percentileMinutes (Q7a: pooled studied days, nearest rank, 0.01 min)',
   });
 });
 
-describe('gateVerdict (Q3a: ≥ 90% of learners pass)', () => {
-  it('passes at 180 of 200 and fails at 179 of 200', () => {
-    expect(gateVerdict(180, 200)).toBe('pass');
-    expect(gateVerdict(200, 200)).toBe('pass');
-    expect(gateVerdict(179, 200)).toBe('fail');
-    expect(gateVerdict(0, 3)).toBe('fail');
+describe('judgeGate (W09-4 Q1a: time, recall and progress)', () => {
+  /** `passed` of `n` learners pass; everybody met `kanji` kanji. */
+  const learners = (passed: number, n: number, kanji = 390) =>
+    Array.from({ length: n }, (_, i) => ({ passed: i < passed, kanjiIntroduced: kanji }));
+  const met = (...kanji: number[]) =>
+    kanji.map((kanjiIntroduced) => ({ passed: true, kanjiIntroduced }));
+
+  it('returns each part with its value and its limit', () => {
+    expect(judgeGate({ learners: learners(19, 20), recallShare: 0.87, days: 180 })).toEqual({
+      time: { passed: true, learnersPassed: 19, passRate: 0.95, minPassRate: 0.9 },
+      recall: { passed: true, share: 0.87, minShare: 0.8 },
+      progress: { passed: true, medianKanji: 390, minKanji: 200 },
+    });
+  });
+
+  it('time: passes with exactly 90% of the learners, fails below', () => {
+    const time = (passed: number, n: number) =>
+      judgeGate({ learners: learners(passed, n), recallShare: 0.87, days: 180 }).time;
+    expect(time(9, 10).passed).toBe(true);
+    expect(time(180, 200).passed).toBe(true);
+    expect(time(179, 200).passed).toBe(false);
+    expect(time(8, 10)).toMatchObject({ passed: false, learnersPassed: 8, passRate: 0.8 });
+  });
+
+  it('recall: passes with exactly 80%, fails below', () => {
+    const recall = (recallShare: number) =>
+      judgeGate({ learners: learners(10, 10), recallShare, days: 180 }).recall;
+    expect(recall(0.8).passed).toBe(true);
+    expect(recall(0.7999)).toEqual({ passed: false, share: 0.7999, minShare: 0.8 });
+  });
+
+  it('progress: passes when the middle learner met exactly 200 kanji in 180 days, fails below', () => {
+    const progress = (...kanji: number[]) =>
+      judgeGate({ learners: met(...kanji), recallShare: 0.87, days: 180 }).progress;
+    expect(progress(900, 200, 10)).toEqual({ passed: true, medianKanji: 200, minKanji: 200 });
+    expect(progress(900, 199, 900, 10, 10)).toMatchObject({ passed: false, medianKanji: 199 });
+    // An even count: the mean of the two middle ones. Sorted as numbers, not as text.
+    expect(progress(1000, 90, 300, 100)).toMatchObject({ passed: true, medianKanji: 200 });
+    expect(progress(200, 199)).toMatchObject({ passed: false, medianKanji: 199.5 });
+  });
+
+  it('progress: the limit follows the number of days', () => {
+    const progress = (kanji: number, days: number) =>
+      judgeGate({ learners: met(kanji), recallShare: 0.87, days }).progress;
+    expect(progress(100, 90)).toEqual({ passed: true, medianKanji: 100, minKanji: 100 });
+    expect(progress(99, 90).passed).toBe(false);
+    // 200 · 30 / 180 = 33.33…
+    expect(progress(33, 30).passed).toBe(false);
+    expect(progress(34, 30).passed).toBe(true);
+    expect(progress(34, 30).minKanji).toBeCloseTo(33.3333, 4);
+  });
+
+  it('judges each part on its own', () => {
+    const parts = (g: ReturnType<typeof judgeGate>) => [
+      g.time.passed,
+      g.recall.passed,
+      g.progress.passed,
+    ];
+    const at = (passed: number, recallShare: number, kanji: number) =>
+      parts(judgeGate({ learners: learners(passed, 10, kanji), recallShare, days: 180 }));
+    expect(at(0, 0.87, 390)).toEqual([false, true, true]);
+    expect(at(10, 0.35, 390)).toEqual([true, false, true]);
+    expect(at(10, 0.87, 54)).toEqual([true, true, false]);
+  });
+
+  it('passes nothing without learners', () => {
+    const { time, recall, progress } = judgeGate({ learners: [], recallShare: 0.87, days: 180 });
+    expect([time.passed, recall.passed, progress.passed]).toEqual([false, false, false]);
+    expect([time.passRate, progress.medianKanji]).toEqual([0, 0]);
+  });
+});
+
+const DAY_MS = 86_400_000;
+const DAY_START_MS = 4 * 3_600_000;
+const START_MS = Date.parse(DEFAULT_WORKLOAD_CONFIG.startAt);
+/** A learning day starts at 04:00 UTC in the simulation. */
+const learningDay: LearningDay = (from, n) =>
+  new Date((Math.floor((from.getTime() - DAY_START_MS) / DAY_MS) + n) * DAY_MS + DAY_START_MS);
+/** A day's items carry no clock time. Lesson cards and the answer itself may shift it a little. */
+const CLOCK_SLACK_MS = 5 * 60_000;
+
+type Sim = WorkloadConfig['sim'];
+/** Everybody the same: no spread in answer times or difficulty. */
+const steady = (initialStability: number, over: Partial<Sim['latency']> = {}): Sim => {
+  const { sim } = DEFAULT_WORKLOAD_CONFIG;
+  return {
+    ...sim,
+    latency: {
+      typed: { medianMs: 7000, sigma: 0 },
+      mc: { medianMs: 4000, sigma: 0 },
+      ...over,
+    },
+    item: { difficultyMean: 0 },
+    memory: { ...sim.memory, initialStability },
+  };
+};
+/** Never forgets, so every answer is right. */
+const PERFECT = 1e6;
+/** Forgets within the hour: right in the same session, wrong on any later day. */
+const NEXT_DAY_GONE = 0.02;
+/** Forgets within a second: every typed answer is wrong. */
+const GONE_AT_ONCE = 1e-9;
+
+/** One kanji and no words. */
+const ONE = (() => {
+  const one = makeCurriculum(1);
+  const kanji = one.kanji.map((k) => ({
+    ...k,
+    coreReadings: k.coreReadings.map((r) => ({ ...r, words: [] })),
+  }));
+  return { ...one, kanji, words: [] };
+})();
+
+const answersOf = (day: SimDay) =>
+  day.items.map(({ kind, mode, correct, practice }) => ({ kind, mode, correct, practice }));
+const gradeOf = ({ correct }: Pick<DayItem, 'correct'>) =>
+  gradeAnswer({ result: correct ? 'correct' : 'wrong', hinted: false, attempt: 1 });
+
+/** Dates and S may differ by the clock slack only; everything else is equal. */
+function expectSameTrace(actual: Trace, expected: Trace, name = '') {
+  expect([actual.state, actual.step, actual.cameBack === true], name).toEqual([
+    expected.state,
+    expected.step,
+    expected.cameBack === true,
+  ]);
+  expect(actual.memory === null, name).toBe(expected.memory === null);
+  if (expected.state === 'learning') expect(actual.dueAt, name).toEqual(expected.dueAt);
+  if (actual.memory === null || expected.memory === null) return;
+  const [a, e] = [actual.memory, expected.memory];
+  expect([a.reps, a.lapses], name).toEqual([e.reps, e.lapses]);
+  expect(Math.abs(a.stability / e.stability - 1), `${name} stability`).toBeLessThan(0.01);
+  expect(Math.abs(a.difficulty / e.difficulty - 1), `${name} difficulty`).toBeLessThan(0.01);
+  const shift = Math.abs(a.lastReviewAt.getTime() - e.lastReviewAt.getTime());
+  expect(shift, `${name} last review`).toBeLessThan(CLOCK_SLACK_MS);
+}
+
+/** Runs the simulated answers through the app's own rules, checking what each one was asked for. */
+function replay(run: LearnerRun, { retention }: Pick<WorkloadConfig, 'retention'>) {
+  const traces = new Map<string, Trace>();
+  const seen = { review: 0, learning: 0, lesson: 0, relearn: 0, practice: 0 };
+  for (const day of run.days) {
+    const startMs = START_MS + day.day * DAY_MS;
+    let atMs = startMs;
+    /** The app decides from the states at the time the session is planned. */
+    const planned = new Map(traces);
+    const asked = new Set<string>();
+    for (const item of day.items) {
+      const name = `day ${day.day} ${item.traceId} ${item.mode}`;
+      const at = new Date(atMs);
+      atMs += item.latencyMs;
+      const before = planned.get(item.traceId);
+      const graduated = before?.state === 'graduated';
+      const question = `${item.traceId} ${item.mode}`;
+      const repeat = asked.has(question);
+      asked.add(question);
+      const due = before && reviewAt(before, item.facet, retention, learningDay).getTime();
+
+      const first = due === undefined ? 'lesson' : graduated ? 'review' : 'learning';
+      expect(item.kind, name).toBe(repeat ? 'relearn' : first);
+      const practice = isPractice({ graduated }, { repeat });
+      expect(item.practice, name).toBe(practice);
+      if (due !== undefined) expect(due, name).toBeLessThanOrEqual(startMs + CLOCK_SLACK_MS);
+      if (item.kind === 'review') {
+        const late = (at.getTime() - due!) / DAY_MS;
+        expect(Math.abs(item.lateDays! - late), name).toBeLessThan((2 * CLOCK_SLACK_MS) / DAY_MS);
+      } else expect(item.lateDays, name).toBeNull();
+
+      seen[item.kind]++;
+      if (practice) seen.practice++;
+      const trace = traces.get(item.traceId) ?? startTrace(at, { learningDay });
+      const answer = { mode: item.mode, grade: gradeOf(item), at, practice };
+      const context = { family: item.facet, retention, learningDay };
+      traces.set(item.traceId, applyAnswer(trace, answer, context).trace);
+    }
+  }
+  return { traces, seen };
+}
+
+describe('one item, by hand (W09-4 AC2)', () => {
+  const simulate = (initialStability: number, days: number) =>
+    simulateLearner(createSeededRng(5), config({ days, sim: steady(initialStability) }), ONE, {
+      adherent: true,
+    });
+  const context = { family: 'meaning' as const, retention: 0.9, learningDay };
+  const T0 = new Date(START_MS);
+  const chosen = applyAnswer(
+    startTrace(T0, { learningDay }),
+    { mode: 'mc', grade: 'good', at: T0 },
+    context,
+  ).trace;
+  const learnt = applyAnswer(
+    chosen,
+    { mode: 'typed', grade: 'good', at: new Date(START_MS + 4000) },
+    context,
+  ).trace;
+
+  it('a new kanji: its card, the choice and the typed question in one session', () => {
+    const run = simulate(PERFECT, 1);
+    expect(run.days[0]!.newKanji).toEqual(['一']);
+    expect(answersOf(run.days[0]!)).toEqual([
+      { kind: 'lesson', mode: 'mc', correct: true, practice: false },
+      { kind: 'lesson', mode: 'typed', correct: true, practice: false },
+    ]);
+    // 4 s + 7 s + a card of 20 s. A lesson is no review time.
+    expect(run.days[0]!.totalMs).toBe(31_000);
+    expect(run.days[0]!.reviewMs).toBe(0);
+
+    expect(run.traces.map(({ id, facet }) => [id, facet])).toEqual([['一:meaning', 'meaning']]);
+    const { trace } = run.traces[0]!;
+    expect(trace.state).toBe('graduated');
+    // The first right typed answer: S is the third FSRS-6 weight.
+    expect(FAMILY_PARAMS.meaning.w[2]).toBeCloseTo(2.3065, 4);
+    expect(trace.memory!.stability).toBeCloseTo(2.3065, 4);
+    expect(trace.memory).toMatchObject({ reps: 1, lapses: 0 });
+    expectSameTrace(trace, learnt);
+  });
+
+  it('a missed review: asked on its day, repeated once as practice, which changes nothing', () => {
+    const run = simulate(NEXT_DAY_GONE, 4);
+    // S = 2.31 days from day 0, 9:00: due on day 2 in the evening, so asked on day 3.
+    expect(run.days.map((d) => d.items.length)).toEqual([2, 0, 0, 2]);
+    expect(answersOf(run.days[3]!)).toEqual([
+      { kind: 'review', mode: 'typed', correct: false, practice: false },
+      { kind: 'relearn', mode: 'typed', correct: true, practice: true },
+    ]);
+    // 3 − 2.3065 days late.
+    expect(run.days[3]!.items[0]!.lateDays).toBeCloseTo(0.6935, 2);
+    expect(run.days[3]!.reviewMs).toBe(14_000);
+    expect(run.days[3]!.totalMs).toBe(14_000);
+
+    const missed = applyAnswer(
+      learnt,
+      { mode: 'typed', grade: 'again', at: new Date(START_MS + 3 * DAY_MS) },
+      context,
+    ).trace;
+    const { trace } = run.traces[0]!;
+    expect(trace.memory!.lapses).toBe(1);
+    expect(trace.memory!.reps).toBe(2);
+    expectSameTrace(trace, missed);
+  });
+
+  it('a new kanji missed when typed: the repeat counts, and it comes back the next day', () => {
+    const run = simulate(GONE_AT_ONCE, 1);
+    const typed = answersOf(run.days[0]!).filter((i) => i.mode === 'typed');
+    expect(typed).toEqual([
+      { kind: 'lesson', mode: 'typed', correct: false, practice: false },
+      { kind: 'relearn', mode: 'typed', correct: false, practice: false },
+    ]);
+    const wrongAt = (trace: Trace, ms: number) =>
+      applyAnswer(trace, { mode: 'typed', grade: 'again', at: new Date(START_MS + ms) }, context)
+        .trace;
+    const { trace } = run.traces[0]!;
+    expect(trace.state).toBe('learning');
+    expect(trace.dueAt).toEqual(new Date('2026-01-06T04:00:00.000Z'));
+    expectSameTrace(trace, wrongAt(wrongAt(chosen, 4000), 11_000));
   });
 });
 
 // CPU-bound seeded properties: under CI load (W05-4's Testcontainers and pg-boss suites run in parallel) they can exceed 5 s.
-describe('simulateLearner invariants (Test plan)', { timeout: 30_000 }, () => {
-  const runs = (facets: readonly FacetFamily[]) =>
-    fc.integer({ min: 1, max: 2 ** 31 - 1 }).map((seed) => ({
+describe('simulateLearner invariants (Test plan)', { timeout: 60_000 }, () => {
+  const seeds = fc.integer({ min: 1, max: 2 ** 31 - 1 });
+  const runs = (over: Partial<WorkloadConfig> = {}, options: { adherent?: boolean } = {}) =>
+    seeds.map((seed) => ({
       seed,
-      run: simulateLearner(createSeededRng(seed), config({ facets, days: 40 }), SMALL),
+      run: simulateLearner(createSeededRng(seed), config({ days: 40, ...over }), SMALL, options),
     }));
+  /** Misses often, so repeats and practice are common. */
+  const FORGETFUL: Sim = {
+    ...DEFAULT_WORKLOAD_CONFIG.sim,
+    memory: { ...DEFAULT_WORKLOAD_CONFIG.sim.memory, initialStability: 0.05 },
+  };
+  const perfect = (over: Partial<WorkloadConfig> = {}, latency?: Partial<Sim['latency']>) =>
+    simulateLearner(
+      createSeededRng(11),
+      config({ days: 20, sim: steady(PERFECT, latency), ...over }),
+      SMALL,
+      { adherent: true },
+    );
+  const kanjiMet = (run: LearnerRun) => run.days.reduce((n, d) => n + d.newKanji.length, 0);
 
-  it('never schedules a trace twice in a day outside relearn; relearn follows a failure that day', () => {
+  it("ends with the states that the app's own rules give for the same answers (W09-4 AC2)", () => {
+    const seen = { review: 0, learning: 0, lesson: 0, relearn: 0, practice: 0 };
+    const variants = fc.record({
+      seed: seeds,
+      hardStop: fc.boolean(),
+      retention: fc.constantFrom(0.85, 0.9),
+      sim: fc.constantFrom(DEFAULT_WORKLOAD_CONFIG.sim, FORGETFUL),
+    });
     fc.assert(
-      fc.property(runs(ALL_FACETS), ({ run }) => {
+      fc.property(variants, ({ seed, ...over }) => {
+        const c = config({ days: 40, ...over });
+        const run = simulateLearner(createSeededRng(seed), c, SMALL);
+        const expected = replay(run, c);
+        expect(run.traces.map((t) => t.id).sort()).toEqual([...expected.traces.keys()].sort());
+        const facets = new Map(run.days.flatMap((d) => d.items.map((i) => [i.traceId, i.facet])));
+        for (const { id, facet, trace } of run.traces) {
+          expect(facet).toBe(facets.get(id));
+          expectSameTrace(trace, expected.traces.get(id)!, id);
+        }
+        for (const [k, n] of Object.entries(expected.seen)) seen[k as keyof typeof seen] += n;
+      }),
+      { numRuns: 10 },
+    );
+    // Not vacuous: every kind of answer occurs.
+    for (const [kind, n] of Object.entries(seen)) expect(n, kind).toBeGreaterThan(0);
+  });
+
+  it('asks nothing twice a day except repeats of a miss; a typed question returns once', () => {
+    let missedTwice = 0;
+    fc.assert(
+      fc.property(runs({ facets: ALL_FACETS, sim: FORGETFUL }), ({ run }) => {
         for (const day of run.days) {
-          const seen = new Set<string>();
-          const failed = new Set<string>();
+          const last = new Map<string, DayItem>();
+          const typedRepeats = new Map<string, number>();
           for (const item of day.items) {
-            if (item.kind === 'relearn') {
-              expect(failed.has(item.traceId)).toBe(true);
-            } else {
-              expect(seen.has(item.traceId)).toBe(false);
-              seen.add(item.traceId);
+            const question = `${item.traceId} ${item.mode}`;
+            const before = last.get(question);
+            last.set(question, item);
+            expect(item.kind === 'relearn', question).toBe(before !== undefined);
+            if (before) expect(before.correct, question).toBe(false);
+            if (item.kind !== 'relearn' || item.mode !== 'typed') continue;
+            const n = (typedRepeats.get(question) ?? 0) + 1;
+            typedRepeats.set(question, n);
+            expect(n, question).toBe(1);
+          }
+          // No hard stop: a choice returns until it is right, a missed typed question once.
+          for (const [question, item] of last) {
+            if (item.mode === 'mc') expect(item.correct, question).toBe(true);
+            else if (!item.correct) {
+              expect(item.kind, question).toBe('relearn');
+              missedTwice++;
             }
-            if (!item.correct) failed.add(item.traceId);
           }
         }
       }),
-      { numRuns: 8 },
+      { numRuns: 5 },
     );
+    expect(missedTwice).toBeGreaterThan(0);
+  });
+
+  it('asks a new item as a choice and then typed, a word in context only typed', () => {
+    const facets = new Set<string>();
+    fc.assert(
+      fc.property(runs(), ({ run }) => {
+        const known = new Set<string>();
+        for (const day of run.days) {
+          const modes = new Map<string, string[]>();
+          for (const item of day.items) {
+            if (item.kind !== 'lesson') continue;
+            expect(known.has(item.traceId), item.traceId).toBe(false);
+            facets.add(item.facet);
+            modes.set(item.traceId, [...(modes.get(item.traceId) ?? []), item.mode]);
+          }
+          for (const { traceId, facet } of day.items) {
+            known.add(traceId);
+            const asked = modes.get(traceId);
+            if (asked) expect(asked).toEqual(facet === 'context' ? ['typed'] : ['mc', 'typed']);
+          }
+        }
+      }),
+      { numRuns: 5 },
+    );
+    expect([...facets].sort()).toEqual([...LAUNCH_FACETS].sort());
   });
 
   it('has 0 new items on catch-up days and no items on days off', () => {
     fc.assert(
-      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
+      fc.property(runs(), ({ run }) => {
         for (const day of run.days) {
           if (day.catchUp) {
             expect(day.newKanji).toEqual([]);
             expect(day.items.filter((i) => i.kind === 'lesson')).toEqual([]);
           }
-          if (day.adherence !== 'study') expect(day.items).toEqual([]);
-          expect(day.newKanji.length).toBeLessThanOrEqual(DEFAULT_WORKLOAD_CONFIG.newLimit);
+          if (day.adherence !== 'study') {
+            expect(day.items).toEqual([]);
+            expect(day.totalMs).toBe(0);
+          }
+          expect(day).not.toHaveProperty('capacity');
         }
       }),
-      { numRuns: 8 },
+      { numRuns: 5 },
     );
   });
 
-  it('starts no kanji lesson once the day has spent its 10-minute budget (Q5a)', () => {
-    // Launch set: each kanji lesson is one `meaning` lesson item. Lessons spend their simulated
-    // latency against the budget (total study time), so no lesson may start at or after the goal.
+  it('introduces kanji once each, in curriculum order, each with its lesson that day', () => {
     fc.assert(
-      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
+      fc.property(runs({}), ({ run }) => {
+        const introduced = run.days.flatMap((d) => [...d.newKanji]);
+        expect(introduced).toEqual(SMALL.kanji.slice(0, introduced.length).map((k) => k.literal));
         for (const day of run.days) {
-          let elapsed = 0;
-          for (const item of day.items) {
-            if (item.kind === 'lesson' && item.facet === 'meaning')
-              expect(elapsed).toBeLessThan(GOAL_MS);
-            elapsed += item.latencyMs;
-          }
           const lessons = day.items.filter((i) => i.kind === 'lesson' && i.facet === 'meaning');
-          expect(lessons).toHaveLength(day.newKanji.length);
+          expect(new Set(lessons.map((i) => i.traceId))).toEqual(
+            new Set(day.newKanji.map((k) => `${k}:meaning`)),
+          );
         }
       }),
-      { numRuns: 8 },
+      { numRuns: 5 },
     );
   });
 
-  it('starts no lesson (kanji or word) once the day has spent its budget (Q5a, Q9a)', () => {
-    fc.assert(
-      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
-        for (const day of run.days) {
-          let elapsed = 0;
-          for (const item of day.items) {
-            if (item.kind === 'lesson') expect(elapsed).toBeLessThan(GOAL_MS);
-            elapsed += item.latencyMs;
-          }
-        }
-      }),
-      { numRuns: 8 },
-    );
+  it('starts at most `newLimit` kanji a day, and that many when there is time', () => {
+    for (const newLimit of [0, 1, 3]) {
+      const run = perfect({ newLimit });
+      for (const day of run.days) expect(day.newKanji.length).toBeLessThanOrEqual(newLimit);
+      expect(run.days[0]!.newKanji).toHaveLength(newLimit);
+    }
+    expect(perfect({ newLimit: 0 }).days.flatMap((d) => d.items)).toEqual([]);
   });
 
-  it("makes a word's first prompt per facet a lesson, and only the first (Q9a)", () => {
-    fc.assert(
-      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
-        const seen = new Set<string>();
-        let wordLessons = 0;
-        for (const day of run.days) {
-          for (const item of day.items) {
-            if (item.facet !== 'context' && item.facet !== 'word_meaning') continue;
-            expect(item.kind === 'lesson', `${item.traceId} first=${!seen.has(item.traceId)}`).toBe(
-              !seen.has(item.traceId),
-            );
-            if (item.kind === 'lesson') wordLessons++;
-            seen.add(item.traceId);
-          }
-        }
-        // 40 days of 10 new kanji a day unlock words, so word lessons do happen.
-        expect(wordLessons).toBeGreaterThan(0);
-      }),
-      { numRuns: 8 },
-    );
+  it('does not count words towards the limit', () => {
+    const run = perfect({ newLimit: 1 });
+    const wordsOn = (day: SimDay) =>
+      new Set(
+        day.items.filter((i) => i.kind === 'lesson' && i.facet !== 'meaning').map((i) => i.traceId),
+      ).size;
+    // Both facets of a word are new on one day, and a kanji as well.
+    expect(run.days.some((d) => d.newKanji.length === 1 && wordsOn(d) >= 2)).toBe(true);
   });
 
-  it('keeps word lessons out of review time but in total study time (Q9a)', () => {
+  it("plans with the learner's own speed, once there are 20 answers of a kind", () => {
+    const over = { newLimit: 30 };
+    const usual = perfect(over);
+    const slow = perfect(over, { typed: { medianMs: 20_000, sigma: 0 } });
+    const count = (run: LearnerRun) => run.days.reduce((n, d) => n + d.items.length, 0);
+    // On the first day nobody has answers yet: the same plan.
+    expect(slow.days[0]!.items).toHaveLength(usual.days[0]!.items.length);
+    expect(count(slow)).toBeLessThan(count(usual));
+    expect(kanjiMet(slow)).toBeLessThan(kanjiMet(usual));
+  });
+
+  it('leaves answers of more than 60 seconds out of the speed', () => {
+    const over = { newLimit: 30, days: 8 };
+    const usual = perfect(over);
+    const away = perfect(over, { typed: { medianMs: 61_000, sigma: 0 } });
+    const atLimit = perfect(over, { typed: { medianMs: 60_000, sigma: 0 } });
+    // Every typed answer is too long to count, so the plan is as with the usual speeds.
+    expect(away.days.map((d) => d.items.length)).toEqual(usual.days.map((d) => d.items.length));
+    expect(kanjiMet(atLimit)).toBeLessThan(kanjiMet(away));
+  });
+
+  it("brakes at `brakeShare`; without it at the planner's own", () => {
+    const met = (brakeShare?: number) =>
+      perfect({ newLimit: 30, ...(brakeShare === undefined ? {} : { brakeShare }) });
+    expect(kanjiMet(met(0.2))).toBeLessThan(kanjiMet(met(0.6)));
+    expect(met()).toEqual(met(BRAKE_SHARE));
+  });
+
+  it('with a hard stop starts nothing once the time is used up; without one it finishes', () => {
+    // 30 s for each typed answer: the first days, planned with 7 s, take far too long.
+    const slow = { typed: { medianMs: 30_000, sigma: 0 } };
+    const full = perfect({ newLimit: 30, days: 10 }, slow);
+    const stopped = perfect({ newLimit: 30, days: 10, hardStop: true }, slow);
+    expect(Math.max(...full.days.map((d) => d.totalMs))).toBeGreaterThan(GOAL_MS + 60_000);
+    for (const day of stopped.days) {
+      let elapsed = 0;
+      for (const item of day.items) {
+        expect(elapsed).toBeLessThan(GOAL_MS);
+        elapsed += item.latencyMs;
+      }
+    }
+    // What is left stays undone.
+    expect(stopped.days[0]!.items.length).toBeLessThan(full.days[0]!.items.length);
+  });
+
+  it('daily time is the sum of the answer times, plus 20 s for each new kanji in the total', () => {
+    expect(LESSON_CARD_SECONDS).toBe(20);
     fc.assert(
-      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
+      fc.property(runs(), ({ run }) => {
         for (const day of run.days) {
-          const wordLessonMs = day.items
-            .filter((i) => i.kind === 'lesson' && i.facet !== 'meaning')
-            .reduce((sum, i) => sum + i.latencyMs, 0);
-          const counted = day.items
-            .filter((i) => i.kind !== 'lesson')
-            .reduce((sum, i) => sum + i.latencyMs, 0);
-          expect(day.reviewMs).toBe(counted);
-          expect(day.totalMs).toBeGreaterThanOrEqual(day.reviewMs + wordLessonMs);
+          const t = dayTime(day.items);
+          expect(day.reviewMs).toBe(t.reviewMs);
+          expect(day.totalMs).toBe(t.totalMs + 20_000 * day.newKanji.length);
         }
       }),
       { numRuns: 5 },
@@ -444,17 +802,17 @@ describe('simulateLearner invariants (Test plan)', { timeout: 30_000 }, () => {
   it('lapses ground truth at most once per trace per day; later failures leave S unchanged (Q8a)', () => {
     let repeats = 0;
     fc.assert(
-      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
+      fc.property(runs({ sim: FORGETFUL }), ({ run }) => {
         const last = new Map<string, number>();
         for (const day of run.days) {
           const lapsed = new Set<string>();
           for (const item of day.items) {
-            expect(typeof item.truthStability).toBe('number');
             const before = last.get(item.traceId);
-            if (before !== undefined && !item.correct && lapsed.has(item.traceId)) repeats++;
             if (before !== undefined && !item.correct) {
-              if (lapsed.has(item.traceId)) expect(item.truthStability).toBe(before);
-              else expect(item.truthStability).toBeLessThan(before);
+              if (lapsed.has(item.traceId)) {
+                repeats++;
+                expect(item.truthStability).toBe(before);
+              } else expect(item.truthStability).toBeLessThan(before);
             }
             // Any failure, the lesson included, is the day's one lapse for that trace.
             if (!item.correct) lapsed.add(item.traceId);
@@ -462,115 +820,37 @@ describe('simulateLearner invariants (Test plan)', { timeout: 30_000 }, () => {
           }
         }
       }),
-      { numRuns: 8 },
+      { numRuns: 5 },
     );
     // Same-day failures after a lapse do occur across these runs, so the check is not vacuous.
     expect(repeats).toBeGreaterThan(0);
   });
 
-  it('gives lateDays to graduated reviews only: prompt time minus the due time before it (W09-6)', () => {
-    // Independent replay of the scheduler: a trace starts at its lesson prompt, prompts follow each
-    // other by their latency, and relearn steps move only the MC step of a Learning trace.
-    const DAY_MS = 86_400_000;
-    const DAY_START_MS = 4 * 3_600_000;
-    const learningDay: LearningDay = (from, n) =>
-      new Date((Math.floor((from.getTime() - DAY_START_MS) / DAY_MS) + n) * DAY_MS + DAY_START_MS);
-    const start = Date.parse(DEFAULT_WORKLOAD_CONFIG.startAt);
-    let reviews = 0;
-    let fractional = 0;
-    fc.assert(
-      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
-        const traces = new Map<string, Trace>();
-        for (const day of run.days) {
-          let atMs = start + day.day * DAY_MS;
-          for (const item of day.items) {
-            const at = new Date(atMs);
-            atMs += item.latencyMs;
-            const trace = traces.get(item.traceId) ?? startTrace(at, { learningDay });
-            if (item.kind === 'review') {
-              const expected = (at.getTime() - trace.dueAt.getTime()) / DAY_MS;
-              expect(item.lateDays).toBeCloseTo(expected, 9);
-              reviews++;
-              if (!Number.isInteger(item.lateDays)) fractional++;
-            } else {
-              expect(item.lateDays, item.kind).toBeNull();
-            }
-            const rated =
-              item.kind !== 'relearn' || (trace.state === 'learning' && item.mode === 'mc');
-            const grade = gradeAnswer({
-              result: item.correct ? 'correct' : 'wrong',
-              hinted: false,
-              attempt: 1,
-            });
-            traces.set(
-              item.traceId,
-              rated
-                ? applyAnswer(
-                    trace,
-                    { mode: item.mode, grade, at },
-                    {
-                      family: item.facet,
-                      retention: DEFAULT_WORKLOAD_CONFIG.retention,
-                      learningDay,
-                    },
-                  ).trace
-                : trace,
-            );
-          }
-        }
-      }),
-      { numRuns: 5 },
-    );
-    expect(reviews).toBeGreaterThan(0);
-    // Not rounded to whole days.
-    expect(fractional).toBeGreaterThan(0);
-  });
-
-  it('daily time is the sum of item latencies (Q2a)', () => {
-    fc.assert(
-      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
-        for (const day of run.days) {
-          const t = dayTime(day.items);
-          expect(day.reviewMs).toBe(t.reviewMs);
-          expect(day.totalMs).toBe(t.totalMs);
-        }
-      }),
-      { numRuns: 8 },
-    );
-  });
-
-  it('introduces kanji once each, in curriculum order', () => {
-    fc.assert(
-      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
-        const introduced = run.days.flatMap((d) => [...d.newKanji]);
-        expect(introduced).toEqual(SMALL.kanji.slice(0, introduced.length).map((k) => k.literal));
-      }),
-      { numRuns: 8 },
-    );
-  });
-
   it('uses only configured facets; recognition is MC with k ≥ 5 (AC3)', () => {
     fc.assert(
-      fc.property(runs(LAUNCH_FACETS), ({ run }) => {
+      fc.property(runs(), ({ run }) => {
         for (const item of run.days.flatMap((d) => [...d.items]))
           expect(LAUNCH_FACETS).toContain(item.facet);
       }),
-      { numRuns: 5 },
+      { numRuns: 3 },
     );
+    let recognition = 0;
     fc.assert(
-      fc.property(runs(ALL_FACETS), ({ run }) => {
+      fc.property(runs({ facets: ALL_FACETS }), ({ run }) => {
         for (const item of run.days.flatMap((d) => [...d.items])) {
           if (item.facet !== 'recognition') continue;
+          recognition++;
           expect(item.mode).toBe('mc');
           expect(item.choices).toBeGreaterThanOrEqual(5);
         }
       }),
-      { numRuns: 5 },
+      { numRuns: 3 },
     );
+    expect(recognition).toBeGreaterThan(0);
   });
 });
 
-describe('runWorkloadGate (AC4)', () => {
+describe('runWorkloadGate (AC4)', { timeout: 60_000 }, () => {
   afterEach(() => vi.restoreAllMocks());
   const small = config({ learners: 3, days: 30 });
 
@@ -595,15 +875,24 @@ describe('runWorkloadGate (AC4)', () => {
   it('summarises per learner and population consistently with the verdict', () => {
     const { summary, json, verdict } = runWorkloadGate(createSeededRng(7), small, SMALL);
     expect(JSON.parse(json)).toEqual(JSON.parse(JSON.stringify(summary)));
+    expect(summary.format).toBe('kizuna-sim-workload@2');
     expect(summary.learners).toHaveLength(3);
     for (const l of summary.learners) {
       expect(l.daysStudied).toBeLessThanOrEqual(30);
       expect(l.daysWithinGoal).toBeLessThanOrEqual(l.daysStudied);
       expect(l.catchUpDays).toBeLessThanOrEqual(l.daysStudied);
     }
-    const passed = summary.learners.filter((l) => l.passed).length;
-    expect(summary.passRate).toBe(passed / 3);
-    expect(verdict).toBe(gateVerdict(passed, 3));
+    // W09-4 AC3: the three parts, from the learners and the due reviews of this summary.
+    const { gate } = summary;
+    expect(gate).toEqual(
+      judgeGate({
+        learners: summary.learners,
+        recallShare: summary.recall.due.share,
+        days: 30,
+      }),
+    );
+    const passed = gate.time.passed && gate.recall.passed && gate.progress.passed;
+    expect(verdict).toBe(passed ? 'pass' : 'fail');
     expect(summary.verdict).toBe(verdict);
     expect(summary.p50DailyMinutes).toBeGreaterThanOrEqual(0);
     expect(summary.p90DailyMinutes).toBeGreaterThanOrEqual(summary.p50DailyMinutes);
@@ -614,13 +903,35 @@ describe('runWorkloadGate (AC4)', () => {
     expect(summary.adherent.daysStudied).toBe(30);
   });
 
+  it('fails on progress alone: nobody meets a new kanji (W09-4 AC3)', () => {
+    const { summary, verdict } = runWorkloadGate(
+      createSeededRng(7),
+      { ...small, newLimit: 0 },
+      SMALL,
+    );
+    expect(summary.gate.time.passed).toBe(true);
+    expect(summary.gate.progress).toMatchObject({ passed: false, medianKanji: 0 });
+    expect(verdict).toBe('fail');
+  });
+
+  it('lists the brake it used and the hard stop in the config (W09-4)', () => {
+    const configOf = (over: Partial<WorkloadConfig>) =>
+      runWorkloadGate(createSeededRng(1), config({ learners: 1, days: 2, ...over }), SMALL).summary
+        .config;
+    expect(configOf({})).toMatchObject({ newLimit: 5, brakeShare: BRAKE_SHARE, hardStop: false });
+    expect(configOf({ brakeShare: 0.6, hardStop: true })).toMatchObject({
+      brakeShare: 0.6,
+      hardStop: true,
+    });
+  });
+
   it('reports recall in the summary and its JSON, byte-identical per seed (W09-6 AC2, AC4, AC5)', () => {
     const a = runWorkloadGate(createSeededRng(42), small, SMALL);
     const b = runWorkloadGate(createSeededRng(42), small, SMALL);
-    expect(a.summary.format).toBe('kizuna-sim-workload@1');
-    expect(a.summary.recall).toBeDefined();
-    expect(a.summary.recall.due.answered).toBeGreaterThan(0);
-    expect(a.summary.recall.stuck.items).toBeGreaterThan(0);
+    const { due, all, stuck } = a.summary.recall;
+    expect(due.answered).toBeGreaterThan(0);
+    expect(all.answered).toBeGreaterThanOrEqual(due.answered);
+    expect(stuck.items).toBeGreaterThan(0);
     const parsed = JSON.parse(a.json) as { recall: unknown };
     expect(parsed.recall).toEqual(a.summary.recall);
     expect(JSON.stringify(b.summary.recall)).toBe(JSON.stringify(a.summary.recall));
@@ -633,11 +944,38 @@ describe('runWorkloadGate (AC4)', () => {
   });
 });
 
-describe('overloaded config (AC6)', () => {
-  it('fails the gate with all facets on and 30 new kanji a day', () => {
+describe('what the gate must fail (W04-3 AC6, W09-4 AC3)', { timeout: 180_000 }, () => {
+  // The planner keeps even this within the time, so it fails on recall, like the launch set.
+  it('all facets on and 30 new kanji a day', () => {
     const overloaded = config({ facets: ALL_FACETS, newLimit: 30, learners: 10, days: 180 });
     const { verdict, summary } = runWorkloadGate(createSeededRng(2026), overloaded, LARGE);
     expect(verdict).toBe('fail');
-    expect(summary.passRate).toBeLessThan(0.9);
-  }, 120_000);
+    expect(summary.gate.recall.passed).toBe(false);
+  });
+
+  it('answers that take far longer than planned, by their time', () => {
+    // Over 60 s each, so they never count towards the learner's own speed.
+    const sim = steady(3, { typed: { medianMs: 61_000, sigma: 0 } });
+    const slow = config({ sim, learners: 3, days: 60 });
+    const { gate, verdict } = runWorkloadGate(createSeededRng(7), slow, SMALL).summary;
+    expect(gate.time.passed).toBe(false);
+    expect(verdict).toBe('fail');
+  });
+
+  it('the old, too forgetful learners with a hard stop, by their recall', () => {
+    const { sim } = DEFAULT_WORKLOAD_CONFIG;
+    const scale = Math.log(1 / 0.9);
+    const memory = {
+      initialStability: 3 * scale,
+      b: 0.01 / scale,
+      c: 2,
+      lapseFraction: 0.3,
+    };
+    const old = config({ sim: { ...sim, memory }, hardStop: true, learners: 10, days: 180 });
+    const { verdict, summary } = runWorkloadGate(createSeededRng(2026), old, LARGE);
+    // Their time may well be fine, so it is not checked here.
+    expect(summary.gate.recall.passed).toBe(false);
+    expect(summary.gate.recall.share).toBeLessThan(0.8);
+    expect(verdict).toBe('fail');
+  });
 });

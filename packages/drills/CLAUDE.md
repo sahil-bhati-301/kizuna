@@ -12,6 +12,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `putSpecs(tx, specs)` stores specs once each and returns their hashes in the order given; `hashSpec(spec)` is SHA-256 over canonical JSON. Server only. Call `putSpecs` once per transaction (lock order).
 - `selectItems({ known, fresh }, config, now)` returns `{ items, workload }`: which items a session takes, with reason, inputs and planned seconds. Pure, for all six facets, without a content release. `known` holds every trace, due or not; `fresh` the new items in order, without known ones.
 - `planSession(snapshot, content, config, now, seed)` is pure: `selectItems`, then the generators, then `sequence`. `SessionPlan.workload` (forecast, limit, speeds, `catchUp`) is absent in `planner-0` plans and not in the API. `PLANNER_VERSION`: change it with any change that can alter a plan.
+- For `sim` only: `BRAKE_SHARE`, `EXERCISE_TYPE`, `LEARNING_RECALL`, `LESSON_CARD_SECONDS`, `isPractice`.
 - `sequence(items, seed)` returns the exercise IDs in the order to show them. Pure; it knows nothing of the release or the traces.
 - `startSession(tx, deps, learner, { idempotencyKey, mode, budgetMinutes? })` returns `{ session, nextReviewAt }`; `getSession(tx, now, id)`. Server only, on the caller's `UserTx`. `learner` comes from `account.getStudySettings`: `apps/server` passes it in.
 - `submitAnswers(tx, deps, learner, sessionId, answers)` returns `{ outcomes, events }`; `completeSession(tx, deps, learner, sessionId)` returns `{ completedAt, summary, event }` (`event` null on a repeat). The caller emits the events in the same transaction. `judge` is the pure verdict on one answer.
@@ -43,7 +44,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 
 - Cost: the answer times × (2 − chance of a right answer), plus 20 s for a lesson card. The chance is the recall, or 70% in Learning and for new items (Q3a). Speeds are the learner's own, else typed 7 s and choice 4 s. A plan fills at most 88% of the session's time.
 - Daily capacity: the daily goal, or 200 typed E1 answers for "clear all due"; never the time of this one session.
-- Brake (Q1a): new items stop before the expected review time a day over 7 learning days, today included, reaches 45% of the capacity (`BRAKE_SHARE`; W09-4 confirms it). The forecast comes from one small table per facet (`weekOf`), so it is O(traces).
+- Brake (Q1a): new items stop before the expected review time a day over 7 learning days, today included, reaches 45% of the capacity (`BRAKE_SHARE`; W09-4 compared 40% to 60%). The simulation can set another value with `PlannerConfig.brakeShare`; the app never does. The forecast comes from one small table per facet (`weekOf`), so it is O(traces).
 - Catch-up: due work above twice the capacity means no new items, and graduated items with recall of 50% or more go first.
 - What the release lacks is taken out before choosing. If a chosen item turns out to have no exercise (no meanings), `planSession` chooses again without it, with a fresh RNG from the same seed. A kanji started today still uses up the daily limit.
 

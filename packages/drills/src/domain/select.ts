@@ -12,13 +12,14 @@ import {
 export const MAX_ITEMS = 200;
 /** Used until the learner has enough answers of a kind (W09-1 Q4a). */
 const DEFAULT_SPEED: Speed = { typed: 7, choice: 4 };
-const LESSON_CARD_SECONDS = 20;
+/** Planned for the lesson card of a new item. */
+export const LESSON_CARD_SECONDS = 20;
 /** The chance of a right answer in Learning and for a new item (Q3a). */
 export const LEARNING_RECALL = 0.7;
 /** The rest of the time stays free: slow answers take longer than the median suggests (Q3a). */
 const FILL_SHARE = 0.88;
 /** New items stop when expected reviews reach this share of the daily capacity (Q1a). */
-const BRAKE_SHARE = 0.45;
+export const BRAKE_SHARE = 0.45;
 const FORECAST_DAYS = 7;
 /** Below this recall a graduated item waits in catch-up mode: the others can still be saved. */
 const SALVAGEABLE_RECALL = 0.5;
@@ -53,6 +54,8 @@ export interface PlannerConfig {
   /** The learner's own speeds, where there are any. */
   readonly speeds: readonly AnswerSpeed[];
   readonly retention: number;
+  /** Default: `BRAKE_SHARE`. Only the simulation sets it, to compare values (W09-4). */
+  readonly brakeShare?: number | undefined;
 }
 
 /** A new item, or what a trace is about. */
@@ -235,7 +238,7 @@ export function selectItems(
     }),
   );
 
-  const limitSeconds = BRAKE_SHARE * capacity;
+  const limitSeconds = (config.brakeShare ?? BRAKE_SHARE) * capacity;
   if (allDue && !catchUp) {
     let newLeft = config.newPerDayMax - kanjiStartedToday(known, config, now);
     for (const item of fresh) {

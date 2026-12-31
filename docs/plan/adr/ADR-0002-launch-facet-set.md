@@ -28,3 +28,16 @@ Default desired retention (0.85 vs 0.90, §14 item 4): not borderline, so no ext
 
 ## Note, 2026-12-31 (W09-6)
 The figures above used simulated learners who forgot far too fast: they were right on 29.5% of due reviews, when the scheduler aims for 90%. W09-6 corrected them to 86.1% and then fixed their values; a change now needs an ADR. With the same stub planner and 10 new kanji a day, the launch set still fails (0 of 200 learners pass), but daily review time falls from p50 20.90 and p90 32.81 minutes to 12.40 and 16.15. The decision stands until W09-4 reruns all 30 settings with the real planner. Values tried: [W09-6](../wp/W09-6.md).
+
+## Update, 2026-12-31 (W09-4): real planner, corrected learners
+Status of this update: proposed; it changes no default. The owner accepts it before any default for learners changes.
+
+All 30 settings were run again with the planner the app uses and the learners of W09-6 (200 learners, 180 days, seed 20260302). The gate now checks three things: time, recall (at least 80% of due reviews right) and progress (the middle learner meets at least 200 kanji). Evidence: [W09-facet-experiment.md](../reports/W09-facet-experiment.md), three seeds and the comparisons in [W09-4](../wp/W09-4.md).
+
+- **Gate state: still fails, for a new reason.** With the launch set, 5 new a day and typical answer times, 94.5% to 97% of learners stay within their time (it was 0%), and the middle learner meets about 655 kanji. Recall is 65%. About 1.5% of items get stuck: they are asked and missed every day, and make up a quarter of the due reviews. Without them recall is 88%. No setting passes, so CI stays report-only.
+- **Launch set: unchanged** (`meaning`, `context`, `word_meaning`). Each reading facet costs time and kanji met, and lowers recall. `recognition` looks lighter (recall 75% to 77%), but it is asked by choice only, where a guess can be right. It also fails the gate, so it stays off.
+- **Daily limit: unchanged, 5 new kanji.** 10 or 15 a day also stay within the time, and learners meet more kanji, but in the simulation kanji come before words, so that growth is at the cost of words. Look again after W10-2.
+- **Retention: stay at 0.90.** At 0.85 only 43% to 48% of learners stay within their time and recall falls to 38%: more misses mean more stuck items. The idea that 0.85 saves work does not hold here.
+- **Slow typists.** At 10 seconds for a typed answer only 73% of learners stay within their time (run 16). The gate uses 7 seconds.
+- The points under "What must change" are answered: the planner keeps the day within the goal, and the learners were checked (W09-6).
+- Reopen when: the app has a rule for stuck items (backlog, W09-4), words have their own unlock rule (W10-2), or beta data arrives.

@@ -1,41 +1,38 @@
 /**
- * `pnpm sim:workload [--snapshot file] [--seed n] [--learners n] [--days n] [--facets a,b]
- * [--new-limit n] [--report-only]` (W04-3 AC4, AC5): runs the workload gate on the W04-6
- * curriculum snapshot, prints the JSON summary and exits 1 on a failed verdict (0 with
- * `--report-only`, Q11a; 2 on bad input). Defaults: the launch
- * facet set and DEFAULT_WORKLOAD_CONFIG on content/sim/curriculum-0.1.1.json.gz, seed 20260302.
+ * `pnpm sim:workload [--snapshot file] [--seed n | --seeds a,b] [--learners n] [--days n]
+ * [--facets a,b] [--new-limit n] [--brake share] [--retention r]
+ * [--hard-stop] [--report-only]` (W04-3 AC4, AC5;
+ * W09-4): runs the workload gate on the W04-6 curriculum snapshot once per seed, prints the verdict
+ * with every summary as JSON and exits 1 if a run fails (0 with `--report-only`, Q11a; 2 on bad
+ * input). Defaults: DEFAULT_WORKLOAD_CONFIG on content/sim/curriculum-0.1.1.json.gz, DEFAULT_SEEDS.
  */
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { gunzipSync } from 'node:zlib';
-import { createSeededRng } from '@kizuna/kernel';
 import { FACET_FAMILIES, type FacetFamily } from '@kizuna/memory';
-import type { SimCurriculum } from '../domain/planner.js';
-import {
-  DEFAULT_WORKLOAD_CONFIG,
-  runWorkloadGate,
-  type WorkloadConfig,
-} from '../domain/workload.js';
+import type { SimCurriculum } from '../domain/curriculum.js';
+import { DEFAULT_WORKLOAD_CONFIG, type WorkloadConfig } from '../domain/workload.js';
+import { runGates } from './run-gates.js';
+import { readSnapshot, UsageError } from './snapshot.js';
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 export const DEFAULT_SNAPSHOT = resolve(ROOT, 'content/sim/curriculum-0.1.1.json.gz');
 export const DEFAULT_SEED = 20260302;
+export const DEFAULT_SEEDS: readonly number[] = [DEFAULT_SEED, 20260303, 20260304];
+
+const MAX_SEED = 0xffff_ffff;
 
 export interface CliIo {
   readonly stdout: (text: string) => void;
   readonly stderr?: (text: string) => void;
 }
 
-class UsageError extends Error {}
-
 function parseArgs(argv: readonly string[]) {
   const opts: Record<string, string> = {};
-  let reportOnly = false;
+  const switches = new Set<string>();
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i]!;
-    if (flag === '--report-only') {
-      reportOnly = true;
+    if (flag === '--report-only' || flag === '--hard-stop') {
+      switches.add(flag);
       continue;
     }
     const value = argv[i + 1];
@@ -44,17 +41,37 @@ function parseArgs(argv: readonly string[]) {
     opts[flag.slice(2)] = value;
     i++;
   }
-  const known = ['snapshot', 'seed', 'learners', 'days', 'facets', 'new-limit'];
+  const known = [
+    'snapshot',
+    'seed',
+    'seeds',
+    'learners',
+    'days',
+    'facets',
+    'new-limit',
+    'brake',
+    'retention',
+  ];
   for (const key of Object.keys(opts)) {
     if (!known.includes(key)) throw new UsageError(`unknown option: --${key}`);
   }
-  const int = (key: string, min: number, max: number): number | undefined => {
-    const raw = opts[key];
-    if (raw === undefined) return undefined;
+  const parse = (key: string, raw: string, min: number, max: number, isWhole: boolean) => {
     const n = Number(raw);
-    if (!Number.isInteger(n) || n < min || n > max) throw new UsageError(`bad --${key}: ${raw}`);
+    if (raw.trim() === '' || !(n >= min && n <= max) || (isWhole && !Number.isInteger(n)))
+      throw new UsageError(`bad --${key}: ${raw}`);
     return n;
   };
+  const number = (key: string, min: number, max: number, isWhole = true) => {
+    const raw = opts[key];
+    return raw === undefined ? undefined : parse(key, raw, min, max, isWhole);
+  };
+  if (opts.seed !== undefined && opts.seeds !== undefined)
+    throw new UsageError('give --seed or --seeds, not both');
+  const seed = number('seed', 0, MAX_SEED);
+  const seeds =
+    seed === undefined
+      ? opts.seeds?.split(',').map((raw) => parse('seeds', raw, 0, MAX_SEED, true))
+      : [seed];
   let facets: FacetFamily[] | undefined;
   if (opts.facets !== undefined) {
     facets = opts.facets.split(',').map((f) => {
@@ -66,21 +83,16 @@ function parseArgs(argv: readonly string[]) {
   }
   return {
     snapshot: resolve(opts.snapshot ?? DEFAULT_SNAPSHOT),
-    seed: int('seed', 0, 0xffff_ffff) ?? DEFAULT_SEED,
-    learners: int('learners', 1, 100_000),
-    days: int('days', 1, 3650),
-    newLimit: int('new-limit', 0, 1000),
+    seeds: seeds ?? DEFAULT_SEEDS,
+    learners: number('learners', 1, 100_000),
+    days: number('days', 1, 3650),
+    newLimit: number('new-limit', 0, 1000),
+    brakeShare: number('brake', 0, 10, false),
+    retention: number('retention', 0.8, 0.95, false),
+    hardStop: switches.has('--hard-stop'),
     facets,
-    reportOnly,
+    reportOnly: switches.has('--report-only'),
   };
-}
-
-export function readSnapshot(file: string): SimCurriculum {
-  const data = JSON.parse(gunzipSync(readFileSync(file)).toString('utf8')) as SimCurriculum;
-  if (data.format !== 'kizuna-sim-curriculum@1') {
-    throw new UsageError(`${file}: not a kizuna-sim-curriculum@1 snapshot`);
-  }
-  return data;
 }
 
 /** Runs the gate; resolves to the exit code (0 pass, 1 fail, 2 bad input). */
@@ -100,10 +112,19 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
     ...(args.learners !== undefined ? { learners: args.learners } : {}),
     ...(args.days !== undefined ? { days: args.days } : {}),
     ...(args.newLimit !== undefined ? { newLimit: args.newLimit } : {}),
+    ...(args.retention !== undefined ? { retention: args.retention } : {}),
+    brakeShare: args.brakeShare,
+    hardStop: args.hardStop,
   };
-  const { json, verdict } = runWorkloadGate(createSeededRng(args.seed), config, curriculum);
-  io.stdout(json);
-  // Q11a: report-only prints the same summary but exits 0 on a failed verdict.
+  const summaries = await runGates(
+    args.seeds.map((seed) => ({ seed, config })),
+    args.snapshot,
+    curriculum,
+  );
+  const runs = args.seeds.map((seed, i) => ({ seed, summary: summaries[i]! }));
+  const verdict = runs.every((r) => r.summary.verdict === 'pass') ? 'pass' : 'fail';
+  io.stdout(`${JSON.stringify({ format: 'kizuna-sim-gate@1', verdict, runs }, null, 2)}\n`);
+  // Q11a: report-only prints the same but exits 0 on a failed verdict.
   return verdict === 'pass' || args.reportOnly ? 0 : 1;
 }
 

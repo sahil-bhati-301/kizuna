@@ -375,6 +375,9 @@ importers:
 
   packages/sim:
     dependencies:
+      '@kizuna/drills':
+        specifier: workspace:*
+        version: link:../drills
       '@kizuna/kernel':
         specifier: workspace:*
         version: link:../kernel
