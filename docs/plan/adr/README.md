@@ -22,3 +22,4 @@ What gets easier, what gets harder, what to revisit and when.
 ## Index
 - [ADR-0001](ADR-0001-hosting.md): hosting and auth provider (accepted 2026-11-27)
 - [ADR-0002](ADR-0002-launch-facet-set.md): launch facet set and default new-kanji limit (accepted 2026-12-02)
+- [ADR-0003](ADR-0003-teach-again.md): what teaching an item again does for a simulated learner (accepted 2026-12-31)

@@ -152,6 +152,7 @@ export const exposureEvent = memorySchema.table(
   (t) => [
     check('exposure_event_item_type_check', sql`${t.itemType} IN ${ITEM_TYPES}`),
     check('exposure_event_kind_check', sql`${t.kind} IN ('lesson', 'focus', 'sentence', 'lookup')`),
+    index('exposure_event_user_item_idx').on(t.userId, t.itemType, t.itemId),
   ],
 );
 

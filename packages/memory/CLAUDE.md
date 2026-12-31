@@ -12,6 +12,7 @@ Memory traces, FSRS scheduling and trace stages (arch §2.2, §4.1–§4.3, §4.
 - `replayTrace({ trace, asOf? }, events, ctx)` returns `{ trace, steps }`: pure, events in any order, sorted by `occurred_at`, `received_at`, ID; events before `asOf` are left out.
 - Uncertainty (§4.4): `addEvidence(e, { mode, at })` (typed 1, multiple choice 0.5, fades over 60 days, same sum in any order), `fadeEvidence(e, now)`, `recallBelief(trace, now)` returning recall (R, or `prior_p` without S), alpha, beta, the 80% interval `low`/`high` (for display) and `sd` (rank "how unsure" by this). `DEFAULT_PRIOR` 0.5 until W19.
 - Mastery (§4.6): `kanjiMastery(literal, traces, releaseIndex, { isCurriculumWord?, enabledFacets? })`: stage of meaning, one segment per core primary reading, enabled flagged facets, `mastered`, `mature`. The default curriculum word is `isCommon`; W10 passes its own rule.
+- `missedDays(answers, lessons, learningDay)` (W10-5): pure; see the decisions below.
 - `clampOccurredAt(occurredAt, { receivedAt, sessionStartedAt })`: at most `receivedAt`, at least the session start minus 24 h.
 - `SCHEDULER_VERSION`: ts-fsrs and FSRS version plus the parameter set name. Change the set name when `FAMILY_PARAMS` or the scheduler options change.
 
@@ -20,7 +21,7 @@ Memory traces, FSRS scheduling and trace stages (arch §2.2, §4.1–§4.3, §4.
 - `startTraces(tx, deps, learner, items, { sessionId? })` returns `{ created, existing }`, each in `items` order: one Learning trace per item and facet, one `lesson` exposure per `(itemType, itemId)` with a new trace. Existing traces are untouched. Inserts run in sorted order (no deadlock).
 - `recordReviews(tx, deps, learner, batch)` returns `{ outcomes, events }`: outcomes in batch order (`recorded`, `duplicate`, `unknown_trace`), events (`ReviewRecorded`, `TraceStageChanged`) in apply order. The caller emits the events in the same transaction. `deps.engineVersions` names the other components; memory adds `scheduler`.
 - Each saved outcome of `recordReviews` also has `graduated` (this answer moved the trace out of Learning; false for a duplicate) and `reviewAt` (W08-6).
-- `getSnapshot(tx, now, { learningDay, retention? })` returns `{ traces }`: every trace with stage, `state`, Learning `step`, `startedAt`, `dueAt`, `reviewAt` and belief, in one query. Plan by and show `reviewAt` (W08-3 Q1a): in Learning the rule-based date, after graduation the moment recall falls to the target, and never before the learning day after the last typed answer that counts (W09-1). The stored `dueAt` can differ by days. The rule itself, `reviewAt(trace, family, retention, learningDay)`, is exported for tests and the simulation (W09-3).
+- `getSnapshot(tx, now, { learningDay, retention? })` returns `{ traces }`: every trace with stage, `state`, Learning `step`, `startedAt`, `dueAt`, `reviewAt` and belief, in one query (three when something is due). `missedDays` (W10-5) is worked out only for due traces, else 0. Plan by and show `reviewAt` (W08-3 Q1a): in Learning the rule-based date, after graduation the moment recall falls to the target, and never before the learning day after the last typed answer that counts (W09-1). The stored `dueAt` can differ by days. The rule itself, `reviewAt(trace, family, retention, learningDay)`, is exported for tests and the simulation (W09-3).
 - `getAnswerSpeeds(tx)` returns `AnswerSpeed[]` (`{ exerciseType, mode, seconds }`): the learner's median answer time per exercise type and input, only for kinds with 20 or more usable answers. One query. `medianSeconds(latenciesMs)` is the pure part, null below 20 (W09-1).
 - `recordReviews` adds evidence (`n_eff`, `n_eff_at`) for each new answer, late ones included; a rebuild never recomputes it. `startTraces` sets `prior_p`.
 - Lock order, never to be changed in one place only: engine version set, traces by ID, keys ascending, then apply (clamped time, then batch order). Read further traces with `getByIds`, which takes no lock.
@@ -37,7 +38,8 @@ Every method takes a `UserTx`, scopes by `app.user_id` and is in `isolationRegis
 - `reviewEventRepo` (append-only): `insert`, `getByRef(tx, { reviewEventId, receivedAt })`, `listSchedulingEvents(tx, traceId, receivedSince)` (scheduling events only, bound inclusive, by `occurred_at`, `received_at`, id), `recentLatencies(tx, { maxMs, perKind, scan })` (answer times per exercise type and `mode`, newest first). Every record names its `mode` (`typed` or `mc`). `pre*`/`post*` are `real`, so they come back rounded.
 - `reviewIdempotencyRepo.claim(tx, { idempotencyKey, reviewEventId, receivedAt })`: `{ claimed: true }`, or the earlier `reviewEventId` and `receivedAt`. Keys are per user. READ COMMITTED only.
 - `reviewIdempotencyRepo.listUsed(tx, keys)`: the keys this user has used before, without a lock (W08-6).
-- `exposureRepo.insert`.
+- `reviewEventRepo.listCounting(tx, traceIds)`: the counting answers of many traces (W10-5).
+- `exposureRepo.insert`, `exposureRepo.listTaughtAgain(tx, traceIds)`.
 - `scheduler_params` has no repository: `FAMILY_PARAMS` in code is the only parameter set in use.
 
 ## Layout
@@ -49,6 +51,12 @@ Every method takes a `UserTx`, scopes by `app.user_id` and is in `isolationRegis
 - `src/schema/tables.ts`: Drizzle source of the `memory` schema, read only by drizzle-kit.
 - `src/domain/__golden__/`: byte-exact `toMatchFileSnapshot` goldens, excluded from Prettier. Regenerate only on an intentional ts-fsrs or parameter change.
 - `src/index.ts` is the only entry; `src/exports.test.ts` pins its runtime export list.
+
+## Decisions (W10-5)
+
+- `missedDays`: learning days in a row, up to the latest with an answer, whose first counting answer was wrong, since the item was last taught again. Worked out from the stored answers, never saved, so late answers need no repair. 3,000 due traces with 36,000 answers take about 0.15 s.
+- Teaching again is a `lesson` exposure of the item, so it restarts the count of all its facets. Its time is the first counting answer of its session, or else the time stored. At the same instant a right answer wins. All of this keeps the number free of the order of arrival.
+- An exposure with the `created_at` of one of the item's traces only marks a start (`startTraces`) and never restarts a count: a word's second facet starts without a card. Whoever writes a `lesson` exposure for a card shown again must not use that time.
 
 ## Decisions (W09-5)
 

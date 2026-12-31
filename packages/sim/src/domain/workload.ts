@@ -306,6 +306,8 @@ export function simulateLearner(
     const now = new Date(start + d * DAY_MS);
     const sessionId = String(d);
     for (const st of known) {
+      // As in `getSnapshot`: only for what is due.
+      st.missedDays = 0;
       if (st.reviewAt > now) continue;
       st.recall = recallNow(st, now);
       st.missedDays = missedDays(st.counting, st.taughtAgain, learningDay);

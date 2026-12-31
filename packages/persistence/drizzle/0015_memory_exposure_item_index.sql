@@ -1,0 +1,1 @@
+CREATE INDEX "exposure_event_user_item_idx" ON "memory"."exposure_event" USING btree ("user_id","item_type","item_id");

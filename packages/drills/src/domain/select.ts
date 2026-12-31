@@ -254,9 +254,9 @@ export function selectItems(
     secondsLeft -= item.seconds;
     return true;
   };
-  // In order and without gaps: a later item never takes the place of one that did not fit.
   /** Kanji and words whose card is planned again. */
   const carded = new Set<string>();
+  // In order and without gaps: a later item never takes the place of one that did not fit.
   const allDue = inDueOrder(due, catchUp).every((t) => {
     const { itemType, itemId, facet } = t;
     const { inputs, seconds } = reviewOf(t);
