@@ -29,7 +29,7 @@ const anyKey: fc.Arbitrary<AnswerKey> = fc.oneof(
   fc.record({
     kind: fc.constant('reading' as const),
     accept: fc.array(anyText, { maxLength: 5 }),
-    alternatives: fc.array(anyText, { maxLength: 5 }),
+    altValid: fc.array(anyText, { maxLength: 5 }),
   }),
   fc.record({ kind: fc.constant('choice' as const), correctOptionId: anyText }),
 );
@@ -67,7 +67,7 @@ describe('AC2: total and deterministic', () => {
             key.kind === 'choice'
               ? [key.correctOptionId]
               : key.kind === 'reading' && graded.result === 'alt_valid'
-                ? (key.alternatives ?? [])
+                ? (key.altValid ?? [])
                 : key.accept;
           expect(entries).toContain(graded.matched);
         }

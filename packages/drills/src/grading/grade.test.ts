@@ -7,7 +7,7 @@ const text = (value: string): AnswerResponse => ({ kind: 'text', text: value });
 const meaning = (accept: string[], rejects?: string[]): AnswerKey =>
   rejects ? { kind: 'meaning', accept, rejects } : { kind: 'meaning', accept };
 const reading = (accept: string[], alternatives?: string[]): AnswerKey =>
-  alternatives ? { kind: 'reading', accept, alternatives } : { kind: 'reading', accept };
+  alternatives ? { kind: 'reading', accept, altValid: alternatives } : { kind: 'reading', accept };
 const choice: AnswerKey = { kind: 'choice', correctOptionId: 'opt-sea' };
 
 const wrong = (normalised: string) => ({
@@ -38,6 +38,7 @@ describe('AC3: readings', () => {
     ['カイガイ', 'かいがい', 'かいがい'],
     ['ほん', 'hon', 'ほん'],
     ['きんえん', "kin'en", 'きんえん'],
+    ['きんえん', 'kin’en', 'きんえん'],
     ['しょう', 'shou', 'しょう'],
     ['きって', 'kitte', 'きって'],
     ['たべる', 'taberu', 'たべる'],
@@ -164,6 +165,17 @@ describe('AC4 and Q1: typing mistakes', () => {
     ['beautiful', 'beatifulll', '9 letters, distance 3'],
   ])('%j does not forgive %j (%s)', (accepted, typed) => {
     expect(grade(meaning([accepted]), text(typed))).toEqual(wrong(typed));
+  });
+
+  test.each(['1,000', '20,000', '100000', '10,00'])('a wrong number is no slip: %s', (typed) => {
+    expect(grade(meaning(['10,000']), text(typed)).result).toBe('wrong');
+  });
+
+  test('a slip in a word beside a number is still forgiven', () => {
+    expect(grade(meaning(['10,000 people']), text('10000 peple'))).toMatchObject({
+      result: 'correct',
+      typoTolerated: true,
+    });
   });
 
   test('the limit uses the normalised accepted meaning', () => {

@@ -18,7 +18,7 @@ export type AnswerKey =
       /** Every reading that is right, for a word all readings of its dictionary entry (Q2). */
       readonly accept: readonly string[];
       /** Real readings that were not asked for: another entry, or the wrong kind of kanji reading. */
-      readonly alternatives?: readonly string[];
+      readonly altValid?: readonly string[];
     }
   | { readonly kind: 'choice'; readonly correctOptionId: string };
 
@@ -33,7 +33,7 @@ export interface GradedAnswer {
   readonly result: GradeResult;
   /** The answer as compared: normalised text, the option ID, or '' for "I don't know". */
   readonly normalised: string;
-  /** The entry of `accept` or `alternatives` (as given), or the option ID, that matched; else null. */
+  /** The entry of `accept` or `altValid` (as given), or the option ID, that matched; else null. */
   readonly matched: string | null;
   /** True only when a typing mistake in a meaning was forgiven. */
   readonly typoTolerated: boolean;
@@ -65,7 +65,7 @@ export function grade(key: AnswerKey, response: AnswerResponse): GradedAnswer {
       const { normalised, matched, isAlternative } = matchReading(
         response.text,
         key.accept,
-        key.alternatives ?? [],
+        key.altValid ?? [],
       );
       if (matched === null) return wrong(normalised);
       const result = isAlternative ? 'alt_valid' : 'correct';

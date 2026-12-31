@@ -41,6 +41,9 @@ function typoLimit(accepted: string): number {
   return letters <= 8 ? 1 : 2;
 }
 
+/** The digits of a text in order. A wrong digit is a different number, never a typing mistake. */
+const digitsOf = (text: string): string => text.replace(/\P{N}+/gu, '');
+
 /**
  * Unrestricted Damerau-Levenshtein distance (Lowrance and Wagner): insert, delete, replace, or swap
  * two neighbours, where swapped letters may also have been edited apart.
@@ -80,6 +83,7 @@ function distance(a: readonly string[], b: readonly string[]): number {
 /** The accepted meaning closest to `typed` within its own limit; on a tie the first in the list. */
 function findClosest(accept: readonly string[], typed: string): string | null {
   const typedChars = [...typed];
+  const typedDigits = digitsOf(typed);
   let closest: string | null = null;
   let best = Infinity;
   for (const entry of accept) {
@@ -88,6 +92,7 @@ function findClosest(accept: readonly string[], typed: string): string | null {
     const chars = [...accepted];
     if (limit === 0 || chars.length > MAX_COMPARED_LENGTH) continue;
     if (Math.abs(chars.length - typedChars.length) > limit) continue;
+    if (digitsOf(accepted) !== typedDigits) continue;
     const mistakes = distance(chars, typedChars);
     if (mistakes <= limit && mistakes < best) {
       closest = entry;
