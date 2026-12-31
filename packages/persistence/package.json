@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@kizuna/account": "workspace:*",
+    "@kizuna/content": "workspace:*",
     "@kizuna/contracts": "workspace:*",
     "@kizuna/drills": "workspace:*",
     "@kizuna/kernel": "workspace:*",

@@ -36,6 +36,7 @@ Migrations for every module (one journal), local database set-up and the test ha
 
 ## Drills schema (W08-2)
 - `0012_drills_schema.sql`: `drills.exercise_spec`, shared by all learners. No `user_id`, so no RLS; `kizuna_app` has SELECT and INSERT only, and no learner data may go into a spec.
+- `0013_drills_session.sql` (W08-3): `drills.session`, user-owned with forced RLS. `kizuna_app`: SELECT, INSERT, and UPDATE on `status`, `progress`, `completed_at` and `summary` only, so a stored plan cannot change.
 
 ## Isolation harness (`test/isolation.ts`)
 - `createFixtureTable(db)`: `test_fixture.note`, never in a migration (Q3a). `noteRepo` is the fixture repository.

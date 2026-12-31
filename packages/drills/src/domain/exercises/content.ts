@@ -160,3 +160,16 @@ const wordsByForm = oncePerIndex((ix) => {
 /** Other dictionary entries written like this word's headword: 生物 is せいぶつ and なまもの. */
 export const sameSpelling = (ix: ReleaseIndex, word: WordRow): WordRow[] =>
   (wordsByForm(ix).get(word.headword) ?? []).filter((w) => w.entSeq !== word.entSeq);
+
+/** New kanji by school grade, then how common they are in newspapers (W08-3 Q3a), until W10. */
+export const newKanjiOrder = oncePerIndex((ix) =>
+  [...ix.kanjiByLiteral.values()]
+    .filter((k) => k.isJoyo)
+    .sort(
+      (a, b) =>
+        schoolGrade(a) - schoolGrade(b) ||
+        (a.freqRank ?? Infinity) - (b.freqRank ?? Infinity) ||
+        byText(a.literal, b.literal),
+    )
+    .map((k) => k.literal),
+);

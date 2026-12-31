@@ -112,3 +112,14 @@ export function learningDayBounds(localDate: LocalDate, schedule: Schedule): Lea
     skipped: end === start,
   };
 }
+
+/**
+ * Start of the n-th learning day after the one containing `from` (n = 0: that day itself). Dates
+ * that a schedule change skipped do not count.
+ */
+export function nthLearningDayStart(from: Date, n: number, schedule: Schedule): Date {
+  let { start, end } = learningDayBounds(learningDayOf(from, schedule), schedule);
+  for (let i = 0; i < n; i++)
+    ({ start, end } = learningDayBounds(learningDayOf(end, schedule), schedule));
+  return start;
+}

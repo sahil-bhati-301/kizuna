@@ -9,12 +9,14 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import type { Pool } from 'pg';
+import { z } from 'zod';
 import type { AuthService } from './auth/index.js';
 import { createOriginCheck } from './auth/origin.js';
 import { normalisePath } from './auth/path.js';
 import type { Config } from './config.js';
 import { createRequestCtx, resolveRequestId, setRequestUser } from './ctx.js';
 import { errorHandler, notFoundHandler } from './errors.js';
+import { createCryptoRng } from './ids.js';
 import { toKernelLogger, type AppLogger } from './logger.js';
 import {
   assertRoutesMatchTable,
@@ -33,6 +35,8 @@ export interface AppDeps {
     Partial<Pick<Config, 'WEB_ORIGINS' | 'TRUST_PROXY' | 'NODE_ENV'>>;
   readonly clock: Clock;
   readonly newId: () => string;
+  /** Seeds of new sessions (unsigned 32-bit). Default: node:crypto; tests inject their own. */
+  readonly newSeed?: () => number;
   readonly logger: AppLogger;
   readonly pool: Pool;
   /** Returns the content index once loaded. Default: never loaded (`/ready` answers 503). */
@@ -60,6 +64,12 @@ const AUTH_MOUNT = '/auth/*';
 /** Test-only mailbox (W06-6); the public path is /api/dev/mailbox. */
 const DEV_MAILBOX = '/dev/mailbox';
 
+/** Node gives header names in lower case, whatever the table and the client write. */
+const lowerCaseKeys = (headers: z.ZodObject): z.ZodObject =>
+  z.object(
+    Object.fromEntries(Object.entries(headers.shape).map(([name, s]) => [name.toLowerCase(), s])),
+  );
+
 /** The composition root of the HTTP API: no environment reads, everything arrives in `deps`. */
 export function buildApp(deps: AppDeps): BuiltApp {
   const table: readonly Route[] = deps.routes ?? contractRoutes;
@@ -71,6 +81,7 @@ export function buildApp(deps: AppDeps): BuiltApp {
       content: deps.content ?? (() => undefined),
       clock: deps.clock,
       newId: deps.newId,
+      newSeed: deps.newSeed ?? createCryptoRng().nextUint32,
       dispatcher: createDispatcher({
         pool: deps.pool,
         handlers: [],
@@ -155,7 +166,7 @@ export function buildApp(deps: AppDeps): BuiltApp {
         summary: route.summary,
         ...(route.params ? { params: route.params } : {}),
         ...(route.query ? { querystring: route.query } : {}),
-        ...(route.headers ? { headers: route.headers } : {}),
+        ...(route.headers ? { headers: lowerCaseKeys(route.headers) } : {}),
         ...(route.body ? { body: route.body } : {}),
         response: { [route.successStatus]: route.response },
       },

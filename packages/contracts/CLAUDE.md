@@ -3,7 +3,7 @@
 The one place where API routes and domain event schemas are defined (arch §2.3, §7.3). The browser imports it, so no server code, no I/O, no Node built-ins in `src/`.
 
 ## Public API (import from `@kizuna/contracts` only; `src/index.ts` is the single entry)
-- Routes: `Route` (data: `operationId`, `method`, `path`, `params`/`query`/`headers`/`body`/`response` Zod schemas, `successStatus`), `routes` table, `healthRoute`, `readyRoute`, `getMeRoute` (`GET /v1/me`), `updateSettingsRoute` (`PATCH /v1/me/settings`, partial body; `src/routes/me.ts`; `Route` type in `route.ts`).
+- Routes: `Route` (data: `operationId`, `method`, `path`, `params`/`query`/`headers`/`body`/`response` Zod schemas, `successStatus`), `routes` table, `healthRoute`, `readyRoute`, `getMeRoute` (`GET /v1/me`), `updateSettingsRoute` (`PATCH /v1/me/settings`, partial body), `startSessionRoute` (`POST /v1/sessions`, `Idempotency-Key` header) and `getSessionRoute` (`GET /v1/sessions/{id}`; both in `src/routes/sessions.ts`, W08-3) ( `src/routes/me.ts`; `Route` type in `route.ts`).
 - Errors: `problemSchema` (RFC 9457 plus `requestId`, optional `errors`), `PROBLEM_CONTENT_TYPE`.
 - Pagination: `cursorQuerySchema`, `pageSchema(item)`, `idempotencyKeyHeaderSchema`.
 - Events: `eventEnvelopeSchema`, `eventRegistry` (type to payload schema), `parseEvent(raw)` throwing `EventParseError` (`reason`: invalid_envelope, unknown_type, invalid_payload). Defined: `UserDeleted`, `UserRegistered` (W06-1: `{ userId, method: 'magic_link' | 'google' }`), `SettingsChanged` (W06-5: `{ userId, changed: string[] }`), `ReviewRecorded` (W07-2: one per newly saved answer) and `TraceStageChanged` (W07-2: `from`, `to`), `TestPing` (W05-4 tests only).

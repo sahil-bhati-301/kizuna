@@ -90,9 +90,15 @@ importers:
       '@kizuna/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@kizuna/drills':
+        specifier: workspace:*
+        version: link:../../packages/drills
       '@kizuna/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
+      '@kizuna/memory':
+        specifier: workspace:*
+        version: link:../../packages/memory
       better-auth:
         specifier: 1.7.29
         version: 1.7.29(@opentelemetry/api@1.10.0)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(next@16.5.0(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@3.2.7(@types/node@22.20.7)(jiti@2.7.0)(jsdom@27.4.0(@noble/hashes@2.4.0))(lightningcss@1.33.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -271,6 +277,9 @@ importers:
       '@kizuna/kernel':
         specifier: workspace:*
         version: link:../kernel
+      '@kizuna/memory':
+        specifier: workspace:*
+        version: link:../memory
       wanakana:
         specifier: 5.3.1
         version: 5.3.1
@@ -331,6 +340,9 @@ importers:
       '@kizuna/account':
         specifier: workspace:*
         version: link:../account
+      '@kizuna/content':
+        specifier: workspace:*
+        version: link:../content
       '@kizuna/contracts':
         specifier: workspace:*
         version: link:../contracts

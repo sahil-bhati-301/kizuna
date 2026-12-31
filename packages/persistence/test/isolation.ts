@@ -9,6 +9,9 @@ import {
   userSettingsRepo,
   type StoredSettings,
 } from '@kizuna/account';
+import type { SessionRecord } from '@kizuna/drills';
+import { getSession, sessionRepo, startSession, type StartSessionDeps } from '@kizuna/drills';
+import { buildReleaseIndex } from '@kizuna/content';
 import {
   exposureRepo,
   getSnapshot,
@@ -268,6 +271,15 @@ const memoryEntries: readonly IsolationEntry[] = [
     method: (tx, s) => traceRepo.getByIds(tx, [s.id]),
   }),
   entry({
+    name: 'memory.memory_trace.getByItems',
+    setup: async (tx) => {
+      const t = await seedTrace(tx);
+      if ((await traceRepo.getByItems(tx, [t])).length !== 1) throw new Error('not readable by A');
+      return t;
+    },
+    method: (tx, s) => traceRepo.getByItems(tx, [s]),
+  }),
+  entry({
     name: 'memory.memory_trace.listForUser',
     setup: seedTrace,
     method: (tx) => traceRepo.listForUser(tx),
@@ -342,6 +354,83 @@ const memoryEntries: readonly IsolationEntry[] = [
       return seeded;
     },
     method: (tx) => getSnapshot(tx, at),
+  }),
+];
+
+// W08-3: drills.session. A's plan, key and progress hold distinctive text.
+type NewSession = Parameters<typeof sessionRepo.insertNew>[1];
+const newSession = (mark: string): NewSession => ({
+  id: randomUUID(),
+  idempotencyKey: `${mark}-key`,
+  mode: 'daily',
+  budgetSeconds: 300,
+  plan: { release: `${mark}-release`, items: [] } satisfies SessionRecord['plan'],
+  seed: 4_294_967_295,
+  plannerVersion: `${mark}-planner`,
+  startedAt: at,
+});
+const seedSession: Setup<NewSession> = async (tx) => {
+  const s = newSession(`a-${randomUUID()}`);
+  await sessionRepo.insertNew(tx, s);
+  if (!(await sessionRepo.getById(tx, s.id)) || !(await sessionRepo.getByKey(tx, s.idempotencyKey)))
+    throw new Error('not readable by A');
+  return s;
+};
+const drillsDeps: StartSessionDeps = {
+  clock: createFixedClock(at),
+  newId: () => randomUUID(),
+  newSeed: () => 1,
+  content: buildReleaseIndex(
+    { semver: '0.0.0', contentSha256: '' },
+    {
+      radical: [],
+      kanji: [],
+      component: [],
+      kanjiComponent: [],
+      reading: [],
+      word: [],
+      wordKanji: [],
+      relation: [],
+      featureTag: [],
+      itemKeyword: [],
+      idRedirect: [],
+    },
+  ),
+};
+const drillsEntries: readonly IsolationEntry[] = [
+  entry({
+    name: 'drills.session.insertNew',
+    setup: seedSession,
+    // A's key: B's insert must succeed, not be swallowed by A's row.
+    method: (tx, s) =>
+      sessionRepo.insertNew(tx, { ...newSession('b-own'), idempotencyKey: s.idempotencyKey }),
+  }),
+  entry({
+    name: 'drills.session.getById',
+    setup: seedSession,
+    method: (tx, s) => sessionRepo.getById(tx, s.id),
+  }),
+  entry({
+    name: 'drills.session.getByKey',
+    setup: seedSession,
+    method: (tx, s) => sessionRepo.getByKey(tx, s.idempotencyKey),
+  }),
+  entry({
+    name: 'drills.startSession',
+    setup: seedSession,
+    // A's key: with an empty release B has nothing to study, and must not get A's session.
+    method: async (tx, s) =>
+      startSession(
+        tx,
+        drillsDeps,
+        { ...(await learnerOf(tx)), retention: 0.9, newPerDayMax: 5, dailyGoal: 10 },
+        { idempotencyKey: s.idempotencyKey, mode: 'daily' },
+      ),
+  }),
+  entry({
+    name: 'drills.getSession',
+    setup: seedSession,
+    method: (tx, s) => getSession(tx, at, s.id).catch((e: Error) => e.name),
   }),
 ];
 
@@ -433,6 +522,7 @@ export const isolationRegistry: readonly IsolationEntry[] = [
       ),
   }),
   ...memoryEntries,
+  ...drillsEntries,
 ];
 
 /** One RLS-enabled table with a user_id column, as `schema.table` identifiers. */

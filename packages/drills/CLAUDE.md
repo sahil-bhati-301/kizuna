@@ -1,6 +1,6 @@
 # drills: rules for Claude
 
-Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1) and the exercises E1, E4 and E5 (W08-2).
+Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3).
 
 ## Public API
 - `@kizuna/drills/grading` (`src/grading/index.ts`): the only entry `apps/web` may import. `@kizuna/drills` (`src/index.ts`) re-exports it.
@@ -9,12 +9,25 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `GRADER_VERSION`: change it with any change that can alter a result, WanaKana updates included (`wanakana` is pinned exactly).
 - `generateExercise(ix, { type, input, itemId }, rng)` returns an `ExerciseSpec` (schema in `contracts`); `buildLessonCard(ix, kanji)` a `LessonCard`. Both pure. `ExerciseUnavailableError`: the release lacks the item, its meanings or enough wrong choices.
 - `putSpecs(tx, specs)` stores specs once each and returns their hashes in the order given; `hashSpec(spec)` is SHA-256 over canonical JSON. Server only. Call `putSpecs` once per transaction (lock order).
+- `planSession(snapshot, content, config, now, seed)` is pure. `PLANNER_VERSION`: change it with any change that can alter a plan.
+- `startSession(tx, deps, learner, { idempotencyKey, mode, budgetMinutes? })` returns `{ session, nextReviewAt }`; `getSession(tx, now, id)`. Server only, on the caller's `UserTx`. `learner` comes from `account.getStudySettings`: `apps/server` passes it in.
+- `sessionRepo` (every method in `isolationRegistry`).
 
 ## Layout
 - `src/grading/`: `index.ts` (types, `grade`), `normalise.ts` (shared helpers), `meaning.ts`, `reading.ts`.
 - `src/grading/` imports only its own folder and `wanakana` (rule `drills-grading-wanakana-only`; tests are exempt).
 - `src/domain/exercises/`: `content.ts` (what is read from the release index), `keys.ts` (answer keys), `options.ts` (choices), `generate.ts`, `lesson-card.ts`, `canonical-json.ts`.
 - `src/infra/exercise-spec-repo.ts` (raw SQL), `src/schema/tables.ts` (drizzle-kit only). The store's test is `packages/persistence/test/exercise-spec.test.ts`.
+
+## Decisions (W08-3)
+- Due means `reviewAt <= now` (Q1a). `OVERDUE`: the second learning day after `reviewAt` has begun.
+- Costs: typed 7 s, choice 4 s, lesson card 20 s. Items are taken in order until one does not fit; later ones never fill the gap, so new kanji appear only when everything due is in the plan.
+- Backlog: due work above twice the budget (for "clear all due": above 400 items) means no new kanji, and graduated items with recall of 50% or more go first. A session holds at most 200 items.
+- The daily limit counts kanji `meaning` traces created since the current learning day began.
+- A new kanji has `traceId: null`: its trace starts with the first answer (Q2a, W08-6). Trace IDs stay on the server.
+- Facets without an exercise (readings, recognition) and items the release lacks are left out.
+- `expired` is not stored: it is an active session older than 7 days (`domain/windows.ts`). Its key still returns it.
+- Two requests with one key: the second waits on the unique key, then reads the first one's session. `putSpecs` runs before the session insert in both, so they cannot deadlock.
 
 ## Decisions (W08-2)
 - Database rows come in no fixed order. Anything from the index that reaches a spec is sorted by content ID or text first, so a seed always gives the same spec and hash.

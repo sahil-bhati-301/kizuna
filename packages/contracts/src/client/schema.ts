@@ -67,13 +67,160 @@ export interface paths {
         patch: operations["updateSettings"];
         trace?: never;
     };
+    "/v1/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Plan and start a study session; the same Idempotency-Key returns the same session */
+        post: operations["startSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A session of the signed-in learner: its plan and progress */
+        get: operations["getSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ExerciseProgress: {
+            answers: number;
+            correct: boolean;
+            firstTryCorrect: boolean | null;
+        };
+        ExerciseSpec: {
+            /** @constant */
+            input: "choice";
+            readonly key: {
+                correctOptionId: string;
+                /** @constant */
+                kind: "choice";
+            };
+            readonly options: {
+                id: string;
+                /** @enum {string} */
+                relation: "correct" | "random";
+                text: string;
+            }[];
+            readonly prompt: {
+                text: string;
+            };
+            /** @constant */
+            type: "E1";
+            /** @constant */
+            version: 1;
+        } | {
+            /** @constant */
+            input: "typed";
+            readonly key: {
+                readonly accept: string[];
+                /** @constant */
+                kind: "meaning";
+                readonly rejects?: string[];
+            };
+            readonly prompt: {
+                text: string;
+            };
+            /** @constant */
+            type: "E1";
+            /** @constant */
+            version: 1;
+        } | {
+            /** @constant */
+            input: "typed";
+            readonly key: {
+                readonly accept: string[];
+                readonly altValid?: string[];
+                /** @constant */
+                kind: "reading";
+            };
+            readonly prompt: {
+                gloss?: string;
+                text: string;
+            };
+            /** @constant */
+            type: "E4";
+            /** @constant */
+            version: 1;
+        } | {
+            /** @constant */
+            input: "choice";
+            readonly key: {
+                correctOptionId: string;
+                /** @constant */
+                kind: "choice";
+            };
+            readonly options: {
+                id: string;
+                /** @enum {string} */
+                relation: "correct" | "random";
+                text: string;
+            }[];
+            readonly prompt: {
+                text: string;
+            };
+            /** @constant */
+            type: "E5";
+            /** @constant */
+            version: 1;
+        } | {
+            /** @constant */
+            input: "typed";
+            readonly key: {
+                readonly accept: string[];
+                /** @constant */
+                kind: "meaning";
+                readonly rejects?: string[];
+            };
+            readonly prompt: {
+                text: string;
+            };
+            /** @constant */
+            type: "E5";
+            /** @constant */
+            version: 1;
+        };
         Health: {
             /** @constant */
             status: "ok";
+        };
+        LessonCard: {
+            kanji: string;
+            keyword: string;
+            readonly meanings: string[];
+            readonly readings: {
+                kana: string;
+                /** @enum {string} */
+                kind: "on" | "kun";
+                okurigana: string | null;
+            }[];
+            readonly words: {
+                gloss: string;
+                reading: string;
+                text: string;
+            }[];
         };
         Me: {
             entitlements: string[];
@@ -111,6 +258,45 @@ export interface components {
             };
             /** @enum {string} */
             status: "ready" | "not_ready";
+        };
+        Session: {
+            completedAt: string | null;
+            /** Format: uuid */
+            id: string;
+            items: components["schemas"]["SessionItem"][];
+            /** @enum {string} */
+            mode: "daily";
+            progress: {
+                [key: string]: components["schemas"]["ExerciseProgress"];
+            };
+            /** Format: date-time */
+            startedAt: string;
+            /** @enum {string} */
+            status: "active" | "completed" | "expired";
+        };
+        SessionExercise: {
+            id: string;
+            spec: components["schemas"]["ExerciseSpec"];
+        };
+        SessionItem: {
+            exercises: components["schemas"]["SessionExercise"][];
+            /** @enum {string} */
+            facet: "meaning" | "context" | "word_meaning";
+            itemId: string;
+            /** @enum {string} */
+            itemType: "kanji" | "word";
+            lessonCard: components["schemas"]["LessonCard"] | null;
+            /** @enum {string} */
+            reason: "DUE" | "OVERDUE" | "NEW";
+        };
+        StartSession: {
+            budgetMinutes?: number;
+            /** @constant */
+            mode: "daily";
+        };
+        StartSessionResult: {
+            nextReviewAt: string | null;
+            session: components["schemas"]["Session"] | null;
         };
         UpdateSettings: {
             /** @constant */
@@ -304,6 +490,126 @@ export interface operations {
             };
             /** @description Error (RFC 9457 problem details) */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startSession: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StartSession"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartSessionResult"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

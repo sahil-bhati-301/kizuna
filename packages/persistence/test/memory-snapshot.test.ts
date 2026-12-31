@@ -108,6 +108,20 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
       expect(await traceOf(u, id!)).toMatchObject({ nEff: 0, nEffAt: null, priorP: 0.5 });
     });
 
+    it('startTraces also returns the traces that were there already (W08-3)', async () => {
+      const u = randomUUID();
+      const items = ['海', '日', '森'].map((itemId): LessonItem => ({
+        itemType: 'kanji',
+        itemId,
+        facet: 'meaning',
+      }));
+      const first = await as(u, (tx) => startTraces(tx, deps, learner(u), [items[1]!]));
+      expect(first.existing).toEqual([]);
+      const second = await as(u, (tx) => startTraces(tx, deps, learner(u), items));
+      expect(second.created.map((t) => t.itemId)).toEqual(['海', '森']);
+      expect(second.existing).toEqual(first.created);
+    });
+
     it('typed adds 1 and multiple choice 0.5, right or wrong, faded in between', async () => {
       const u = randomUUID();
       const [id] = await lesson(u);
@@ -214,7 +228,11 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
         id: unrated,
         ...items[0],
         stage: 'learning',
+        state: 'learning',
+        step: 'mc',
+        startedAt: T0,
         dueAt: unratedRow.dueAt,
+        reviewAt: unratedRow.dueAt,
         belief: {
           recall: 0.5,
           alpha: 1,
@@ -231,7 +249,16 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
       const r = (1 + ((0.9 ** (-1 / d) - 1) * 6) / w[2]!) ** -d;
       const kappa = 2 + Math.exp(-0.1);
       const second = traces.find((t) => t.id === rated)!;
-      expect(second).toMatchObject({ ...items[1], stage: 'young', dueAt: row.dueAt });
+      expect(second).toMatchObject({
+        ...items[1],
+        stage: 'young',
+        state: 'graduated',
+        dueAt: row.dueAt,
+        // At the default target of 90% that is S days after the answer, to the millisecond.
+        reviewAt: new Date(T0.getTime() + Math.ceil(row.stability! * DAY)),
+      });
+      const lower = await as(u, (tx) => getSnapshot(tx, day(6), { retention: 0.8 }));
+      expect(lower.traces.find((t) => t.id === rated)!.reviewAt > second.reviewAt).toBe(true);
       expect(second.belief.recall).toBeCloseTo(r, 6);
       expect(second.belief.alpha).toBeCloseTo(r * kappa, 6);
       expect(second.belief.beta).toBeCloseTo((1 - r) * kappa, 6);
