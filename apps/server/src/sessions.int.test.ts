@@ -282,8 +282,8 @@ describe.skipIf(!run)('/v1/sessions', () => {
       `UPDATE identity.user_settings SET daily_goal_minutes = '5' WHERE user_id = ANY($1)`,
       [[A, B]],
     );
-    // S of one day, reviewed now: due tomorrow. 107 reviews of 8.555547 s and two new kanji make
-    // 940.2 of the 945 s that a goal of five minutes allows in a week; a third does not fit.
+    // S of one day, reviewed now: due tomorrow. 83 reviews of 8.555547 s and two new kanji make
+    // 734.8 of the 735 s that a goal of five minutes allows in a week; a third does not fit.
     await owner.query(
       `INSERT INTO memory.memory_trace
          (id, user_id, item_type, item_id, facet, state, stability, difficulty, last_review_at,
@@ -292,7 +292,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
        SELECT gen_random_uuid(), $1, 'kanji', k, 'meaning', 'review', 1, 5, $2, $2, 1, 0.5,
               'typed', 'lesson', '{}', 'test', $2::timestamptz - interval '30 days', $2
          FROM unnest($3::text[]) AS k`,
-      [A, T0, more.slice(0, 107)],
+      [A, T0, more.slice(0, 83)],
     );
     const newItems = async (user: string) =>
       (await start(user)).session!.items.filter((i) => i.reason === 'NEW').length;
