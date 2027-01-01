@@ -45,9 +45,9 @@ export function HelpSheet({
       <section>
         <h3 className="mb-2 font-semibold">Typing a reading</h3>
         <p className="text-sm">
-          Type it the way it sounds in our letters, and it turns into kana: <Key>ka</Key> becomes{' '}
-          <Ja>か</Ja>. A Japanese keyboard works too. You can always use hiragana, also for words in
-          katakana.
+          Type it the way it sounds in English letters, and it turns into kana: <Key>ka</Key>{' '}
+          becomes <Ja>か</Ja>. A Japanese keyboard works too. You can always use hiragana, also for
+          words in katakana.
         </p>
         <ul className="mt-3 divide-y divide-border">
           {TYPING.map((row) => (

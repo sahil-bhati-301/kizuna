@@ -99,7 +99,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 
 - A `repeat` (the question was already answered in this session) of an item that had graduated when the session was planned is practice: saved, but it does not change the schedule (Q1a). In Learning and for new items every typed answer counts.
 - `isPractice` uses only the answer's flags (`repeat`, and `attempt` since W11-1) and `PlannedItem.graduated`, never the trace as it is now, progress or earlier answers, so the order of arrival does not matter.
-- `graduated` is absent in `planner-0` and `planner-1` plans, which means false, and it is not in the API. Progress and the summary count practice like any answer.
+- `graduated` is absent in `planner-0` and `planner-1` plans, which means false. The API passes it on since W11-2, for "Why this?". Progress and the summary count practice like any answer.
 
 ## Decisions (W09-1)
 

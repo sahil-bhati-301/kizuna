@@ -134,6 +134,25 @@ describe('the reading field (W11-2)', () => {
     expect(field().value).toBe('カあした');
   });
 
+  it('undo and redo go through the steps, with the cursor where it was', async () => {
+    const user = userEvent.setup();
+    expect(await typed('kana')).toEqual(['k', 'か', 'かn', 'かな']);
+    field().setSelectionRange(1, 1);
+    await user.keyboard('i{Control>}z{/Control}');
+    expect(field().value).toBe('かな');
+    await user.keyboard('{Control>}zz{/Control}');
+    expect(field().value).toBe('か');
+    expect(caret()).toEqual([1, 1]);
+    await user.keyboard('{Control>}{Shift>}z{/Shift}y{/Control}');
+    expect(field().value).toBe('かな');
+    expect(caret()).toEqual([2, 2]);
+    await user.keyboard('{Control>}zzzzzzzz{/Control}');
+    expect(field().value).toBe('');
+    // A new letter after an undo starts from there.
+    await user.keyboard('su{Control>}y{/Control}');
+    expect(field().value).toBe('す');
+  });
+
   it('every example of the help gives what it says', () => {
     for (const { romaji, example } of TYPING)
       expect(

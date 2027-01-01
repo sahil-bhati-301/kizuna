@@ -1,9 +1,9 @@
 # STATUS
 
-Phase 1 · Week W11 (Session client): approved, 5 WPs, W11-5, W11-1 and W11-3 done · Updated: W11-3 (2027-01-01)
+Phase 1 · Week W11 (Session client): approved, 5 WPs, W11-5, W11-1, W11-3 and W11-2 done · Updated: W11-2 (2027-01-01)
 
 ## Next step
-- Start W11-2 (/wp W11-2), then W11-4: one at a time, each merged before the next starts. The owner asked for all of them on 2027-01-01, all recommendations taken; stop only for what needs the owner. Plan: docs/plan/weeks/W11.md.
+- Start W11-4 (/wp W11-4), the last one of the week. The owner asked for all of them on 2027-01-01, all recommendations taken; stop only for what needs the owner. Plan: docs/plan/weeks/W11.md.
 - The workload gate passes on all three parts (94.5% within time, recall 88%, 387 kanji) and **blocks CI**. Without the assumption of ADR-0003 recall is 75%. Figures: docs/plan/adr/ADR-0002-launch-facet-set.md, last update.
 
 ## Active WPs
@@ -16,7 +16,7 @@ Phase 1 · Week W11 (Session client): approved, 5 WPs, W11-5, W11-1 and W11-3 do
 - `memory`: `startTraces`, `recordReviews`, `getSnapshot`, `getAnswerSpeeds`. Lock order in `recordReviews`: engine version set, traces by ID, keys ascending. Check IDs and dates before calling; a trace ID that is not a UUID fails the whole batch.
 - `drills`: `selectItems` (pure, `domain/select.ts`), `planSession` (pure, `domain/planner.ts`), `sequence` (pure, `domain/sequence.ts`), `startSession`, `getSession`, `submitAnswers`, `completeSession`; `grade` in `drills/grading`. Session screen: apps/web `features/session`; the shared rules (put a miss back, pacing) are in `drills/session`. Browser test: apps/web/e2e/session.spec.ts.
 - `drills` may import `memory`, `content` and `kernel`, not `account`; `apps/server` passes in retention, goal, daily limit and learning days.
-- Marking (W11-5): `GRADER_VERSION` is `grading-2`; `kanaWhileTyping` in `drills/grading` is for the reading field (W11-2).
+- Marking (W11-5): `GRADER_VERSION` is `grading-2`; `kanaWhileTyping` in `drills/grading` is used by `KanaField` in apps/web (W11-2).
 - Planner: `PLANNER_VERSION` is `planner-10`; golden plans change only with a new version. A failed property test prints how to repeat it (packages/drills/CLAUDE.md). The simulated learners' values are fixed; a change needs an ADR.
 - New kanji (W10-1): `defaultTrack`, `offerNew`; `lesson` on each new item of a session, for the lesson screen. After a change of the track run `pnpm sim:snapshot`.
 - Words (W10-2): `curriculumWords`, `waitingWords`, `offerWords`, `isCurriculumWord` (for `kanjiMastery`); turns in `selectItems`; `wordsStarted` in the summary.
@@ -24,6 +24,7 @@ Phase 1 · Week W11 (Session client): approved, 5 WPs, W11-5, W11-1 and W11-3 do
 - Lesson screen (W10-3): `features/kanji` in apps/web; late files must move nothing on the card (apps/web/CLAUDE.md, "Lesson card").
 - Skipping a kanji (W10-6): `markKnown`, `startTraces` with `source: 'self_report'`, `SnapshotTrace.source`, `skippedBy`, `itemActionRoute`. Further item actions (W13-3) go on the same route.
 - Answers in the browser (W11-3): `useAnswers()` gives `store` and `outbox`; `resumeSession` plays kept answers again through the reducer, so new session rules go there. An answer with `attempt: 2` never counts for the schedule (W11-1).
+- Keys on the session screen (W11-2): switch every new one off while the help is open; a new reason code needs a sentence in `why-this.tsx`.
 - Teaching again (W10-5): `SnapshotTrace.missedDays`, reason `RETEACH`, `RETEACH_AFTER_DAYS`; the card is a `lesson` exposure. Report the gate with and without `--reteach 0`.
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`.
 

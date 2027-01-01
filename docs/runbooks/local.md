@@ -53,6 +53,16 @@ Open <http://localhost:3000>. Ask for a sign-in link with any email address, eve
 5. If you know a new kanji already, press **I already know this** on its card. Its questions leave the session, and the app asks you about it once, about two weeks later. It does not count towards the five new ones a day.
 6. A few days later, once you remember the kanji of a common word, the word joins your sessions with a card of its own.
 
+### Check typing, help and “Why this?”
+
+Questions about the reading of a word come once words join your sessions (step 6 above).
+
+1. Type a reading in English letters, such as `nihonjin`. Kana appear as you type; an n at the end stays an n until you press **Check**.
+2. Put the cursor in the middle and correct something. The cursor stays where you type, and Ctrl+Z takes back your last step.
+3. If you have a Japanese keyboard, type the same word with it. The Enter that accepts a suggestion must not send the answer.
+4. Press **Help**, or the `?` key outside a text field. Close it with Esc: you are back where you were.
+5. After an answer, press **Why this?**. Does the sentence make sense?
+
 ### Check that no answer gets lost
 
 1. Start a session and answer two or three questions, one of them wrong.

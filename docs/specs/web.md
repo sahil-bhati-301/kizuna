@@ -49,7 +49,8 @@ Implemented as an explicit state machine (XState or a typed reducer). → arch �
 
 ### Input
 
-- WanaKana is bound to answer fields so romaji becomes kana while typing. Native IME input also works. → arch §7.1
+- In the reading field romaji becomes kana while typing, with our own `kanaWhileTyping` and not by binding WanaKana to the field (W11-2, 2027-01-01). Native IME input also works: while a keyboard composes, the text is left alone. → arch §7.1
+- The field keeps its own undo and redo. The meaning field never changes what is typed.
 - The iOS and Android keyboards are part of the test matrix. → arch §7.1
 
 ### Layout
@@ -57,7 +58,7 @@ Implemented as an explicit state machine (XState or a typed reducer). → arch �
 - Mobile-first. → arch §7.1
 - Mobile: bottom tab bar (Home, Study, Insights, Progress, Profile). Desktop: sidebar. → arch §7.1
 - The drill screen is full-bleed. → arch §7.1
-- Drill keyboard shortcuts: `Enter` submits, `1–6` picks an option, `Space` continues, `?` opens help. → arch §7.1
+- Drill keyboard shortcuts: `Enter` submits, `1–6` picks an option, `Space` continues, `?` opens help, except in a text field. A Help button does the same. → arch §7.1
 
 ### Accessibility
 

@@ -1,6 +1,14 @@
 import { kanaWhileTyping } from '@kizuna/drills/grading';
 import { Input, type InputProps } from '@kizuna/ui';
-import { useLayoutEffect, useReducer, useRef, type ChangeEvent } from 'react';
+import { useLayoutEffect, useReducer, useRef, type ChangeEvent, type KeyboardEvent } from 'react';
+
+/** The end of what differs in `text`, seen from `other`: there the cursor belongs after an undo. */
+function endOfChange(text: string, other: string): number {
+  let same = 0;
+  while (same < Math.min(text.length, other.length) && text.at(-1 - same) === other.at(-1 - same))
+    same++;
+  return text.length - same;
+}
 
 /** Where the letters start that are not kana yet; a space counts, as readings have none. */
 const LATIN = /[a-z\uff41-\uff5a\uff21-\uff3a\-\uff0d\s]/i;
@@ -18,11 +26,13 @@ export function typeKana(before: string): string {
  * A text field that turns romaji into kana while typing. Only the text before the cursor changes,
  * and only after something was typed or pasted: not while a keyboard is composing (Japanese ones,
  * and on Android Latin ones too), and not after deleting or undoing. What stays Latin is read as
- * kana when the answer is marked.
+ * kana when the answer is marked. It keeps its own steps for undo and redo, as a browser forgets its
+ * own when a page changes the text.
  */
 export function KanaField({
   value,
   onText,
+  onKeyDown: onOtherKey,
   ...props
 }: Omit<InputProps, 'value' | 'onChange' | 'type'> & {
   value: string;
@@ -31,6 +41,8 @@ export function KanaField({
   const field = useRef<HTMLInputElement | null>(null);
   const isComposing = useRef(false);
   const caret = useRef<number | null>(null);
+  const history = useRef<{ texts: string[]; at: number }>(null);
+  history.current ??= { texts: [value], at: 0 };
   // Typing a space leaves the text as it was; React must still put the field right.
   const [, render] = useReducer((n: number) => n + 1, 0);
 
@@ -39,6 +51,29 @@ export function KanaField({
     field.current?.setSelectionRange(caret.current, caret.current);
     caret.current = null;
   });
+
+  /** What a keyboard composes is one step, kept when it is done. */
+  function remember(text: string) {
+    const { texts, at } = history.current!;
+    if (isComposing.current || texts[at] === text) return;
+    history.current = { texts: [...texts.slice(0, at + 1), text], at: at + 1 };
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    onOtherKey?.(event);
+    const key = event.key.toLowerCase();
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || isComposing.current) return;
+    if (key !== 'z' && key !== 'y') return;
+    event.preventDefault();
+    const { texts, at } = history.current!;
+    const next = key === 'y' || event.shiftKey ? at + 1 : at - 1;
+    const text = texts[next];
+    if (text === undefined) return;
+    history.current = { texts, at: next };
+    caret.current = endOfChange(text, texts[at]!);
+    render();
+    onText(text);
+  }
 
   function onChange(event: ChangeEvent<HTMLInputElement>) {
     const { value: text, selectionStart } = event.target;
@@ -52,6 +87,7 @@ export function KanaField({
       caret.current = kana.length;
       render();
     }
+    remember(next);
     onText(next);
   }
 
@@ -67,11 +103,13 @@ export function KanaField({
       lang="ja"
       value={value}
       onChange={onChange}
+      onKeyDown={onKeyDown}
       onCompositionStart={() => {
         isComposing.current = true;
       }}
-      onCompositionEnd={() => {
+      onCompositionEnd={({ currentTarget }) => {
         isComposing.current = false;
+        remember(currentTarget.value);
       }}
     />
   );
