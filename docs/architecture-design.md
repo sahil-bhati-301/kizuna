@@ -759,7 +759,7 @@ The planner is a pure function, `plan(snapshot, content, config, now, seed)`. Th
 - **Content delivery.** A release manifest points at static JSON chunks: per-level bundles plus per-kanji detail. They sit on a CDN with immutable caching and are cached in IndexedDB. Session plans reference content only by ID. *Changed 2026-12-31 (W10-4): sessions carry their texts and accepted answers, so that a session always works and both sides grade with the same key; the files are used only for the extra details of a kanji.*
 - **Session resilience.**
   - The whole plan is fetched up front, and grading is local.
-  - Answers are buffered in IndexedDB and flushed every 5 answers, on visibility change, and at session end. Each carries a client UUID idempotency key.
+  - Answers are buffered in IndexedDB and flushed every 5 answers, on visibility change, and at session end. Each carries a client UUID idempotency key. *Changed 2027-01-01 (W11-3): each answer is stored and then sent at once, so that fewer answers are ever at risk and the server's verdict arrives while the feedback is still on the screen. Unsaved answers are also sent when the app is opened, when the network is back, and on visibility change.*
   - A session resumes after a reload, which suits flaky mobile networks and lays the groundwork for PWA offline mode.
 - **Japanese text.**
   - Every Japanese span carries `lang="ja"`. Without it, Han unification can render Chinese glyph forms (直 and 骨 look different).

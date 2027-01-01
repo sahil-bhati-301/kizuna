@@ -53,6 +53,15 @@ Open <http://localhost:3000>. Ask for a sign-in link with any email address, eve
 5. If you know a new kanji already, press **I already know this** on its card. Its questions leave the session, and the app asks you about it once, about two weeks later. It does not count towards the five new ones a day.
 6. A few days later, once you remember the kanji of a common word, the word joins your sessions with a card of its own.
 
+### Check that no answer gets lost
+
+1. Start a session and answer two or three questions, one of them wrong.
+2. Turn off the network. On your own computer the website itself runs there, so turning off Wi-Fi is not enough: press F12, open the **Network** tab and pick **Offline** in the list that says "No throttling".
+3. Answer two more questions. The page says that your answers are not saved yet, and that they are kept on this device.
+4. Close the tab, open a new one, and go to <http://localhost:3000/home>. (A new tab is online again.)
+5. Home says how many questions are left. Press **Continue**: you are at the same place, and the question you missed still comes back.
+6. Finish the session. The summary counts every answer once, and Home shows **Start studying** again.
+
 ### Check the lesson screen
 
 Do this for the kanji of lessons 1 to 3. At five new kanji a day this takes a few days; the card says which lesson it is.

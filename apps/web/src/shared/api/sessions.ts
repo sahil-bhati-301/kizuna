@@ -14,13 +14,14 @@ export type SessionSummary = Schemas['SessionSummary'];
 
 /**
  * POST /v1/sessions. The key stays the same until a request succeeds, so a double click or a retry
- * after a lost reply never makes a second session.
+ * after a lost reply never makes a second session. `before` is waited for first.
  */
-export function useStartSession() {
+export function useStartSession(before: () => Promise<void>) {
   const api = useApiClient();
   const key = useRef<string | null>(null);
   return useMutation({
     mutationFn: async () => {
+      await before();
       key.current ??= crypto.randomUUID();
       const { data, response } = await api.POST('/v1/sessions', {
         params: { header: { 'Idempotency-Key': key.current } },
@@ -40,39 +41,49 @@ const SEND_TIMEOUT_MS = 20_000;
 const MARK_TIMEOUT_MS = 10_000;
 
 /**
- * GET /v1/sessions/{id}, read once: afterwards the screen itself knows what was answered.
- * `answersSent` is waited for first, so that the progress includes them.
+ * GET /v1/sessions/{id}, read once: afterwards the screen itself knows what was answered. `kept` is
+ * what the device knows about it, read after the reply so that it is not older than the progress.
  */
-export function useStudySession(id: string, answersSent: () => Promise<void>) {
+export function useStudySession<T>(userId: string, id: string, readKept: () => Promise<T>) {
   const api = useApiClient();
   return useQuery({
-    queryKey: ['session', id],
+    queryKey: ['session', id, userId],
     staleTime: Infinity,
     // Not kept once the screen is left: coming back must show the answers given since.
     gcTime: 0,
-    queryFn: async (): Promise<StudySession> => {
-      await answersSent();
+    queryFn: async (): Promise<{ session: StudySession; kept: T }> => {
       const { data, response } = await api.GET('/v1/sessions/{id}', { params: { path: { id } } });
       if (!data) throw new ApiStatusError(response.status);
-      return data;
+      return { session: data, kept: await readKept() };
     },
   });
 }
 
-/** POST /v1/sessions/{id}/answers. Rejects with `ApiStatusError`, or the network's own error. */
-export function useSendAnswers(id: string) {
+/**
+ * POST /v1/sessions/{id}/answers. Rejects with `ApiStatusError`, or the network's own error. If
+ * somebody else has signed in since, in another tab, the server does not find this learner's
+ * session: that is a 401 here, because the answers are still good.
+ */
+export function useSendAnswers(userId: string) {
   const api = useApiClient();
   return useCallback(
-    async (answers: SubmittedAnswer[]): Promise<AnswerOutcome[]> => {
+    async (id: string, answers: SubmittedAnswer[]): Promise<AnswerOutcome[]> => {
       const { data, response } = await api.POST('/v1/sessions/{id}/answers', {
         params: { path: { id } },
         body: { answers },
         signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+        // The request goes on when the page is closed.
+        keepalive: true,
       });
-      if (!data) throw new ApiStatusError(response.status);
-      return data.answers;
+      if (data) return data.answers;
+      if (response.status === 404) {
+        const me = await api.GET('/v1/me', { signal: AbortSignal.timeout(SEND_TIMEOUT_MS) });
+        if (!me.data) throw new ApiStatusError(me.response.status);
+        if (me.data.user.id !== userId) throw new ApiStatusError(401);
+      }
+      throw new ApiStatusError(response.status);
     },
-    [api, id],
+    [api, userId],
   );
 }
 

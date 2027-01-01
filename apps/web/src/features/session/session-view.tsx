@@ -3,30 +3,36 @@
 import type { AnswerResponse } from '@kizuna/drills/grading';
 import { Alert, Button } from '@kizuna/ui';
 import Link from 'next/link';
-import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
-import {
-  ApiStatusError,
-  useMarkKnown,
-  useSendAnswers,
-  useStudySession,
-  type StudySession,
-} from '../../shared/api';
-import { AnswerOutbox, answersSent, rememberOutbox, type OutboxStatus } from './answer-outbox';
+import { useCallback, useEffect, useReducer, useRef, useSyncExternalStore } from 'react';
+import { ApiStatusError, useMarkKnown, useStudySession, type StudySession } from '../../shared/api';
+import type { KeptAnswer } from './answer-store';
+import { useAnswers, useOutboxStatus } from './answers-provider';
 import { FeedbackPanel, resultSentence } from './feedback';
 import { LessonCard } from './lesson-card';
 import { Question, SecondTry } from './question';
-import { exercisesLeft, initialState, sessionReducer } from './session-machine';
+import { resumeSession } from './resume-session';
+import { SaveNotice } from './save-notice';
+import { exercisesLeft, sessionReducer, type SessionAction } from './session-machine';
 import { Summary } from './summary';
 import { WordCard } from './word-card';
 
 export function SessionView({ id }: { id: string }) {
-  const query = useStudySession(
-    id,
-    useCallback(() => answersSent(id), [id]),
-  );
-  if (query.data?.status === 'expired')
+  const { userId, store, outbox } = useAnswers();
+  const query = useStudySession(userId, id, async () => {
+    const kept = await store.answersOf(userId, id);
+    // Another tab may have left some: the summary must wait for them too.
+    await outbox.takeUp();
+    void outbox.flush();
+    return kept;
+  });
+  const status = query.data?.session.status;
+  useEffect(() => {
+    // Finished on another device, or too old: nothing to continue here.
+    if (status === 'completed' || status === 'expired') void store.finish(userId, id);
+  }, [status, store, userId, id]);
+  if (status === 'expired')
     return <Problem>This session is more than a week old. Start a new one from Home.</Problem>;
-  if (query.data) return <RunningSession session={query.data} />;
+  if (query.data) return <RunningSession {...query.data} />;
   if (query.error) {
     const { error } = query;
     if (error instanceof ApiStatusError && [400, 404].includes(error.status))
@@ -52,23 +58,39 @@ const Problem = ({ children }: { children: string }) => (
   </div>
 );
 
-function RunningSession({ session }: { session: StudySession }) {
-  const [state, dispatch] = useReducer(sessionReducer, initialState, (loading) =>
-    sessionReducer(loading, { type: 'loaded', session }),
-  );
-  const send = useSendAnswers(session.id);
-  const [outbox] = useState(
+function RunningSession({ session, kept }: { session: StudySession; kept: readonly KeptAnswer[] }) {
+  const [state, dispatch] = useReducer(sessionReducer, null, () => resumeSession(session, kept));
+  const { userId, store, outbox } = useAnswers();
+  const pendingHere = () => outbox.pendingOf(session.id);
+  const pending = useSyncExternalStore(outbox.subscribe, pendingHere, pendingHere);
+  const { failing } = useOutboxStatus();
+
+  const latest = useRef(state);
+  useEffect(() => {
+    latest.current = state;
+  }, [state]);
+  useEffect(
     () =>
-      new AnswerOutbox(send, (outcome) => {
-        if (outcome.status !== 'rejected')
-          dispatch({
-            type: 'confirmed',
-            answerKey: outcome.idempotencyKey,
-            correct: outcome.correct,
-          });
+      outbox.onOutcome((sessionId, outcome) => {
+        if (sessionId !== session.id || outcome.status === 'rejected') return;
+        const { idempotencyKey: answerKey, correct } = outcome;
+        const confirmed: SessionAction = { type: 'confirmed', answerKey, correct };
+        // Kept only if it changes something: a late verdict must not do so after a reload either.
+        if (sessionReducer(latest.current, confirmed) !== latest.current)
+          void store.setVerdict(userId, session.id, answerKey, correct);
+        dispatch(confirmed);
       }),
+    [outbox, store, userId, session.id],
   );
-  const status = useSyncExternalStore(outbox.subscribe, outbox.getStatus, outbox.getStatus);
+
+  const left = exercisesLeft(state);
+  useEffect(() => {
+    if (session.status === 'active') void store.open(userId, session, left);
+  }, [store, userId, session, left]);
+  const onCompleted = useCallback(
+    () => void store.finish(userId, session.id),
+    [store, userId, session.id],
+  );
 
   const { phase } = state;
   const marking = useMarkKnown();
@@ -98,8 +120,7 @@ function RunningSession({ session }: { session: StudySession }) {
       if (!step) return;
       const idempotencyKey = crypto.randomUUID();
       dispatch({ type: 'answered', answerKey: idempotencyKey, response });
-      rememberOutbox(session.id, outbox);
-      outbox.add({
+      outbox.add(session, {
         idempotencyKey,
         exerciseId: step.exercise.id,
         occurredAt: new Date().toISOString(),
@@ -113,10 +134,8 @@ function RunningSession({ session }: { session: StudySession }) {
         repeat: step.repeat,
       });
     },
-    [step, phase, outbox, session.id],
+    [step, phase, outbox, session],
   );
-
-  const left = exercisesLeft(state);
 
   return (
     // The height of the screen without the padding of the frame.
@@ -135,7 +154,7 @@ function RunningSession({ session }: { session: StudySession }) {
         {phase === 'retrying' ? <SecondTry firstTry={state.firstTry} /> : null}
         {phase === 'feedback' ? resultSentence(state.step.exercise.spec, state.feedback) : null}
       </p>
-      <SaveNotice status={status} />
+      <SaveNotice here={`/study/${session.id}`} />
       {phase === 'lesson' && state.step.item.lessonCard ? (
         <LessonCard
           key={state.step.item.itemId}
@@ -177,9 +196,10 @@ function RunningSession({ session }: { session: StudySession }) {
         {phase === 'summary' ? (
           <Summary
             session={session}
-            allSaved={status.pending === 0}
-            failing={status.failing}
-            onRetry={outbox.retryNow}
+            allSaved={pending === 0}
+            failing={failing}
+            onRetry={() => void outbox.flush()}
+            onCompleted={onCompleted}
           />
         ) : null}
       </div>
@@ -190,22 +210,6 @@ function RunningSession({ session }: { session: StudySession }) {
 /** 409: another tab or device has answered a question about it meanwhile. */
 const problemOf = (error: Error | null): 'failed' | 'started' | null =>
   error && (error instanceof ApiStatusError && error.status === 409 ? 'started' : 'failed');
-
-function SaveNotice({ status: { failing, lost } }: { status: OutboxStatus }) {
-  return (
-    <>
-      {failing ? (
-        <Alert>Your answers are not saved yet. We keep trying. Please leave this page open.</Alert>
-      ) : null}
-      {lost > 0 ? (
-        <Alert tone="error">
-          {lost === 1 ? 'One answer' : `${lost} answers`} could not be saved. The session may be too
-          old, or no longer available.
-        </Alert>
-      ) : null}
-    </>
-  );
-}
 
 /** Space continues, wherever the focus is; a focused button or link already handles it itself. */
 function useSpaceToContinue(active: boolean, onContinue: () => void) {

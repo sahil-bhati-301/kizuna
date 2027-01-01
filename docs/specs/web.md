@@ -34,10 +34,12 @@ Implemented as an explicit state machine (XState or a typed reducer). → arch �
 ### Session resilience
 
 - The whole plan is fetched up front; grading is local. → arch §7.1
-- Answers are buffered in IndexedDB. → arch §7.1
-- Flush triggers: every 5 answers, on visibility change, and at session end. → arch §7.1
+- Answers are buffered in IndexedDB until the session is finished. → arch §7.1
+- Each answer is stored first and then sent at once (W11-3 Q1 a, 2027-01-01; before: every 5 answers). Unsaved ones are also sent when a signed-in page opens, when the network is back, and on visibility change. → arch §7.1
+- Kept answers belong to one learner. A 401 keeps them; 400, 404 and 410 drop them, and the learner is told. Sign-out deletes the saved ones and keeps the unsaved ones on the device (Q3 a).
 - Each answer carries a client UUID idempotency key. → arch §7.1
-- A session resumes after a reload. → arch §7.1
+- A session resumes after a reload: the plan and the kept answers are played again through the same reducer. On another device the server's progress decides. → arch §7.1
+- Home and Study offer "Continue" in the same browser for 12 hours after the start of the session (Q2 a); its link works for 7 days.
 
 ### Japanese text
 

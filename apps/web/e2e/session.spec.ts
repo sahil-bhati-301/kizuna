@@ -254,7 +254,10 @@ test('a wrong choice and a wrong typed answer come back later', async ({ page })
   ]);
 });
 
-test('an answer given while the network is down is saved exactly once', async ({ page }) => {
+test('answers given while the network is down are saved exactly once, also if the tab is closed', async ({
+  page,
+  context,
+}) => {
   const email = 'offline@example.test';
   await signUp(page, email);
   await start(page);
@@ -274,9 +277,41 @@ test('an answer given while the network is down is saved exactly once', async ({
   await page.unroute('**/api/v1/sessions/*/answers');
   await expect(page.getByText(/Your answers are not saved yet/)).toBeHidden({ timeout: 15_000 });
 
-  await finish(page);
-  await expect(fact(page, 'Answers')).toHaveText('10');
-  expect(await reviewsOf(await userId(email))).toHaveLength(10);
+  // W11-3: two more without a network, one of them wrong, and the tab is closed.
+  const id = await userId(email);
+  const before = (await reviewsOf(id)).length;
+  await context.setOffline(true);
+  // A card with its choice, and the next card.
+  for (let i = 0; i < 3; i++) await passStep(page, await shown(page));
+  const missed = await shown(page);
+  const wrong = (await options(page).allInnerTexts())
+    .map((t) => t.replace(/^\d\s*/, ''))
+    .find((t) => t !== missed.keyword)!;
+  await choose(page, wrong);
+  await verdict(page, 'Not quite');
+  await resume(page);
+  await expect(page.getByText(/They are also kept on this device/)).toBeVisible();
+  const left = await page.getByText(/^\d+ left$/).innerText();
+  await page.close();
+  expect(await reviewsOf(id)).toHaveLength(before);
+
+  await context.setOffline(false);
+  const again = await context.newPage();
+  await again.goto('/home');
+  await expect(again.getByText(`with ${left.replace(' left', ' questions')} left.`)).toBeVisible();
+  await expect.poll(async () => (await reviewsOf(id)).length).toBe(before + 2);
+  expect(await seriousIssues(again)).toEqual([]);
+  await again.getByRole('link', { name: 'Continue' }).click();
+  await expect(again.getByText(left)).toBeVisible();
+  const rest = await finish(again);
+  expect(rest.filter((s) => s.kanji === missed.kanji).map((s) => s.kind)).toEqual([
+    'choice',
+    'typed',
+  ]);
+  await expect(fact(again, 'Answers')).toHaveText('11');
+  expect(await reviewsOf(id)).toHaveLength(11);
+  await again.getByRole('link', { name: 'Back to Home' }).click();
+  await expect(again.getByRole('button', { name: 'Start studying' })).toBeVisible();
 });
 
 test('a known kanji is skipped, also after a reload; then a word joins in turn with new kanji', async ({
