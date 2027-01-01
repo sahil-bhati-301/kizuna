@@ -457,8 +457,8 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
     it('an answer from before the start is saved and schedules nothing (AC5)', async () => {
       const { u, id } = await skipped();
       const schedule = async () => {
-        const { nEff: _, nEffAt: __, updatedAt: ___, ...rest } = await traceOf(u, id);
-        return rest;
+        // The evidence grows (W07-4); everything else must stay.
+        return { ...(await traceOf(u, id)), nEff: null, nEffAt: null, updatedAt: null };
       };
       const start = await schedule();
       const early = [

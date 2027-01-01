@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Alert, Button, Card, CardContent, cn } from '@kizuna/ui';
 import { useKanjiDetail } from '../../shared/content';
 import { Credits, KanjiParts, StrokeOrder } from '../kanji';
@@ -36,6 +37,12 @@ export function LessonCard({
   known?: KnownChoice | undefined;
 }) {
   const heading = useFocusOnMount<HTMLHeadingElement>();
+  const problem = known?.problem;
+  const continueButton = useRef<HTMLButtonElement>(null);
+  // Its own button goes away then, and would take the focus with it.
+  useEffect(() => {
+    if (problem === 'started') continueButton.current?.focus();
+  }, [problem]);
   const { detail, credits } = useKanjiDetail(card.kanji);
   const strokes = detail?.strokes;
   return (
@@ -117,15 +124,16 @@ export function LessonCard({
           </>
         ) : null}
         <div className="sticky bottom-0 -mx-6 mt-auto flex flex-col gap-2 bg-card px-6 pb-6 pt-3">
-          {known?.problem ? (
+          {problem ? (
             <Alert tone="error">
-              {known.problem === 'started'
+              {problem === 'started'
                 ? 'You have already started this kanji, so you cannot skip it. Please go on with the lesson.'
                 : 'We could not save that. Try again, or go on with the lesson.'}
             </Alert>
           ) : null}
           {/* Not `disabled` while saving: that would take the focus away. */}
           <Button
+            ref={continueButton}
             size="lg"
             onClick={onContinue}
             aria-disabled={known?.saving}
@@ -133,7 +141,7 @@ export function LessonCard({
           >
             Continue
           </Button>
-          {known && known.problem !== 'started' ? (
+          {known && problem !== 'started' ? (
             <Button
               variant="ghost"
               onClick={known.onKnown}

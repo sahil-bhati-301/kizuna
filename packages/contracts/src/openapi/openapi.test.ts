@@ -18,6 +18,7 @@ describe('generated artefacts', () => {
       '/v1/sessions/{id}',
       '/v1/sessions/{id}/answers',
       '/v1/sessions/{id}/complete',
+      '/v1/items/{type}/{id}/actions',
       '/v1/content/release',
     ]);
     expect(doc.components.schemas.Problem.required).toEqual(

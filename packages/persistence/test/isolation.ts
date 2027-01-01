@@ -13,6 +13,7 @@ import type { SessionRecord } from '@kizuna/drills';
 import {
   completeSession,
   getSession,
+  markKnown,
   sessionRepo,
   startSession,
   submitAnswers,
@@ -445,6 +446,8 @@ const seedSession: Setup<NewSession> = async (tx) => {
     throw new Error('not readable by A');
   return s;
 };
+/** One school kanji, for `markKnown`; without a meaning, so no session offers it. */
+const KANJI = '日';
 const drillsDeps: StartSessionDeps = {
   clock: createFixedClock(at),
   newId: () => randomUUID(),
@@ -453,7 +456,12 @@ const drillsDeps: StartSessionDeps = {
     { semver: '0.0.0', contentSha256: '' },
     {
       radical: [],
-      kanji: [],
+      kanji: [
+        {
+          ...{ literal: KANJI, codepoint: KANJI.codePointAt(0)!, strokes: 4, radicalNumber: 72 },
+          ...{ grade: 1, jlptApprox: null, freqRank: 1, isJoyo: true, meanings: [] },
+        },
+      ],
       component: [],
       kanjiComponent: [],
       reading: [],
@@ -466,6 +474,11 @@ const drillsDeps: StartSessionDeps = {
     },
   ),
 };
+const markKnownBy = async (tx: UserTx) =>
+  markKnown(tx, drillsDeps, await learnerOf(tx), KANJI).then(
+    () => 'saved',
+    (e: Error) => e.name,
+  );
 const drillsEntries: readonly IsolationEntry[] = [
   entry({
     name: 'drills.session.insertNew',
@@ -540,6 +553,16 @@ const drillsEntries: readonly IsolationEntry[] = [
     setup: seedSession,
     method: async (tx, s) =>
       completeSession(tx, drillsDeps, await learnerOf(tx), s.id).catch((e: Error) => e.name),
+  }),
+  entry({
+    name: 'drills.markKnown',
+    // A has started the kanji in a lesson, which refuses A; B must get a trace of their own.
+    setup: async (tx) => {
+      await start(tx, { itemType: 'kanji', itemId: KANJI, facet: 'meaning' });
+      if ((await markKnownBy(tx)) !== 'ConflictError') throw new Error('not seen by A');
+      return undefined;
+    },
+    method: (tx) => markKnownBy(tx),
   }),
 ];
 

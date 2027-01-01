@@ -266,7 +266,8 @@ describe('SessionView', () => {
       await user.click(screen.getByRole('button', KNOWN));
       expect((await screen.findByRole('alert')).textContent).toMatch(/already started/);
       expect(screen.queryByRole('button', KNOWN)).toBeNull();
-      await user.click(screen.getByRole('button', { name: 'Continue' }));
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Continue' }));
+      await user.keyboard(' ');
       expect(screen.getByText('What does this kanji mean?')).toBeTruthy();
     });
 

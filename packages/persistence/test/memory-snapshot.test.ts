@@ -225,6 +225,7 @@ describe.skipIf(reason !== undefined)('evidence and the memory snapshot (W07-4)'
       expect(first).toEqual({
         id: unrated,
         ...items[0],
+        source: 'lesson',
         stage: 'learning',
         state: 'learning',
         step: 'mc',
