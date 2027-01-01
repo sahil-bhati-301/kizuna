@@ -1,6 +1,8 @@
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { vi } from 'vitest';
+import { createAnswerStore, type AnswerStore } from './features/session/answer-store';
+import { AnswersProvider } from './features/session/answers-provider';
 import { ApiProvider, createWebApiClient, type AuthApi } from './shared/api';
 
 export const routerMock = { replace: vi.fn(), push: vi.fn(), refresh: vi.fn() };
@@ -35,7 +37,13 @@ export const problem = (status: number) =>
 
 export function renderWithApi(
   ui: ReactElement,
-  opts: { fetch?: (r: Request) => Promise<Response>; authApi?: Partial<AuthApi> } = {},
+  opts: {
+    fetch?: (r: Request) => Promise<Response>;
+    authApi?: Partial<AuthApi>;
+    /** The learner whose answers are kept, and where; else the one of `meBody`, in memory. */
+    userId?: string;
+    store?: AnswerStore;
+  } = {},
 ): { authApi: AuthApi } {
   const authApi: AuthApi = {
     requestMagicLink: vi.fn(async () => {}),
@@ -51,7 +59,12 @@ export function renderWithApi(
     authApi,
     ...render(
       <ApiProvider client={client} authApi={authApi}>
-        {ui}
+        <AnswersProvider
+          userId={opts.userId ?? meBody().user.id}
+          store={opts.store ?? createAnswerStore()}
+        >
+          {ui}
+        </AnswersProvider>
       </ApiProvider>,
     ),
   };

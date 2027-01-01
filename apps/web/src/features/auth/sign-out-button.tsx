@@ -3,14 +3,19 @@
 import { Alert, Button } from '@kizuna/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { useAuthApi } from '../../shared/api';
+import { AnswersContext } from '../session/answers-provider';
 
-/** Ends the session, clears every cached query (so no one's data lingers) and goes to sign-in. */
+/**
+ * Ends the session, clears every cached query and the saved answers on the device (so no one's data
+ * lingers) and goes to sign-in. Unsaved answers stay until this learner signs in again (W11-3).
+ */
 export function SignOutButton() {
   const auth = useAuthApi();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const answers = useContext(AnswersContext);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -24,6 +29,8 @@ export function SignOutButton() {
       setFailed(true);
       return;
     }
+    answers?.outbox.stop();
+    await answers?.store.forgetSaved(answers.userId);
     await queryClient.cancelQueries();
     queryClient.clear();
     router.replace('/sign-in');

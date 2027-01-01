@@ -2,7 +2,7 @@
 
 import { Alert, Button } from '@kizuna/ui';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import { Fragment, useEffect, type ReactNode } from 'react';
 import { ApiStatusError, isOnboarded, useMe } from '../../shared/api';
 import { signInUrl } from '../../shared/nav/next-path';
 
@@ -26,7 +26,8 @@ export function AuthGuard({ children }: { children: ReactNode }) {
     else if (needsOnboarding) router.replace(`/onboarding?next=${encodeURIComponent(here)}`);
   }, [signedOut, needsOnboarding, here, router]);
 
-  if (me.data && !needsOnboarding) return <>{children}</>;
+  // Nothing of one learner stays on the screen when another one signs in, in another tab.
+  if (me.data && !needsOnboarding) return <Fragment key={me.data.user.id}>{children}</Fragment>;
   if (me.error && !signedOut) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col items-start gap-3 p-6">

@@ -6,6 +6,7 @@ import {
   type SessionSummary,
   type StudySession,
 } from '../../shared/api';
+import { useEffect } from 'react';
 import { useFocusOnMount } from './use-focus-on-mount';
 import { whenBack } from './when-back';
 
@@ -15,14 +16,20 @@ export function Summary({
   allSaved,
   failing,
   onRetry,
+  onCompleted,
 }: {
   session: StudySession;
   allSaved: boolean;
   /** Saving failed and is tried again. */
   failing: boolean;
   onRetry: () => void;
+  onCompleted: () => void;
 }) {
   const completed = useCompletedSession(session.id, allSaved);
+  const isCompleted = completed.data !== undefined;
+  useEffect(() => {
+    if (isCompleted) onCompleted();
+  }, [isCompleted, onCompleted]);
   if (completed.data) return <Done session={session} summary={completed.data} />;
   if (completed.error) {
     const expired =

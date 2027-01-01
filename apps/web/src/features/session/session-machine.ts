@@ -51,7 +51,7 @@ export interface FirstTry {
   readonly graded: GradedAnswer;
 }
 
-/** What `paceNext` has to know about the session so far. Empty after a reload. */
+/** What `paceNext` has to know about the session so far. */
 interface Pace {
   /** Right or wrong for the first answers to questions shown for the first time. */
   readonly recent: readonly boolean[];
@@ -270,6 +270,19 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
       if (state.phase === 'feedback') return goOn(state);
       return state.phase === 'lesson' ? advance(state.rest, state.pace) : state;
   }
+}
+
+/**
+ * For playing kept answers again: the question with this exercise, without its card. It is the next
+ * one, unless another tab had another order. Null if it is not asked any more.
+ */
+export function showNow(state: SessionState, exerciseId: string): SessionState | null {
+  if (state.phase !== 'lesson' && state.phase !== 'answering') return null;
+  const steps: readonly Step[] = [state.step, ...state.rest];
+  const step = steps.find((s) => s.kind === 'exercise' && s.exercise.id === exerciseId);
+  if (!step) return null;
+  const others = steps.filter((s) => s !== step && !(s.kind === 'lesson' && s.item === step.item));
+  return advance([step, ...others], state.pace);
 }
 
 /** Exercises still to answer, the one on the screen included until it is answered. */
