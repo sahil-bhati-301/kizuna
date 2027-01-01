@@ -145,6 +145,19 @@ describe('a session after a reload', () => {
     await reply(user, 'sun');
     expect(await screen.findByText(/not saved yet.*leave this page open/)).toBeTruthy();
   });
+
+  it('without storage it still says so after the learner signed in again on the same page', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const user = userEvent.setup();
+    server.answers = offline;
+    const store = createAnswerStore();
+    const show = (ui: React.ReactElement) => renderWithApi(ui, { fetch: server.fetch, store });
+    show(<SessionView id={server.session.id} />);
+    await reply(user, 'sun');
+    leave();
+    show(<StartSession />);
+    expect(await screen.findByText(/not saved yet.*leave this page open/)).toBeTruthy();
+  });
 });
 
 describe('sending from any page', () => {

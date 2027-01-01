@@ -356,7 +356,9 @@ describe('without storage (AC 6)', () => {
       { answer: answer('a', 'x1'), saved: true, verdict: true },
       { answer: again, saved: false },
     ]);
-    expect(await store.unsaved(ME)).toEqual([{ session: MORNING, answer: again }]);
+    expect(await store.unsaved(ME)).toEqual([
+      { session: MORNING, answer: again, onlyOnPage: true },
+    ]);
     expect(await store.unsaved(OTHER)).toEqual([]);
 
     await store.forgetSaved(ME);

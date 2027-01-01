@@ -3,6 +3,10 @@
 
 /** Some browsers never answer an open request; study must not wait for them. */
 const OPEN_TIMEOUT_MS = 2_000;
+/** Another tab may hold the storage; then the page goes on without it. */
+const RUN_TIMEOUT_MS = 5_000;
+/** After a failure to open, this long every call fails at once; then it is tried again. */
+const REOPEN_AFTER_MS = 30_000;
 
 export interface Storage {
   /** Runs `use` in one transaction and resolves once it is saved. `use` waits for requests only. */
@@ -24,8 +28,10 @@ function openDb(
     // Throws at once where storage is switched off.
     const request = indexedDB.open(name, 1);
     request.onupgradeneeded = () => request.result.createObjectStore(storeName, options);
-    done(request).then(resolve, reject);
-    setTimeout(() => reject(new Error('storage does not answer')), OPEN_TIMEOUT_MS);
+    const timer = setTimeout(() => reject(new Error('storage does not answer')), OPEN_TIMEOUT_MS);
+    done(request)
+      .then(resolve, reject)
+      .finally(() => clearTimeout(timer));
   });
 }
 
@@ -36,6 +42,7 @@ export function createStorage(
   options?: IDBObjectStoreParameters,
 ): Storage {
   let db: Promise<IDBDatabase> | undefined;
+  let failedAt: number | undefined;
 
   const connect = async () => {
     const opened = await openDb(name, storeName, options);
@@ -44,9 +51,26 @@ export function createStorage(
     return opened;
   };
 
+  const open = (): Promise<IDBDatabase> => {
+    if (failedAt !== undefined && Date.now() - failedAt > REOPEN_AFTER_MS) db = undefined;
+    if (!db) {
+      failedAt = undefined;
+      db = connect();
+      db.catch(() => (failedAt = Date.now()));
+    }
+    return db;
+  };
+
   return {
     async run(mode, use) {
-      const tx = (await (db ??= connect())).transaction(storeName, mode);
+      const tx = (await open()).transaction(storeName, mode);
+      const timer = setTimeout(() => {
+        try {
+          tx.abort();
+        } catch {
+          // It has ended already.
+        }
+      }, RUN_TIMEOUT_MS);
       const saved = new Promise<void>((resolve, reject) => {
         tx.oncomplete = () => resolve();
         // A full disk shows up here, not at the request.
@@ -61,8 +85,12 @@ export function createStorage(
         }
         throw error;
       });
-      const [result] = await Promise.all([used, saved]);
-      return result;
+      try {
+        const [result] = await Promise.all([used, saved]);
+        return result;
+      } finally {
+        clearTimeout(timer);
+      }
     },
   };
 }

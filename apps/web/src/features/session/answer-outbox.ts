@@ -105,7 +105,9 @@ export class AnswerOutbox {
     if (found.length > 0)
       // They are older than what was given on this page.
       this.#update([
-        ...found.map((entry) => ({ ...entry, kept: true, ready: true })),
+        ...found.map(({ session, answer, onlyOnPage }) => ({
+          ...{ session, answer, kept: !onlyOnPage, ready: true },
+        })),
         ...this.#queue,
       ]);
     await this.flush();

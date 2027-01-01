@@ -20,6 +20,8 @@ export interface KeptAnswer {
 export interface UnsavedAnswer {
   readonly session: SessionRef;
   readonly answer: SubmittedAnswer;
+  /** The browser's storage did not take it: closing the page loses it. */
+  readonly onlyOnPage?: true;
 }
 
 /**
@@ -218,8 +220,9 @@ export function createAnswerStore(): AnswerStore {
   };
 
   /** The storage's records and, behind them, what it did not take. */
-  async function all(userId: string): Promise<Records> {
-    const stored = await read(userId);
+  const all = async (userId: string): Promise<Records> => merge(userId, await read(userId));
+
+  function merge(userId: string, stored: Records | undefined): Records {
     const here = inMemory(userId);
     if (!stored) return here;
     const only = here.filter(
@@ -283,10 +286,18 @@ export function createAnswerStore(): AnswerStore {
       return [...(record?.answers ?? [])];
     },
     async unsaved(userId) {
-      return (await all(userId)).flatMap(({ sessionId, startedAt, answers }) =>
+      const stored = await read(userId);
+      const inStorage = new Set(
+        stored?.flatMap((record) => record.answers.map(({ answer }) => answer.idempotencyKey)),
+      );
+      return merge(userId, stored).flatMap(({ sessionId, startedAt, answers }) =>
         answers
           .filter((kept) => !kept.saved)
-          .map(({ answer }) => ({ session: { id: sessionId, startedAt }, answer })),
+          .map(({ answer }) => ({
+            session: { id: sessionId, startedAt },
+            answer,
+            ...(!inStorage.has(answer.idempotencyKey) && { onlyOnPage: true as const }),
+          })),
       );
     },
     async openSession(userId, now) {
