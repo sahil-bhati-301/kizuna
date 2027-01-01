@@ -55,6 +55,7 @@ export {
   userSettingsSchema,
   pendingScheduleSchema,
 } from './routes/me.js';
+export { contentReleaseSchema, getContentReleaseRoute } from './routes/content.js';
 export {
   MAX_ANSWERS,
   answerOutcomeSchema,

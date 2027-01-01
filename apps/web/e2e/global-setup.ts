@@ -1,7 +1,7 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -54,13 +54,16 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   });
   // The small fixed release in ./fixture, through the real loader.
   const dir = mkdtempSync(join(tmpdir(), 'kizuna-e2e-'));
-  const release = join(dir, 'release.json.gz');
-  writeFileSync(
-    release,
-    gzipSync(readFileSync(resolve(import.meta.dirname, 'fixture/release.json'))),
-  );
+  const json = readFileSync(resolve(import.meta.dirname, 'fixture/release.json'));
+  const { semver } = (JSON.parse(json.toString()) as { manifest: { semver: string } }).manifest;
+  const releaseDir = join(dir, semver);
+  mkdirSync(releaseDir);
+  const release = join(releaseDir, 'release.json.gz');
+  writeFileSync(release, gzipSync(json));
   run('pnpm', ['--filter', '@kizuna/pipeline', 'release:load', release], { DATABASE_URL: owner });
-  rmSync(dir, { recursive: true });
+  // The fixture is cut from a validated release, so its own report is empty.
+  writeFileSync(join(releaseDir, 'report.json'), '{"dangling":[],"ruleCounts":{}}');
+  run('pnpm', ['--filter', '@kizuna/pipeline', 'release:publish', releaseDir, '--web-only'], {});
   // The tests look into the database, and move time there.
   process.env.E2E_DATABASE_URL = owner;
   const asRole = (role: string, password: string) => {
@@ -82,6 +85,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       LOG_HASH_KEY: 'e2e-log-hash-key-0123456789',
       AUTH_SECRET: 'e2e-auth-secret-0123456789-0123456789',
       WEB_ORIGINS: origin,
+      CONTENT_FILES_DIR: dir,
       DATABASE_URL: asRole('kizuna_app', appPw),
       AUTH_DATABASE_URL: asRole('kizuna_auth', authPw),
     },
@@ -108,5 +112,6 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   return async () => {
     for (const c of children) c.kill('SIGTERM');
     await container.stop();
+    rmSync(dir, { recursive: true });
   };
 }

@@ -30,7 +30,7 @@ pnpm db:migrate
 pnpm content:load
 ```
 
-`content:load` builds the kanji data and puts it in the database. It takes a minute or two.
+`content:load` builds the kanji data, puts it in the database, and writes the files with kanji details (such as strokes) that the website loads. It takes a minute or two.
 
 ## Each time
 
@@ -52,6 +52,10 @@ Open <http://localhost:3000>. Ask for a sign-in link with any email address, eve
 4. At the end, the summary says when each kanji comes back. Until then **Start studying** offers other kanji, up to five new ones a day, or says when the next review is.
 5. A few days later, once you remember the kanji of a common word, the word joins your sessions with a card of its own.
 
+### See the details of a kanji
+
+While signed in, open <http://localhost:3000/dev/kanji/休>, with any school kanji at the end. It shows the strokes and parts that the browser has loaded and kept. This plain test page exists only on your own computer; the lesson screen will show the details properly.
+
 Stop the app with Ctrl+C. Stop the database with `pnpm db:down`; your data is kept.
 
 ## After new code is merged
@@ -63,7 +67,7 @@ pnpm db:migrate
 pnpm content:load
 ```
 
-`content:load` is safe to repeat: it does nothing when the kanji data has not changed.
+`content:load` is safe to repeat: when the kanji data has not changed, the database stays as it is and the same files are written again.
 
 ## If something goes wrong
 
@@ -73,6 +77,7 @@ pnpm content:load
 | `pnpm` or `node` is not recognised | Open a new PowerShell window. |
 | `cannot connect to the Docker daemon`, or a message about `dockerDesktopLinuxEngine` | Start Docker Desktop and wait until the engine is running. |
 | `port is already allocated` or `password authentication failed` | Another PostgreSQL is using port 5432. Stop it in the Windows Services app, then run `pnpm db:up` again. |
+| `No details` on the kanji test page | Sign in first. If it stays, run `pnpm content:load` again and reload the page. |
 | `EADDRINUSE` | Port 3000 or 3001 is in use, often by an older `pnpm dev`. Close that window. |
 
 ## Limits

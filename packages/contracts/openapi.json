@@ -484,6 +484,54 @@
           }
         }
       }
+    },
+    "/v1/content/release": {
+      "get": {
+        "operationId": "getContentRelease",
+        "summary": "The current content release and the address of its file index",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentRelease"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2010,6 +2058,22 @@
           "wordsStarted",
           "kanjiGraduated",
           "items"
+        ],
+        "additionalProperties": false
+      },
+      "ContentRelease": {
+        "type": "object",
+        "properties": {
+          "semver": {
+            "type": "string"
+          },
+          "indexUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "semver",
+          "indexUrl"
         ],
         "additionalProperties": false
       }

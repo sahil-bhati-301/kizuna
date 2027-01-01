@@ -10,6 +10,8 @@ import { buildChunks, jsonBytes, sha256Hex } from './chunks.ts';
 import type { ChunkIndex, OutFile } from './chunks.ts';
 import { datasetTables, datasetTarGz } from './dataset.ts';
 import { kanjivgBodies, strokeSvg } from './svg.ts';
+import { buildWebIndex, WEB_INDEX_PATH } from './web-index.ts';
+import type { WebIndex } from './web-index.ts';
 
 export class PublishRefusedError extends Error {}
 
@@ -35,9 +37,15 @@ export interface PublishResult {
     readonly semver: string;
     readonly generator: string;
     readonly files: readonly ManifestFile[];
-    readonly index: ChunkIndex & { readonly attribution: string; readonly dataset: string };
+    readonly index: ChunkIndex & {
+      readonly attribution: string;
+      readonly dataset: string;
+      readonly web: string;
+    };
     readonly missingStrokeSvgs: readonly string[];
   };
+  /** The content of `web-index.json`. */
+  readonly webIndex: WebIndex;
 }
 
 export const PUBLISH_GENERATOR = 'publish@1';
@@ -79,7 +87,9 @@ export function publish(input: PublishInput): PublishResult {
     });
   }
 
-  const chunks = buildChunks(release.tables, (l) => svgFiles.get(l)?.path ?? null);
+  const strokeFile = (literal: string) => svgFiles.get(literal)?.path ?? null;
+  const chunks = buildChunks(release.tables, strokeFile);
+  const webIndex = buildWebIndex(semver, release.tables, chunks.index.kanji, strokeFile);
   const attribution = buildAttribution(semver, release.tables, { kanjivg: svgFiles.size });
   const attributionBytes = jsonBytes(attribution);
   const datasetName = `kizuna-dataset-${semver}.tar.gz`;
@@ -97,14 +107,24 @@ export function publish(input: PublishInput): PublishResult {
     ...svgFiles.values(),
     { path: 'attribution.json', bytes: attributionBytes },
     { path: datasetName, bytes: dataset },
+    { path: WEB_INDEX_PATH, bytes: jsonBytes(webIndex) },
   ].sort((a, b) => cmp(a.path, b.path));
 
   const manifest = {
     semver,
     generator: PUBLISH_GENERATOR,
     files: files.map((f) => ({ path: f.path, sha256: sha256Hex(f.bytes), size: f.bytes.length })),
-    index: { ...chunks.index, attribution: 'attribution.json', dataset: datasetName },
+    index: {
+      ...chunks.index,
+      attribution: 'attribution.json',
+      dataset: datasetName,
+      web: WEB_INDEX_PATH,
+    },
     missingStrokeSvgs: missing,
   };
-  return { files: [...files, { path: 'manifest.json', bytes: jsonBytes(manifest) }], manifest };
+  return {
+    files: [...files, { path: 'manifest.json', bytes: jsonBytes(manifest) }],
+    manifest,
+    webIndex,
+  };
 }

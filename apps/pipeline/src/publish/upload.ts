@@ -3,6 +3,7 @@
  * `releases/<semver>/`. Pure apart from the injected S3 port, so tests use the in-memory fake.
  */
 import { createHash } from 'node:crypto';
+import { WEB_INDEX_PATH } from './web-index.ts';
 
 export interface PutObjectInput {
   readonly key: string;
@@ -62,20 +63,21 @@ export function objectKey(semver: string, path: string): string {
   return `releases/${semver}/${path}`;
 }
 
-/** Chunks are content-hashed and never change; the manifest keeps a short cache. */
+/** Files that name others, in upload order. Their own names carry no hash. */
+const INDEXES: readonly string[] = [WEB_INDEX_PATH, 'manifest.json'];
+
+/** Chunks are content-hashed and never change; the indexes keep a short cache. */
 export function cacheControlFor(path: string): string {
-  return path === 'manifest.json' ? MANIFEST_CACHE : IMMUTABLE_CACHE;
+  return INDEXES.includes(path) ? MANIFEST_CACHE : IMMUTABLE_CACHE;
 }
 
-/** Uploads `files`, the manifest last so a reader never sees a manifest whose chunks are missing. */
+/** Uploads `files`, the indexes last so a reader never sees one whose chunks are missing. */
 export async function uploadRelease(
   store: ObjectStore,
   semver: string,
   files: readonly UploadFile[],
 ): Promise<UploadResult> {
-  const ordered = [...files].sort(
-    (a, b) => Number(a.path === 'manifest.json') - Number(b.path === 'manifest.json'),
-  );
+  const ordered = [...files].sort((a, b) => INDEXES.indexOf(a.path) - INDEXES.indexOf(b.path));
   const uploaded: string[] = [];
   const skipped: string[] = [];
   for (const f of ordered) {

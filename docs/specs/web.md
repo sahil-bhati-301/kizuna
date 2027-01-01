@@ -27,7 +27,8 @@ Implemented as an explicit state machine (XState or a typed reducer). → arch �
 
 - A release manifest points at static JSON chunks: per-level bundles plus per-kanji detail. → arch §7.1
 - Chunks sit on a CDN with immutable caching and are cached in IndexedDB. → arch §7.1
-- Session plans reference content only by ID. → arch §7.1
+- Sessions carry their own texts and accepted answers, so they work without any file; the files hold only the extra details of a kanji (W10-4 Q1 a, 2026-12-31). → arch §7.1
+- The browser starts from `GET /v1/content/release`, reads `web-index.json`, and keeps what it reads. Failures mean "no details", never an error screen. Code: `apps/web/src/shared/content`.
 
 ### Session resilience
 
@@ -168,7 +169,7 @@ No fake urgency; no streak-loss upsells; a clear "done for today" state; opt-in 
 | `GET /v1/insights` · `GET /v1/insights/{id}` | Knots with evidence and experiment results |
 | `POST /v1/insights/{id}/feedback` | "Not right" or "helpful" |
 | `GET /v1/achievements` | Unlocked achievements and progress towards the rest |
-| `GET /v1/content/release` | Current release manifest (chunk URLs and hashes) |
+| `GET /v1/content/release` | Current release version and the address of its browser index (`web-index.json`: file names with hashes) |
 | `POST /v1/billing/checkout` · `POST /v1/billing/portal` | Provider-hosted checkout and self-service portal |
 | `POST /webhooks/billing` | Signed provider webhooks |
 | `POST /v1/me/export` · `DELETE /v1/me` | GDPR export and account deletion |

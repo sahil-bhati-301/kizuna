@@ -46,6 +46,13 @@ describe('parseConfig', () => {
     expect(message).not.toContain('\n');
   });
 
+  it('takes an http(s) address for the kanji files (W10-4)', () => {
+    const url = 'https://cdn.kizuna.test';
+    expect(parseConfig({ ...good, CONTENT_BASE_URL: url }).CONTENT_BASE_URL).toBe(url);
+    for (const bad of ['cdn.kizuna.test', 'ftp://cdn.kizuna.test'])
+      expect(() => parseConfig({ ...good, CONTENT_BASE_URL: bad })).toThrow(/CONTENT_BASE_URL/);
+  });
+
   it('rejects an unknown LOG_LEVEL', () => {
     expect(() => parseConfig({ ...good, LOG_LEVEL: 'loud' })).toThrow(/LOG_LEVEL/);
   });

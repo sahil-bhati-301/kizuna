@@ -34,6 +34,23 @@ try {
   if (!signedIn.headers.get('set-cookie')?.includes('session'))
     throw new Error(`the link did not sign in: ${signedIn.status}`);
   console.log('ok   signed in with the emailed link');
+
+  // The kanji files of `pnpm content:load`, as the browser asks for them.
+  const cookie = signedIn.headers
+    .getSetCookie()
+    .map((c) => c.split(';')[0])
+    .join('; ');
+  const json = async (url, init) => {
+    const answer = await fetch(url, init);
+    if (!answer.ok) throw new Error(`${url} answered ${answer.status}`);
+    return answer.json();
+  };
+  const release = await json(`${site}/api/v1/content/release`, { headers: { cookie } });
+  const indexUrl = new URL(release.indexUrl, site);
+  const { kanji } = await json(indexUrl);
+  const detail = await json(new URL(kanji['日'].detail, indexUrl));
+  if (detail.kanji.literal !== '日') throw new Error('the file of 日 is about another kanji');
+  console.log(`ok   details of ${Object.keys(kanji).length} kanji`);
 } catch (e) {
   console.error(`failed: ${e.message}`);
   process.exitCode = 1;

@@ -49,13 +49,13 @@ jobs:
 
       # W04-3 AC5, W09-4: workload gate on the launch facet set (platform 8.6) with the app's
       # planner. Blocking since W10-2: a failed verdict fails the job, and its parts go to the job log
-      # either way. One of the three seeds, to stay under 2 minutes; run all three by hand after a
-      # change of the planner.
+      # either way. One of the three seeds and 150 of the usual 200 learners, to stay under 2 minutes; run
+      # `pnpm sim:workload` in full by hand after a change of the planner.
       - name: Workload gate
         run: |
           start=$(date +%s)
           verdict=0
-          pnpm -s sim:workload --seed 20260302 > "$RUNNER_TEMP/workload.json" || verdict=$?
+          pnpm -s sim:workload --seed 20260302 --learners 150 > "$RUNNER_TEMP/workload.json" || verdict=$?
           echo "workload gate took $(( $(date +%s) - start )) s"
           node -e 'const { summary: s } = require(process.argv[1]).runs[0]; console.log(`verdict ${s.verdict}, p50 ${s.p50DailyMinutes} min, p90 ${s.p90DailyMinutes} min`, s.gate)' "$RUNNER_TEMP/workload.json"
           exit $verdict
