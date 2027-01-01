@@ -138,20 +138,13 @@ describe('sessionReducer', () => {
     expect(names(state)[0]).toBe('x2');
   });
 
-  it('a forgiven typo and another valid reading are told apart', () => {
+  it('a forgiven typo counts as right, and the spelling is known', () => {
     const typo = answer(
       load(() => [dueItem(typedSpec('海', ['mountain']))]),
       text('mountian'),
     );
     expect(typo).toMatchObject({
       feedback: { correct: true, graded: { typoTolerated: true, matched: 'mountain' } },
-    });
-    const reading = answer(
-      load(() => [dueItem(readingSpec)]),
-      text('myounichi'),
-    );
-    expect(reading).toMatchObject({
-      feedback: { correct: false, graded: { result: 'alt_valid' } },
     });
   });
 
@@ -550,5 +543,270 @@ describe('sessionReducer with an item taught again (W10-5)', () => {
       state = next(answer(state, { kind: 'choice', optionId: '1' }));
       expect(steps(state)).toEqual(['x4', 'x1', 'x2', 'x3']);
     });
+  });
+});
+
+describe('a second try after another real reading (W11-1 AC 1 and 3)', () => {
+  const ALT = text('myounichi');
+  const RIGHT = text('ashita');
+  const again = { kind: 'dont_know' } as const;
+  /** 明日 as x1, then `n` reviews. */
+  const word = (n = 2) => load(() => [dueItem(readingSpec), ...reviews(n)()]);
+  const give = (state: SessionState, answerKey: string, response: AnswerResponse) =>
+    sessionReducer(state, { type: 'answered', answerKey, response });
+  const confirm = (state: SessionState, answerKey: string, correct: boolean) =>
+    sessionReducer(state, { type: 'confirmed', answerKey, correct });
+  const retrying = (n?: number) => give(word(n), 'first', ALT);
+  const after = (response: AnswerResponse, n?: number) => give(retrying(n), 'second', response);
+  const feedbackOf = (state: SessionState) => {
+    if (state.phase !== 'feedback') throw new Error(`no feedback but ${state.phase}`);
+    return state.feedback;
+  };
+
+  it('asks the same question again at once, with nothing decided yet', () => {
+    const before = word();
+    const state = give(before, 'first', ALT);
+    expect(state).toMatchObject({
+      phase: 'retrying',
+      step: { exercise: { id: 'x1' }, repeat: false },
+      firstTry: { answerKey: 'first', response: ALT, graded: { result: 'alt_valid' } },
+    });
+    expect(names(state)).toEqual(['x1', 'x2', 'x3']);
+    // The question is still to answer.
+    expect(exercisesLeft(state)).toBe(exercisesLeft(before));
+  });
+
+  it('only for another real reading: a wrong or right answer goes to the feedback', () => {
+    for (const response of [wrong, again, RIGHT]) {
+      const state = give(word(), 'first', response);
+      expect(state.phase).toBe('feedback');
+      expect(feedbackOf(state).secondTry).toBeFalsy();
+    }
+  });
+
+  it.each([
+    ['right', RIGHT, true],
+    ['wrong', wrong, false],
+    ['"I don\'t know"', again, false],
+    ['the other reading again', ALT, false],
+  ])('%s: one second try, then the feedback, and it comes back', (_name, response, correct) => {
+    const state = after(response, 5);
+    expect(state).toMatchObject({
+      phase: 'feedback',
+      step: { exercise: { id: 'x1' } },
+      feedback: { answerKey: 'second', response, secondTry: true, correct, returns: true },
+    });
+    expect(exercisesLeft(state)).toBe(6);
+    const shown = next(state);
+    // As after any miss: behind five others, as a repeat.
+    expect(names(shown)).toEqual(['x2', 'x3', 'x4', 'x5', 'x6', 'x1']);
+    let later = shown;
+    for (let i = 0; i < 5; i++) later = right(later);
+    expect(later).toMatchObject({ phase: 'answering', step: { repeat: true } });
+  });
+
+  it('a later showing has a second try of its own, and then the question is over', () => {
+    let state = next(after(RIGHT, 0));
+    expect(state).toMatchObject({ phase: 'answering', step: { repeat: true } });
+    state = give(state, 'third', ALT);
+    expect(state).toMatchObject({ phase: 'retrying', firstTry: { answerKey: 'third' } });
+    state = give(state, 'fourth', wrong);
+    expect(state).toMatchObject({
+      feedback: { secondTry: true, correct: false, returns: false },
+    });
+    expect(next(state)).toEqual({ phase: 'summary' });
+  });
+
+  it('nothing but an answer or the verdict on the first one ends it', () => {
+    const state = retrying();
+    expect(next(state)).toBe(state);
+    if (state.phase === 'loading' || state.phase === 'summary') throw new Error('no step');
+    expect(sessionReducer(state, { type: 'skipped', item: state.step.item })).toBe(state);
+    expect(confirm(state, 'first', false)).toBe(state);
+    expect(confirm(state, 'other', true)).toBe(state);
+  });
+
+  it('the server calls the first answer right during the second try: right, and no return', () => {
+    const state = confirm(retrying(), 'first', true);
+    expect(state).toMatchObject({
+      phase: 'feedback',
+      step: { exercise: { id: 'x1' } },
+      feedback: { answerKey: 'first', response: ALT, correct: true, returns: false },
+    });
+    expect(feedbackOf(state).secondTry).toBeFalsy();
+    expect(names(next(state))).toEqual(['x2', 'x3']);
+  });
+
+  it('the server calls the first answer right after the second: right, and no return', () => {
+    for (const response of [RIGHT, wrong]) {
+      const state = confirm(after(response), 'first', true);
+      expect(state).toMatchObject({
+        phase: 'feedback',
+        feedback: { correct: true, returns: false },
+      });
+      expect(names(next(state))).toEqual(['x2', 'x3']);
+      const unchanged = after(response);
+      expect(confirm(unchanged, 'first', false)).toBe(unchanged);
+    }
+  });
+
+  it("the server's verdict on the second answer never changes whether it comes back", () => {
+    for (const [response, correct] of [
+      [RIGHT, false],
+      [wrong, true],
+    ] as const) {
+      const state = after(response);
+      expect(confirm(state, 'second', !correct)).toBe(state);
+      const overruled = confirm(state, 'second', correct);
+      expect(overruled).toMatchObject({ feedback: { secondTry: true, correct, returns: true } });
+      expect(names(next(overruled))).toEqual(['x2', 'x3', 'x1']);
+      // The verdict on the first answer still counts after that, and decides alone.
+      const both = confirm(overruled, 'first', true);
+      expect(both).toMatchObject({ feedback: { correct: true, returns: false } });
+      const turned = confirm(confirm(state, 'first', true), 'second', correct);
+      expect(names(next(turned))).toEqual(['x2', 'x3']);
+    }
+  });
+});
+
+describe('easier questions after many misses (W11-1 AC 4 and 5)', () => {
+  const KANJI = [...'一人年大十海山川田森犬空水火'];
+  /** x1 to x8, which are answered first. Then 0.95 and 0.9 stay for the end, and 0.8 is next. */
+  const RECALLS = [...Array<number>(8).fill(0.2), 0.5, 0.6, 0.8, 0.7, 0.95, 0.9];
+  type Item = ReturnType<typeof dueItem>;
+  const due = (n: number, recall = RECALLS[n - 1]!): Item => ({
+    ...dueItem(typedSpec(KANJI[n - 1]!, ['meaning'])),
+    recall,
+  });
+  const all =
+    (over: Record<number, () => Item> = {}) =>
+    () =>
+      RECALLS.map((_, i) => over[i + 1]?.() ?? due(i + 1));
+  const idOf = (state: SessionState) => names(state)[0]!;
+  const miss = (state: SessionState) => next(answer(state, wrong));
+  /** Goes on until x8 is answered: those named wrong, all others, repeats too, right. */
+  const answerEight = (start: SessionState, missed: readonly string[]) => {
+    let state = start;
+    for (const seen = new Set<string>(); seen.size < 8;) {
+      if (state.phase !== 'answering') throw new Error(`no question but ${state.phase}`);
+      const id = idOf(state);
+      const isMiss = missed.includes(id) && !seen.has(id);
+      seen.add(id);
+      state = isMiss ? miss(state) : right(state);
+    }
+    return state;
+  };
+  const PLANNED = ['x9', 'x10', 'x11', 'x12', 'x13', 'x14'];
+  const EASIER = ['x11', 'x9', 'x10', 'x12', 'x13', 'x14'];
+
+  it('with 5 of the last 8 first answers right, the easiest review but two is next', () => {
+    expect(names(answerEight(load(all()), ['x1', 'x2', 'x3']))).toEqual(EASIER);
+    expect(names(answerEight(load(all()), ['x1', 'x2']))).toEqual(PLANNED);
+  });
+
+  it('at most every second one, and not before eight answers', () => {
+    // 3 misses in the first 7 answers change nothing yet: `answerEight` ends right behind x8.
+    let state = load(all());
+    const shown: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      shown.push(idOf(state));
+      state = i < 4 ? miss(state) : right(state);
+    }
+    expect(shown).toEqual(['x1', 'x2', 'x3', 'x4', 'x5', 'x6', 'x1', 'x2', 'x3', 'x4', 'x7', 'x8']);
+    expect(names(state)).toEqual(EASIER);
+    // 5 of the last 8 are right, but the last question was an easier one.
+    state = right(state);
+    expect(names(state)).toEqual(['x9', 'x10', 'x12', 'x13', 'x14']);
+    // Missed: 5 of 8 again. x9 waits at the end, and the next easier one is x12.
+    state = miss(state);
+    expect(names(state)).toEqual(['x12', 'x10', 'x13', 'x14', 'x9']);
+  });
+
+  it('answers to questions that came back do not count', () => {
+    // x1 and x2 are missed twice: with the repeats only 4 of the last 8 would be right.
+    let state = load(all());
+    for (const seen = new Set<string>(); !seen.has('x8');) {
+      const id = idOf(state);
+      seen.add(id);
+      state = ['x1', 'x2'].includes(id) ? miss(state) : right(state);
+    }
+    expect(names(state)).toEqual(PLANNED);
+  });
+
+  describe('the third miss decides', () => {
+    const script = (third: (state: SessionState) => SessionState) => {
+      let state = load(all({ 3: () => ({ ...dueItem(readingSpec), recall: 0.2 }) }));
+      state = third(miss(miss(state)));
+      for (const seen = new Set(['x1', 'x2', 'x3']); seen.size < 8;) {
+        seen.add(idOf(state));
+        state = right(state);
+      }
+      return names(state);
+    };
+    const give = (state: SessionState, answerKey: string, value: string) =>
+      sessionReducer(state, { type: 'answered', answerKey, response: text(value) });
+    const calledRight = (state: SessionState, answerKey: string) =>
+      sessionReducer(state, { type: 'confirmed', answerKey, correct: true });
+
+    it('a right second try still counts as a miss', () => {
+      const second = (s: SessionState) => give(give(s, 'one', 'myounichi'), 'two', 'ashita');
+      expect(script((s) => next(second(s)))).toEqual(EASIER);
+      expect(script((s) => next(calledRight(second(s), 'one')))).toEqual(PLANNED);
+      expect(script((s) => next(calledRight(give(s, 'one', 'myounichi'), 'one')))).toEqual(PLANNED);
+    });
+
+    it("the server's verdict counts, if it comes before the learner goes on", () => {
+      expect(script((s) => next(give(s, 'one', 'nonsense')))).toEqual(EASIER);
+      expect(script((s) => next(calledRight(give(s, 'one', 'nonsense'), 'one')))).toEqual(PLANNED);
+    });
+  });
+
+  it('not right after a related question', () => {
+    const state = load(
+      all({
+        8: () => ({ ...dueItem(readingSpec), recall: 0.2 }),
+        11: () => ({ ...dueItem(typedSpec('日')), recall: 0.8 }),
+      }),
+    );
+    // 明日 is x8; x11 is 日, so x12 comes first.
+    expect(names(answerEight(state, ['x1', 'x2', 'x3']))).toEqual([
+      ...['x12', 'x9', 'x10', 'x11', 'x13', 'x14'],
+    ]);
+  });
+
+  it('never between a card and its question, and cards are no turn of their own', () => {
+    const make = () => [
+      ...RECALLS.slice(0, 8).map((_, i) => due(i + 1)),
+      { ...newKanji('日'), recall: null },
+      ...[due(11), due(12), due(13), due(14)],
+    ];
+    // x9 and x10 are the questions of 日.
+    let state = answerEight(load(make), ['x1', 'x2', 'x3', 'x4']);
+    expect(names(state)).toEqual(['x11', 'card', 'x9', 'x10', 'x12', 'x13', 'x14']);
+    state = right(state);
+    expect(state.phase).toBe('lesson');
+    expect(names(next(state))).toEqual(['x9', 'x10', 'x12', 'x13', 'x14']);
+  });
+
+  it('a session without recall, or of new items only, goes on as planned', () => {
+    const without = () =>
+      all()().map((item) => {
+        const old = { ...item };
+        delete old.recall;
+        return old;
+      });
+    expect(names(answerEight(load(without), ['x1', 'x2', 'x3', 'x4']))).toEqual(PLANNED);
+    const fresh = () => all()().map((item) => ({ ...item, recall: null }));
+    expect(names(answerEight(load(fresh), ['x1', 'x2', 'x3', 'x4']))).toEqual(PLANNED);
+  });
+
+  it('after a reload the count starts again', () => {
+    const missed = { answers: 1, firstTryCorrect: false, correct: false };
+    const progress = Object.fromEntries(
+      Array.from({ length: 8 }, (_, i) => [`x${i + 1}`, missed] as const),
+    );
+    const state = load(all(), { progress });
+    expect(names(state)).toEqual(PLANNED);
+    expect(names(right(state))).toEqual(PLANNED.slice(1));
   });
 });

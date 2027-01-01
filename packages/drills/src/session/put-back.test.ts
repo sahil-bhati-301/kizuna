@@ -1,11 +1,11 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { putBack, returns, type Step } from './session.js';
+import { putBack, REPEAT_AFTER, returns, type SessionStep } from './index.js';
 
-// W09-4 AC2: a missed question comes back as on the session screen (`apps/web`,
-// `session-machine.ts`). The lists here are those of its test, `session-machine.test.ts`.
+// W09-4 AC2, W10-2 AC4, W11-1 AC6: a missed question comes back. One rule for the session screen and
+// `sim`. The lists here are also those of `session-machine.test.ts` in apps/web.
 
-interface Named extends Step {
+interface Named extends SessionStep {
   readonly name: string;
 }
 const review = (name: string): Named => ({ name, item: {}, input: 'typed', repeat: false });
@@ -174,8 +174,65 @@ describe('putBack: not next to a related question (W10-2 AC4)', () => {
   });
 });
 
+describe('putBack with cards (W11-1 AC6)', () => {
+  /** A card and the question right behind it. */
+  const carded = (name: string): [Named, Named] => {
+    const item = {};
+    return [
+      { name: `card ${name}`, item, input: 'card', repeat: false },
+      { name, item, input: 'choice', repeat: false },
+    ];
+  };
+  const withoutCards = (steps: readonly Named[]) => steps.filter((s) => s.input !== 'card');
+
+  it('counts questions, not cards, and never stands between a card and its question', () => {
+    expect(REPEAT_AFTER).toBe(5);
+    const early = [...carded('x2'), ...reviews(3, 5), ...carded('x6'), ...reviews(7, 8)];
+    expect(names(putBack(review('x1'), early))).toEqual([
+      ...['card x2', 'x2', 'x3', 'x4', 'x5', 'card x6', 'x6', 'x1', 'x7', 'x8'],
+    ]);
+    // Behind x6 and before the card of x7.
+    const late = [...reviews(2, 6), ...carded('x7'), review('x8')];
+    expect(names(putBack(review('x1'), late))).toEqual([
+      ...['x2', 'x3', 'x4', 'x5', 'x6', 'x1', 'card x7', 'x7', 'x8'],
+    ]);
+    expect(names(putBack(review('x1'), carded('x2')))).toEqual(['card x2', 'x2', 'x1']);
+  });
+
+  it('cards change no place, and each stays right before its question', () => {
+    // c: a question with a card; R: related to the missed one; T: its typed question.
+    const list = fc.array(fc.constantFrom('o', 'c', 'R'), { maxLength: 14 });
+    fc.assert(
+      fc.property(list, fc.option(fc.nat(14), { nil: undefined }), (letters, typedAt) => {
+        const [choice, typed] = pair('M', 'T');
+        const missed: Named = typedAt === undefined ? { ...choice, input: 'typed' } : choice;
+        const rest = letters.flatMap((letter, i) =>
+          letter === 'c' ? carded(`c${i}`) : [review(`${letter}${i}`)],
+        );
+        if (typedAt !== undefined) {
+          const cardsFirst = letters.slice(0, typedAt).filter((l) => l === 'c').length;
+          rest.splice(Math.min(typedAt, letters.length) + cardsFirst, 0, typed);
+        }
+        const isMissed = (s: Named) => s.item === choice.item;
+        const isRelated = (a: Named, b: Named) =>
+          a.item === b.item ||
+          (isMissed(a) && b.name.startsWith('R')) ||
+          (isMissed(b) && a.name.startsWith('R'));
+        const steps = putBack(missed, rest, isRelated);
+        expect(names(withoutCards(steps))).toEqual(
+          names(putBack(missed, withoutCards(rest), isRelated)),
+        );
+        steps.forEach((s, i) => {
+          if (s.input === 'card') expect(steps[i + 1]!.item).toBe(s.item);
+        });
+        expect(steps).toHaveLength(rest.length + 1);
+      }),
+    );
+  });
+});
+
 describe('returns', () => {
-  const step = (input: Step['input'], repeat: boolean): Step => ({ item: {}, input, repeat });
+  const step = (input: 'choice' | 'typed', repeat: boolean) => ({ item: {}, input, repeat });
 
   it('a choice returns until it is right', () => {
     expect(returns(step('choice', false), false)).toBe(true);

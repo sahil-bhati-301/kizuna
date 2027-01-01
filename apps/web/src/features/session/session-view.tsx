@@ -14,7 +14,7 @@ import {
 import { AnswerOutbox, answersSent, rememberOutbox, type OutboxStatus } from './answer-outbox';
 import { FeedbackPanel, resultSentence } from './feedback';
 import { LessonCard } from './lesson-card';
-import { Question } from './question';
+import { Question, SecondTry } from './question';
 import { exercisesLeft, initialState, sessionReducer } from './session-machine';
 import { Summary } from './summary';
 import { WordCard } from './word-card';
@@ -88,10 +88,10 @@ function RunningSession({ session }: { session: StudySession }) {
 
   /** When the question on the screen appeared. */
   const shownAt = useRef(0);
-  const step = phase === 'answering' ? state.step : null;
+  const step = phase === 'answering' || phase === 'retrying' ? state.step : null;
   useEffect(() => {
     shownAt.current = performance.now();
-  }, [step]);
+  }, [step, phase]);
 
   const onAnswer = useCallback(
     (response: AnswerResponse) => {
@@ -104,15 +104,16 @@ function RunningSession({ session }: { session: StudySession }) {
         exerciseId: step.exercise.id,
         occurredAt: new Date().toISOString(),
         response,
-        // One try per showing: with 2 a new kanji that came back could never graduate (W08-6).
-        attempt: 1,
+        // The try within this showing. A question that came back starts at 1 again: with 2 a new
+        // kanji could never graduate (W08-6).
+        attempt: phase === 'retrying' ? 2 : 1,
         hints: 0,
         latencyMs: Math.max(0, Math.round(performance.now() - shownAt.current)),
         // The server decides whether a repeat still counts (W09-5).
         repeat: step.repeat,
       });
     },
-    [step, outbox, session.id],
+    [step, phase, outbox, session.id],
   );
 
   const left = exercisesLeft(state);
@@ -131,7 +132,8 @@ function RunningSession({ session }: { session: StudySession }) {
         </header>
       )}
       <p role="status" aria-live="polite" className="sr-only">
-        {phase === 'feedback' ? resultSentence(state.step.exercise.spec, state.feedback) : ''}
+        {phase === 'retrying' ? <SecondTry firstTry={state.firstTry} /> : null}
+        {phase === 'feedback' ? resultSentence(state.step.exercise.spec, state.feedback) : null}
       </p>
       <SaveNotice status={status} />
       {phase === 'lesson' && state.step.item.lessonCard ? (
@@ -160,8 +162,14 @@ function RunningSession({ session }: { session: StudySession }) {
             onContinue={onContinue}
           />
         ) : null}
-        {phase === 'answering' ? (
-          <Question spec={state.step.exercise.spec} onAnswer={onAnswer} />
+        {phase === 'answering' || phase === 'retrying' ? (
+          // The key gives the second try an empty field with the focus.
+          <Question
+            key={phase}
+            spec={state.step.exercise.spec}
+            firstTry={phase === 'retrying' ? state.firstTry : undefined}
+            onAnswer={onAnswer}
+          />
         ) : null}
         {phase === 'feedback' ? (
           <FeedbackPanel step={state.step} feedback={state.feedback} onContinue={onContinue} />

@@ -68,6 +68,7 @@ Next interval for desired retention r:   t = (S / f) · (r^(−1/d) − 1)
 - Traces without S: until the first FSRS rating, residuals (§5.3) and uncertainty (§4.4) use prior `p₀` (§4.5) in place of R. `n_eff` starts at 0, and MC answers add `w_ex = 0.5` as usual. → arch §4.3
 - A typed repeat, in the same session, of an item that had graduated when the session was planned is practice: stored with `counts_for_scheduling = false`, no change to the schedule (W09-5 Q1a).
 - After graduation, a trace is scheduled from typed answers only. MC answers are never part of the FSRS parameter fit (§4.2), which uses only answers with `counts_for_scheduling = true`. → arch §4.3
+- A second try on the spot after another real reading is practice too, in every state: the first answer has counted as **Again** (W11-1).
 - With `recognition` enabled, its MC answers are scored with the guess rate and use `k ≥ 5`. → arch §4.3
 - "I don't know" is a first-class button. → arch §4.3
 - Shared pure grading package (client and server re-grade) handles: → arch §4.3

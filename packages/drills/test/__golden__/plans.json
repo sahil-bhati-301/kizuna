@@ -1,5 +1,5 @@
 {
-  "planner": "planner-9",
+  "planner": "planner-10",
   "release": "0.1.1",
   "plans": {
     "first day": {
@@ -49,7 +49,7 @@
         },
         "catchUp": false
       },
-      "textsSha256": "854aa0b2ecde406b0e229af166f3d1762faffcea228e4d5694fc166a1932f31b"
+      "textsSha256": "d1e1d3f764c74f67677b1a5c663e9e171964c876d483e60f79d9d7bf14df75b0"
     },
     "normal day": {
       "items": [
@@ -155,7 +155,7 @@
         },
         "catchUp": false
       },
-      "textsSha256": "f542330be0b98662134057e9c4e9b4c92ac2b614cbc50548309d7e88fa3b0211"
+      "textsSha256": "6d63feced24d24678075ccc961ef6275d786db08e5a4e38bc50a0cb75ba581c9"
     },
     "after a week away": {
       "items": [
@@ -281,7 +281,7 @@
         },
         "catchUp": false
       },
-      "textsSha256": "1ca1a7ee4e053a1e716eb518852de19f4d65de98967958ea664a90a8af88ea75"
+      "textsSha256": "ca79463c045e14e70b3836af8d3f7dd817c1ad4c69c48909662ee62cf3f7ca97"
     },
     "catch-up": {
       "items": [
@@ -369,7 +369,7 @@
         },
         "catchUp": true
       },
-      "textsSha256": "ff14eede2abba672757e3e63fb8175f29c13b71c2cd94f4786fa9c29aad0e18b"
+      "textsSha256": "ca68478a35eece0e0a0fe44411b36cc60414375ff029a7a724c46c1c4a0dbf1d"
     },
     "clear all due": {
       "items": [
@@ -881,7 +881,7 @@
         },
         "catchUp": false
       },
-      "textsSha256": "3c0d563494a215e8cb24c7252cdf2bec824765afd05a97123c5fda110d7b8ad3"
+      "textsSha256": "bfd4914c4fd8f647755291850e2db4a0262dde029e969e2be47e72434e7bae03"
     },
     "words and kanji mixed": {
       "items": [
@@ -947,7 +947,7 @@
         },
         "catchUp": false
       },
-      "textsSha256": "79e7100b1bf297efe5e201487a0dd4186cb5c0dc126302b79a940e9c75e44eb2"
+      "textsSha256": "c623fa8b698fb4bc8371baf2d5406ec413d989eac5e1f5c82e683443fd83c8f7"
     }
   }
 }

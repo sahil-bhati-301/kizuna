@@ -40,6 +40,13 @@ test('the grading entry reaches no source file outside its folder', () => {
   expect(graph.files.map((f) => relative(folder, f)).filter((f) => f.startsWith('..'))).toEqual([]);
 });
 
+test('the session entry reaches only its own folder and no package (W11-1)', () => {
+  const session = resolve(folder, '../session');
+  const { files, external } = walk(resolve(session, 'index.ts'));
+  expect(external).toEqual([]);
+  expect(files.map((f) => relative(session, f)).filter((f) => f.startsWith('..'))).toEqual([]);
+});
+
 test('wanakana itself brings in no further package', () => {
   const main = createRequire(import.meta.url).resolve('wanakana');
   const source = readFileSync(main, 'utf8');

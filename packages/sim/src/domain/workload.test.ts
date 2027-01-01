@@ -537,7 +537,7 @@ function replay(run: LearnerRun, { retention }: Pick<WorkloadConfig, 'retention'
       const other = repeat ? 'relearn' : first;
       // Also when the choice returns: the card has given the answer, so it says nothing of recall.
       expect(item.kind, name).toBe(isAgain && item.mode === 'mc' ? 'reteach' : other);
-      const practice = isPractice({ graduated }, { repeat });
+      const practice = isPractice({ graduated }, { repeat, attempt: 1 });
       expect(item.practice, name).toBe(practice);
       if (due !== undefined) expect(due, name).toBeLessThanOrEqual(startMs + CLOCK_SLACK_MS);
       if (item.kind === 'review') {

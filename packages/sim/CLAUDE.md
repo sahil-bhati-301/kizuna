@@ -12,8 +12,8 @@ Synthetic learners for simulation and benchmarks (arch §8.2, §8.6). **Dev and 
 - Latency: `drawLatencyMs(rng, mode, latency)`. Adherence: `simulateAdherence(rng, days, adherence)` → `'study' | 'break' | 'long_break'` per day.
 
 ## The simulated day (W09-4)
-- One session per study day, all by the app's rules: `selectItems`, `sequence` and `isPractice` from `drills`; `applyAnswer` and `reviewAt` from `memory`. Never write a second copy of a choosing rule here.
-- Two rules have no shared code and must be changed here too: a missed question's return, with its distance from related ones (`domain/session.ts`, from apps/web `session-machine.ts`; both tests hold the same lists) and the learner's own speed (`domain/speed.ts`, from `getAnswerSpeeds`).
+- One session per study day, all by the app's rules: `selectItems`, `sequence`, `isPractice`, `returns`, `putBack` and `paceNext` from `drills`; `applyAnswer` and `reviewAt` from `memory`. Never write a second copy of a choosing rule here.
+- One rule has no shared code and must be changed here too: the learner's own speed (`domain/speed.ts`, from `getAnswerSpeeds`).
 - Words come from the snapshot, which has the app's `curriculumWords`, and unlock by `offerWords` (W10-2). `newLimit` counts kanji only.
 - New kanji come in the order of the snapshot, which is the app's track, and `offerNew` from `drills` holds look-alikes back (W10-1).
 - Teaching again (W10-5): the app's rule decides; `missedDays` from `memory` counts. What the card does to the hidden memory is `memory.reteachStrength` (0.5; ADR-0003, an assumption). `pnpm sim:workload --reteach 0` shows the gate without it: report both.
@@ -21,6 +21,12 @@ Synthetic learners for simulation and benchmarks (arch §8.2, §8.6). **Dev and 
 - `brakeShare` tries another brake than the planner's. `hardStop` ends a session at the time limit, which the app does not do.
 - The gate (`judgeGate`) has three parts: time, recall (≥ 80% of due reviews) and progress (≥ 200 kanji in 180 days for the middle learner). It passes since W10-2 and blocks CI (one seed); run all three seeds after a change of the planner. It leans on ADR-0003: with `--reteach 0` recall is 75%. Do not change the learners to make it pass.
 - `pnpm sim:workload` runs three seeds, `pnpm sim:facets` 30 settings, on all processor cores (`cli/run-gates.ts`); the result does not depend on how many. About 0.5 s per learner on four cores.
+
+## Decisions (W11-1)
+- Putting a missed question back comes from `drills/session`; the gate gave exactly the same output before and after the move.
+- Cards are steps (`input: 'card'`) right before their question, as on the session screen, because `paceNext` looks at them. That alone changed no figure either.
+- Pacing is on, as in the app. Seed 20260302, 200 learners, without and with it: within the goal 95.0% and 94.5%, due reviews right 88.4% and 88.4%, middle learner 386.5 and 386.5 kanji. The other two seeds pass too (95.5%, 93.5%). The differences are within chance: another order gives the same random numbers to other questions, which is also why the golden changed.
+- The second try after another real reading is not simulated: simulated answers are only right, wrong or "I don't know".
 
 ## Ground-truth model (W04-2 Q1a, Q5; W09-6 Q1a; deliberately not FSRS)
 

@@ -1,5 +1,6 @@
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createRequire } from 'node:module';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudySession, SubmittedAnswer } from '../../shared/api';
 import { problem, renderWithApi, routerMock } from '../../test-utils';
@@ -302,13 +303,145 @@ describe('SessionView', () => {
     await waitFor(() => expect(server.sent.map((a) => a.repeat)).toEqual([false, true]));
   });
 
-  it('explains another valid reading, in Japanese type', async () => {
-    const user = userEvent.setup();
-    open(sessionWith(() => [dueItem(readingSpec)]));
-    expect((await heading()).textContent).toContain('meaning “tomorrow”');
-    await user.type(screen.getByRole('textbox'), 'myounichi{Enter}');
-    expect(await screen.findByText(/a real reading, but not the one/)).toBeTruthy();
-    expect(screen.getByText('あした').getAttribute('lang')).toBe('ja');
+  describe('a second try after another real reading (W11-1)', () => {
+    /** One question about 明日, with a server that grades the reading. */
+    const ask = (isRight = (text: string): boolean => text === 'ashita') => {
+      const server = open(sessionWith(() => [dueItem(readingSpec)]));
+      server.answers = (batch) =>
+        Response.json({
+          answers: batch.map(({ idempotencyKey, exerciseId, response }) => ({
+            status: 'recorded',
+            idempotencyKey,
+            exerciseId,
+            correct: response.kind === 'text' && isRight(response.text),
+            accepted: ['あした'],
+            stage: 'learning',
+            reviewAt: '2099-01-02T08:00:00.000Z',
+          })),
+        });
+      return server;
+    };
+    const field = () => screen.getByRole<HTMLInputElement>('textbox');
+    const isSeen = (text: RegExp) =>
+      screen.queryAllByText(text).some((el) => !el.closest('.sr-only'));
+    const triesOf = ({ sent }: ReturnType<typeof api>) => sent.map((a) => [a.attempt, a.repeat]);
+    const tryOnce = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.type(await screen.findByRole('textbox'), 'myounichi{Enter}');
+    };
+
+    it('says so, and keeps the question, its hint and an empty field with the focus', async () => {
+      const user = userEvent.setup();
+      const server = ask();
+      await tryOnce(user);
+      expect(isSeen(/real reading/)).toBe(true);
+      expect(announced()).toMatch(/real reading/);
+      const question = await heading();
+      expect(question.textContent).toContain('明日');
+      expect(question.textContent).toContain('meaning “tomorrow”');
+      expect(field().value).toBe('');
+      expect(document.activeElement).toBe(field());
+      expect(screen.getByRole('button', { name: /don’t know/ })).toBeTruthy();
+      expect(screen.queryByText('Not quite')).toBeNull();
+      expect(screen.queryByText('あした')).toBeNull();
+      expect(screen.getByText('1 left')).toBeTruthy();
+      // The first answer is sent as ever, and the server calls it wrong: nothing changes.
+      await waitFor(() => expect(triesOf(server)).toEqual([[1, false]]));
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull());
+      expect(document.activeElement).toBe(field());
+    });
+
+    it('right the second time, by keyboard: sent as attempt 2, and the question comes back', async () => {
+      const user = userEvent.setup();
+      const server = ask();
+      await tryOnce(user);
+      await user.keyboard('ashita{Enter}');
+      expect(await screen.findByText('Right')).toBeTruthy();
+      expect(announced()).toContain('Right.');
+      expect(screen.getByText('あした').getAttribute('lang')).toBe('ja');
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Continue' }));
+      await waitFor(() => expect(server.sent).toHaveLength(2));
+      const [first, second] = server.sent;
+      expect(first).toMatchObject({ attempt: 1, response: { kind: 'text', text: 'myounichi' } });
+      expect(second).toMatchObject({ attempt: 2, response: { kind: 'text', text: 'ashita' } });
+      expect(second!.exerciseId).toBe(first!.exerciseId);
+      expect(second!.idempotencyKey).not.toBe(first!.idempotencyKey);
+
+      // Shown again, it is a repeat with tries of its own.
+      await user.keyboard(' ');
+      expect((await heading()).textContent).toContain('How do you read this word?');
+      expect(isSeen(/real reading/)).toBe(false);
+      await tryOnce(user);
+      expect(isSeen(/real reading/)).toBe(true);
+      await user.keyboard('ashita{Enter}');
+      expect(await screen.findByText('Right')).toBeTruthy();
+      await waitFor(() =>
+        expect(triesOf(server)).toEqual([
+          ...[
+            [1, false],
+            [2, false],
+          ],
+          ...[
+            [1, true],
+            [2, true],
+          ],
+        ]),
+      );
+      await user.keyboard(' ');
+      expect(await screen.findByRole('heading', { name: 'Done for today' })).toBeTruthy();
+    });
+
+    it('the other reading again: no third try, and the answer is shown in Japanese type', async () => {
+      const user = userEvent.setup();
+      const server = ask();
+      await tryOnce(user);
+      await tryOnce(user);
+      expect(await screen.findByText('Not quite')).toBeTruthy();
+      expect(screen.getByText(/a real reading, but not the one/)).toBeTruthy();
+      expect(screen.getByText('あした').getAttribute('lang')).toBe('ja');
+      expect(screen.getByText(/comes back later/)).toBeTruthy();
+      expect(announced()).toContain('The answer is あした.');
+      expect(screen.queryByRole('textbox')).toBeNull();
+      await waitFor(() => expect(server.sent.map((a) => a.attempt)).toEqual([1, 2]));
+    });
+
+    it('"I don\'t know" ends the second try', async () => {
+      const user = userEvent.setup();
+      const server = ask();
+      await tryOnce(user);
+      await user.click(screen.getByRole('button', { name: /don’t know/ }));
+      expect(await screen.findByText('Not quite')).toBeTruthy();
+      await waitFor(() => expect(server.sent).toHaveLength(2));
+      expect(server.sent[1]).toMatchObject({ attempt: 2, response: { kind: 'dont_know' } });
+    });
+
+    it('the server calls the first answer right: the second try ends, and nothing comes back', async () => {
+      const user = userEvent.setup();
+      const server = ask(() => true);
+      await tryOnce(user);
+      expect(await screen.findByText('Right')).toBeTruthy();
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Continue' }));
+      await user.keyboard(' ');
+      expect(await screen.findByRole('heading', { name: 'Done for today' })).toBeTruthy();
+      expect(server.sent).toHaveLength(1);
+    });
+
+    it('has no accessibility problems', async () => {
+      // axe-core comes with @axe-core/playwright. jsdom has no layout, so no contrast.
+      const fromHere = createRequire(`${process.cwd()}/package.json`);
+      const axe = createRequire(fromHere.resolve('@axe-core/playwright'))('axe-core') as {
+        run: (root: Element, options: object) => Promise<{ violations: { id: string }[] }>;
+      };
+      const user = userEvent.setup();
+      ask();
+      await tryOnce(user);
+      expect(isSeen(/real reading/)).toBe(true);
+      const { violations } = await axe.run(document.body, {
+        runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
+        rules: { 'color-contrast': { enabled: false } },
+      });
+      expect(violations.map((v) => v.id)).toEqual([]);
+    });
   });
 
   it("shows the server's grade when it differs", async () => {

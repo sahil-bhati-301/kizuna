@@ -1,10 +1,10 @@
 # STATUS
 
-Phase 1 · Week W11 (Session client): approved, 5 WPs, W11-5 done · Updated: W11-5 (2027-01-01)
+Phase 1 · Week W11 (Session client): approved, 5 WPs, W11-5 and W11-1 done · Updated: W11-1 (2027-01-01)
 
 ## Next step
-- Start W11-1 (/wp W11-1), then W11-3, 2, 4: one at a time, each merged before the next starts. The owner asked for all of them on 2027-01-01, all recommendations taken; stop only for what needs the owner. Plan: docs/plan/weeks/W11.md.
-- The workload gate passes on all three parts (95% within time, recall 88%, 387 kanji) and **blocks CI**. Without the assumption of ADR-0003 recall is 75%. Figures: docs/plan/adr/ADR-0002-launch-facet-set.md, last update.
+- Start W11-3 (/wp W11-3), then W11-2, 4: one at a time, each merged before the next starts. The owner asked for all of them on 2027-01-01, all recommendations taken; stop only for what needs the owner. Plan: docs/plan/weeks/W11.md.
+- The workload gate passes on all three parts (94.5% within time, recall 88%, 387 kanji) and **blocks CI**. Without the assumption of ADR-0003 recall is 75%. Figures: docs/plan/adr/ADR-0002-launch-facet-set.md, last update.
 
 ## Active WPs
 - (none)
@@ -14,16 +14,16 @@ Phase 1 · Week W11 (Session client): approved, 5 WPs, W11-5 done · Updated: W1
 - User-owned tables: create in a migration, call `kernel.enable_user_rls('<schema>.<table>')`, grant `kizuna_app` explicitly, take `UserTx`, add every method to `isolationRegistry`. Next migration number: 0016.
 - Routes: add to the `contracts` table, run its `openapi` script, then add the handler in `createHandlers`.
 - `memory`: `startTraces`, `recordReviews`, `getSnapshot`, `getAnswerSpeeds`. Lock order in `recordReviews`: engine version set, traces by ID, keys ascending. Check IDs and dates before calling; a trace ID that is not a UUID fails the whole batch.
-- `drills`: `selectItems` (pure, `domain/select.ts`), `planSession` (pure, `domain/planner.ts`), `sequence` (pure, `domain/sequence.ts`), `startSession`, `getSession`, `submitAnswers`, `completeSession`; `grade` in `drills/grading`. Session screen: apps/web `features/session`; the reducer puts a miss back. Browser test: apps/web/e2e/session.spec.ts.
+- `drills`: `selectItems` (pure, `domain/select.ts`), `planSession` (pure, `domain/planner.ts`), `sequence` (pure, `domain/sequence.ts`), `startSession`, `getSession`, `submitAnswers`, `completeSession`; `grade` in `drills/grading`. Session screen: apps/web `features/session`; the shared rules (put a miss back, pacing) are in `drills/session`. Browser test: apps/web/e2e/session.spec.ts.
 - `drills` may import `memory`, `content` and `kernel`, not `account`; `apps/server` passes in retention, goal, daily limit and learning days.
 - Marking (W11-5): `GRADER_VERSION` is `grading-2`; `kanaWhileTyping` in `drills/grading` is for the reading field (W11-2).
-- Planner: `PLANNER_VERSION` is `planner-9`; golden plans change only with a new version. A failed property test prints how to repeat it (packages/drills/CLAUDE.md). The simulated learners' values are fixed; a change needs an ADR.
+- Planner: `PLANNER_VERSION` is `planner-10`; golden plans change only with a new version. A failed property test prints how to repeat it (packages/drills/CLAUDE.md). The simulated learners' values are fixed; a change needs an ADR.
 - New kanji (W10-1): `defaultTrack`, `offerNew`; `lesson` on each new item of a session, for the lesson screen. After a change of the track run `pnpm sim:snapshot`.
 - Words (W10-2): `curriculumWords`, `waitingWords`, `offerWords`, `isCurriculumWord` (for `kanjiMastery`); turns in `selectItems`; `wordsStarted` in the summary.
 - Kanji details (W10-4): `useKanjiDetail(kanji)` in apps/web `shared/content`, from the files of `pnpm content:load`; `GET /v1/content/release`. Null details are normal; show `credits` with the data.
 - Lesson screen (W10-3): `features/kanji` in apps/web; late files must move nothing on the card (apps/web/CLAUDE.md, "Lesson card").
 - Skipping a kanji (W10-6): `markKnown`, `startTraces` with `source: 'self_report'`, `SnapshotTrace.source`, `skippedBy`, `itemActionRoute`. Further item actions (W13-3) go on the same route.
-- Answers in the browser: `answer-outbox.ts` sends each at once and forgets unsaved ones on a reload (W11-3). An answer with `attempt: 2` still counts for the schedule today (W11-1 changes that).
+- Answers in the browser: `answer-outbox.ts` sends each at once and forgets unsaved ones on a reload (W11-3). An answer with `attempt: 2` never counts for the schedule (W11-1).
 - Teaching again (W10-5): `SnapshotTrace.missedDays`, reason `RETEACH`, `RETEACH_AFTER_DAYS`; the card is a `lesson` exposure. Report the gate with and without `--reteach 0`.
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`.
 

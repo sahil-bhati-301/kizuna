@@ -38,6 +38,11 @@ export const sessionItemSchema = z
     itemId: z.string(),
     facet: z.enum(['meaning', 'context', 'word_meaning']),
     reason: reasonCodeSchema,
+    /**
+     * The chance of a right answer when the session was planned; null for a new item. Absent in
+     * sessions planned before W11-1, which then go without easier questions after many misses.
+     */
+    recall: z.number().min(0).max(1).nullable().optional(),
     /** Only for a kanji that is new or taught again: shown before its first exercise. */
     lessonCard: lessonCardSchema.nullable(),
     /** Only for a new kanji. Absent otherwise and in sessions planned before W10-1. */
@@ -143,7 +148,10 @@ export const submittedAnswerSchema = z
     exerciseId: z.string().max(64),
     occurredAt: z.iso.datetime(),
     response: answerResponseSchema,
-    /** The try within one showing of the exercise: 1 again when it is shown again later. */
+    /**
+     * The try within one showing of the exercise: 1 again when it is shown again later. 2 is the
+     * second try after another real reading; it is saved but does not change the schedule (W11-1).
+     */
     attempt: z.number().int().min(1).max(100),
     hints: z.number().int().min(0).max(100),
     latencyMs: z.number().int().min(0).max(2_147_483_647),

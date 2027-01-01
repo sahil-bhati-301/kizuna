@@ -66,11 +66,12 @@ const sessionBody = (s: SessionView) => ({
   completedAt: s.completedAt?.toISOString() ?? null,
   // Without the trace IDs: they are the server's own.
   items: s.items.map(
-    ({ itemType, itemId, facet, reason, lessonCard, lesson, wordCard, exercises }) => ({
+    ({ itemType, itemId, facet, reason, recall, lessonCard, lesson, wordCard, exercises }) => ({
       itemType,
       itemId,
       facet,
       reason,
+      ...(recall !== undefined && { recall }),
       lessonCard,
       ...(lesson && { lesson }),
       ...(wordCard && { wordCard }),

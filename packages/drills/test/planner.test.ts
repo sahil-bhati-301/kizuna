@@ -346,7 +346,22 @@ describe('exercises (AC4)', () => {
       ['海', 'DUE', true],
       ['日', 'NEW', false],
     ]);
-    expect(PLANNER_VERSION).toBe('planner-9');
+    expect(PLANNER_VERSION).toBe('planner-10');
+  });
+
+  it('says what the recall was when it was planned, as the order uses it (W11-1 AC5)', () => {
+    const items = plan([
+      trace({ itemId: '海', belief: belief(0.62) }),
+      trace({ itemId: '森', state: 'learning', belief: belief(0.99) }),
+      trace({ itemId: '犬', belief: belief(0.31), missedDays: 3 }),
+      trace({ itemId: '空', state: 'learning', belief: belief(0.2), missedDays: 3 }),
+    ]);
+    const recalls = new Map(items.map((i) => [i.itemId, i.recall]));
+    expect(['海', '森', '犬', '空'].map((k) => recalls.get(k))).toEqual([0.62, 0.7, 0.31, 0.7]);
+    const fresh = items.filter((i) => i.traceId === null);
+    expect(fresh.length).toBeGreaterThan(0);
+    for (const item of fresh) expect(item).toHaveProperty('recall', null);
+    for (const item of items) expect(sessionItemSchema.parse(item).recall).toBe(item.recall);
   });
 
   it('leaves out what the release or the catalogue does not have', () => {

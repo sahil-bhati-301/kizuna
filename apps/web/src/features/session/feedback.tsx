@@ -22,10 +22,13 @@ function answerText(spec: Spec, { response }: Feedback): string | null {
     : null;
 }
 
-/** The result in one sentence, for the live region. */
+const COMES_BACK = 'This one comes back later in the session.';
+
+/** The result in short, for the live region. */
 export function resultSentence(spec: Spec, feedback: Feedback): string {
   const [main = ''] = acceptedTexts(spec);
-  return feedback.correct ? 'Right.' : `Not quite. The answer is ${main}.`;
+  if (!feedback.correct) return `Not quite. The answer is ${main}.`;
+  return feedback.returns ? `Right. ${COMES_BACK}` : 'Right.';
 }
 
 export function FeedbackPanel({
@@ -76,9 +79,7 @@ export function FeedbackPanel({
         {!correct && graded.result === 'alt_valid' ? (
           <p>That is a real reading, but not the one asked for here.</p>
         ) : null}
-        {!correct && returns ? (
-          <p className="text-sm text-muted-foreground">This one comes back later in the session.</p>
-        ) : null}
+        {returns ? <p className="text-sm text-muted-foreground">{COMES_BACK}</p> : null}
         <Button ref={button} size="lg" className="w-full" onClick={onContinue}>
           Continue
         </Button>

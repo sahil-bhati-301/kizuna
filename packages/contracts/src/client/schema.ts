@@ -412,6 +412,7 @@ export interface components {
             lessonCard: components["schemas"]["LessonCard"] | null;
             /** @enum {string} */
             reason: "DUE" | "OVERDUE" | "RETEACH" | "NEW" | "CONTEXT_UNLOCK";
+            recall?: number | null;
             wordCard?: components["schemas"]["WordCard"];
         };
         SessionSummary: {

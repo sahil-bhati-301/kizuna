@@ -180,6 +180,8 @@ describe.skipIf(!run)('/v1/sessions', () => {
       [1, 2, 3, 4, 5].map((position) => ({ number: 1, position, size: 5 })),
     );
     expect(first!.exercises.map((e) => e.spec.input)).toEqual(['choice', 'typed']);
+    // W11-1 AC5: a new item has no recall.
+    for (const item of session!.items) expect(item).toHaveProperty('recall', null);
     expect(first).not.toHaveProperty('traceId');
     expect(first).not.toHaveProperty('graduated');
     // W09-2: five choices, then five typed.
@@ -192,7 +194,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
       id: session!.id,
       user_id: A,
       budget_s: 600,
-      planner_version: 'planner-9',
+      planner_version: 'planner-10',
       plan: { release: '9.9.9', order },
     });
     // W09-1 AC6: five new kanji add 12.3594569 s each over the week. The API does not show it.
@@ -246,6 +248,30 @@ describe.skipIf(!run)('/v1/sessions', () => {
     });
     expect(JSON.parse(JSON.stringify(again.plan))).toEqual(again.stored.plan);
     expect(again.plan.order).toEqual(session!.order);
+    // W11-1 AC5: the recall of each item reaches the browser as it was planned.
+    const recalls = session!.items.map((i) => i.recall);
+    expect(recalls).toEqual(again.plan.items.map((i) => i.recall));
+    const ofDue = recalls.slice(0, 5) as number[];
+    expect(new Set(ofDue).size).toBe(5);
+    for (const recall of ofDue) {
+      expect(recall).toBeGreaterThan(0);
+      expect(recall).toBeLessThan(1);
+    }
+    expect(recalls.slice(5)).toEqual([null, null, null]);
+
+    // A session stored before W11-1 has none, and still loads.
+    await owner.query(
+      `UPDATE drills.session
+          SET planner_version = 'planner-9',
+              plan = jsonb_set(plan, '{items}',
+                (SELECT jsonb_agg(i - 'recall') FROM jsonb_array_elements(plan->'items') AS i))
+        WHERE id = $1`,
+      [session!.id],
+    );
+    const old = await get(A, session!.id);
+    expect(old.statusCode, old.body).toBe(200);
+    for (const item of old.json<{ items: object[] }>().items)
+      expect(item).not.toHaveProperty('recall');
   });
 
   it('takes the time from budgetMinutes, else from the goal', async () => {
@@ -692,6 +718,182 @@ describe.skipIf(!run)('/v1/sessions', () => {
         await submit(A, session.id, [answer(exercise, { ...WRONG, ...REPEAT })]);
         expect(await countsOf(A)).toEqual([true, true, true]);
         expect(await traceOf(A)).toMatchObject({ reps: 3 });
+      });
+    });
+
+    describe('a second try after another real reading (W11-1 AC 2 and 3)', () => {
+      const spec: ExerciseSpec = {
+        version: 1,
+        type: 'E4',
+        input: 'typed',
+        prompt: { text: '明日', gloss: 'tomorrow' },
+        key: { kind: 'reading', accept: ['あした'], altValid: ['みょうにち'] },
+      };
+      const word = { itemType: 'word', itemId: '1584660', facet: 'context' } as const;
+      type From = 'new' | 'learning' | 'graduated';
+
+      const store = async (user: string, from: From, traceId: string | null, startedAt: Date) => {
+        const id = newId();
+        await withUserTx(pool, { userId: user }, (tx) =>
+          sessionRepo.insertNew(tx, {
+            id,
+            idempotencyKey: `by-hand-${id}`,
+            mode: 'daily',
+            budgetSeconds: 60,
+            plan: {
+              release: '9.9.9',
+              items: [
+                {
+                  ...word,
+                  reason: from === 'new' ? 'CONTEXT_UNLOCK' : 'DUE',
+                  traceId,
+                  graduated: from === 'graduated',
+                  lessonCard: null,
+                  exercises: [{ id: 'x1', spec }],
+                },
+              ],
+              order: ['x1'],
+            },
+            seed: 1,
+            plannerVersion: 'planner-10',
+            startedAt,
+          }),
+        );
+        return id;
+      };
+      /**
+       * A session at T0 on 明日 alone, by a plan made by hand. Unless it is new, the word started
+       * ten days before, and has graduated if it was answered right then.
+       */
+      const planned = async (user: string, from: From) => {
+        let traceId: string | null = null;
+        if (from !== 'new') {
+          const before = at(-10 * DAY);
+          clock.set(before);
+          const learner = { userId: user, learningDay: (_: Date, n: number) => at((n - 10) * DAY) };
+          const { created } = await withUserTx(pool, { userId: user }, (tx) =>
+            startTraces(tx, { clock, newId }, learner, [word]),
+          );
+          traceId = created[0]!.id;
+          if (from === 'graduated') {
+            const earlier = await store(user, 'learning', traceId, before);
+            await submit(user, earlier, [answer({ id: 'x1', spec })]);
+          }
+        }
+        clock.set(T0);
+        return store(user, from, traceId, T0);
+      };
+      const typed = (text: string, second: number, attempt: number) =>
+        answer(
+          { id: 'x1', spec },
+          {
+            occurredAt: at(second * 1000).toISOString(),
+            response: { kind: 'text', text },
+            attempt,
+            repeat: false,
+          },
+        );
+      /** What the schedule of the one trace is made of: no evidence, no names, no save time. */
+      const scheduleOf = async (user: string) => {
+        const { traces } = await stateOf(user);
+        expect(traces).toHaveLength(1);
+        const trace = { ...traces[0]! };
+        for (const name of ['id', 'user_id', 'n_eff', 'n_eff_at', 'updated_at']) {
+          expect(trace).toHaveProperty(name);
+          delete trace[name];
+        }
+        const snapshot = await withUserTx(pool, { userId: user }, async (tx) =>
+          getSnapshot(tx, clock.now(), await getStudySettings(tx)),
+        );
+        const { stage, state, step, reviewAt, missedDays, stability } = snapshot.traces[0]!;
+        return { trace, snapshot: { stage, state, step, reviewAt, missedDays, stability } };
+      };
+      const first = () => typed('myounichi', 10, 1);
+
+      type Deliver = (
+        send: (...batch: Sent[]) => Promise<unknown>,
+        one: Sent,
+        two: Sent,
+      ) => Promise<unknown>;
+      const WAYS: Record<string, Deliver> = {
+        'one batch': (send, one, two) => send(one, two),
+        'one batch, turned round': (send, one, two) => send(two, one),
+        'two batches': async (send, one, two) => {
+          await send(one);
+          await send(two);
+        },
+        'two batches, turned round': async (send, one, two) => {
+          await send(two);
+          await send(one);
+        },
+        'two at once': (send, one, two) => Promise.all([send(one), send(two)]),
+      };
+
+      it.each(['new', 'learning', 'graduated'] as const)(
+        '%s: the second answer changes nothing of the schedule, in any order of arrival',
+        async (from) => {
+          const alone = await newUser();
+          const id = await planned(alone, from);
+          clock.set(at(HOUR));
+          expect(await submit(alone, id, [first()])).toMatchObject([
+            { status: 'recorded', correct: false, accepted: ['あした'] },
+          ]);
+          const expected = await scheduleOf(alone);
+          // The one miss did count.
+          expect(expected.trace).toMatchObject({ reps: from === 'graduated' ? 2 : 1 });
+
+          for (const [way, deliver] of Object.entries(WAYS))
+            for (const [text, correct] of [
+              ['ashita', true],
+              ['nonsense', false],
+            ] as const) {
+              const user = await newUser();
+              const session = await planned(user, from);
+              clock.set(at(HOUR));
+              await deliver(
+                (...batch) => submit(user, session, batch),
+                first(),
+                typed(text, 15, 2),
+              );
+              const name = `${way}, then ${text}`;
+              expect(await scheduleOf(user), name).toEqual(expected);
+
+              const { reviews, sessions } = await stateOf(user);
+              const saved = reviews
+                .filter((r) => r.session_id === session)
+                .map((r) => ({
+                  raw: r.response_raw as string,
+                  row: [r.correct, r.grade, r.counts_for_scheduling, r.error_classes],
+                }))
+                .sort((a, b) => (a.raw === 'myounichi' ? -1 : b.raw === 'myounichi' ? 1 : 0));
+              expect(saved, name).toEqual([
+                { raw: 'myounichi', row: [false, 'again', true, ['R_ALT_VALID']] },
+                { raw: text, row: [correct, 'again', false, []] },
+              ]);
+              expect(sessions.find((row) => row.id === session)!.progress, name).toMatchObject({
+                x1: { answers: 2, firstTryCorrect: false, correct, graduated: false },
+              });
+              expect((await complete(user, session)).summary, name).toMatchObject({
+                answers: 2,
+                exercisesAnswered: 1,
+                firstTryCorrect: 0,
+              });
+            }
+        },
+        60_000,
+      );
+
+      it('a new word still leaves Learning when its question comes back and is right', async () => {
+        const id = await planned(A, 'new');
+        clock.set(at(HOUR));
+        await submit(A, id, [first(), typed('ashita', 15, 2)]);
+        expect((await scheduleOf(A)).trace).toMatchObject({ state: 'learning', reps: 1 });
+        const back = { ...typed('ashita', 120, 1), repeat: true };
+        expect(await submit(A, id, [back])).toMatchObject([{ status: 'recorded', correct: true }]);
+        expect((await scheduleOf(A)).trace).toMatchObject({ state: 'review', reps: 2 });
+        expect((await complete(A, id)).summary).toMatchObject({
+          ...{ answers: 3, exercisesAnswered: 1, firstTryCorrect: 0 },
+        });
       });
     });
 

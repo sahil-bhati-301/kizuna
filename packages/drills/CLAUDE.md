@@ -1,10 +1,11 @@
 # drills: rules for Claude
 
-Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5), the order of a session (W09-2), rules checked with random learners (W09-3), the card of a new word (W10-7), teaching an item again (W10-5), the order of new kanji (W10-1), words in turn with kanji (W10-2), skipping a known kanji (W10-6), fair marking of typed answers (W11-5).
+Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5), the order of a session (W09-2), rules checked with random learners (W09-3), the card of a new word (W10-7), teaching an item again (W10-5), the order of new kanji (W10-1), words in turn with kanji (W10-2), skipping a known kanji (W10-6), fair marking of typed answers (W11-5), rules inside a running session (W11-1).
 
 ## Public API
 
-- `@kizuna/drills/grading` (`src/grading/index.ts`): the only entry `apps/web` may import. `@kizuna/drills` (`src/index.ts`) re-exports it.
+- `@kizuna/drills/grading` (`src/grading/index.ts`) and `@kizuna/drills/session` (`src/session/index.ts`): the only entries `apps/web` may import. `@kizuna/drills` (`src/index.ts`) re-exports both.
+- `drills/session` (W11-1), for the session screen and `sim`: `SessionStep`, `REPEAT_AFTER`, `returns(step, correct)`, `putBack(missed, rest, isRelated?)`, `paceNext({ waiting, recent, shown, lastWasEasier, isRelated })`. All pure. The caller says what is related.
 - `grade(key, response)` returns `{ result, normalised, matched, typoTolerated }`. Pure, deterministic and total: any string gives a result, nothing throws. The browser uses it for instant feedback; the server's decision counts.
 - `kanaWhileTyping(text)`: what a reading field shows after a key was typed. Romaji becomes hiragana as in `grade`; what waits for a vowel at the end (`k`, `n`, `nn`, `tch`) stays. The field (W11-2) must use it, never WanaKana's `IMEMode`.
 - Types `AnswerKey` (`meaning`, `reading`, `choice`), `AnswerResponse`, `GradeResult`, `GradedAnswer`. Key texts are raw; `matched` is the raw entry.
@@ -26,8 +27,16 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 
 - `src/grading/`: `index.ts` (types, `grade`), `normalise.ts` (shared helpers), `meaning.ts`, `reading.ts`, `spelling.ts` (the list of British and American spellings).
 - `src/grading/` imports only its own folder and `wanakana` (rule `drills-grading-wanakana-only`; tests are exempt).
+- `src/session/`: `step.ts`, `put-back.ts`, `pace.ts`. Imports only its own folder, no package (rule `drills-session-own-folder-only`; tests are exempt).
 - `src/domain/exercises/`: `content.ts` (what is read from the release index), `keys.ts` (answer keys), `options.ts` (choices), `generate.ts`, `lesson-card.ts`, `word-card.ts`, `canonical-json.ts`.
 - `src/infra/exercise-spec-repo.ts` (raw SQL), `src/schema/tables.ts` (drizzle-kit only). The store's test is `packages/persistence/test/exercise-spec.test.ts`.
+
+## Decisions (W11-1)
+
+- A second try on the spot (`attempt` 2 or more) is practice in every state (`isPractice`): the first answer, `alt_valid`, has already counted as missed. Only `n_eff` takes note of it.
+- After a second try the question comes back like any missed one, also if the second try was right (Q1a): a new word leaves Learning only with a right first answer.
+- Pacing (Q2a): with fewer than 70% of the last 8 first showings right, `paceNext` brings the easiest ready review to the front, at most every second question. The two easiest stay for the end. It never separates a card from its question, and never brings a question closer than five others to a related one, shown or waiting; taking one out can still shorten a gap behind it by one. Call it only after feedback.
+- `planner-10`: `PlannedItem.recall` is what `sequence` gets; nothing else in a plan changed. It is part of `textsSha256` in the golden plans, rounded to four decimals, so that it is the same with every version of Node.
 
 ## Decisions (W11-5)
 
@@ -89,7 +98,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 ## Decisions (W09-5)
 
 - A `repeat` (the question was already answered in this session) of an item that had graduated when the session was planned is practice: saved, but it does not change the schedule (Q1a). In Learning and for new items every typed answer counts.
-- `isPractice` uses only the answer's flag and `PlannedItem.graduated`, never the trace as it is now, progress or earlier answers, so the order of arrival does not matter.
+- `isPractice` uses only the answer's flags (`repeat`, and `attempt` since W11-1) and `PlannedItem.graduated`, never the trace as it is now, progress or earlier answers, so the order of arrival does not matter.
 - `graduated` is absent in `planner-0` and `planner-1` plans, which means false, and it is not in the API. Progress and the summary count practice like any answer.
 
 ## Decisions (W09-1)
@@ -102,10 +111,10 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 
 ## Decisions (W08-6)
 
-- `attempt` is the try within one showing. An exercise shown again later in the session starts at 1 again, so a new kanji missed once can still graduate (Q1a); 2 or more always counts as missed.
+- `attempt` is the try within one showing. An exercise shown again later in the session starts at 1 again, so a new kanji missed once can still graduate (Q1a); 2 or more is a second try on the spot, which is practice (W11-1).
 - The first try is the earliest answer by clamped time, not the first to arrive, so the order of batches does not matter. It counts only without help.
 - Answers are accepted for 28 days (`GoneError`), also after completion: then progress moves but the summary does not (Q2a). Completing works for 7 days (`ConflictError`), also with no answers.
-- `alt_valid` is saved as wrong with the class `R_ALT_VALID` until W11-1. NUL characters are dropped before storing.
+- `alt_valid` is saved as wrong with the class `R_ALT_VALID`. NUL characters are dropped before storing.
 - A key that belongs to an answer about another item is `rejected` (`key_reused`). The same key for another exercise of the same item is a `duplicate`.
 - A rejected answer saves nothing, not even the start of a new kanji.
 - "Graduated" means the answer moved the item out of Learning, whatever its stage: after a miss the stage can still be `learning`.

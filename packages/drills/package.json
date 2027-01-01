@@ -13,6 +13,10 @@
     "./grading": {
       "types": "./dist/grading/index.d.ts",
       "default": "./dist/grading/index.js"
+    },
+    "./session": {
+      "types": "./dist/session/index.d.ts",
+      "default": "./dist/session/index.js"
     }
   },
   "scripts": {
