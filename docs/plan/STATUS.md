@@ -1,9 +1,9 @@
 # STATUS
 
-Phase 1 · Week W10 (Curriculum and lessons): W10-7, W10-5, W10-1, W10-2 and W10-4 done, two WPs to go · Updated: W10-4 (2026-12-31)
+Phase 1 · Week W10 (Curriculum and lessons): W10-7, W10-5, W10-1, W10-2, W10-4 and W10-3 done, one WP to go · Updated: W10-3 (2027-01-01)
 
 ## Next step
-- Next: W10-3 (docs/plan/wp/W10-3.md). Then W10-6, one at a time, each in its own session and merged before the next starts.
+- Next: W10-6 (docs/plan/wp/W10-6.md), the last one of W10, in its own session.
 - The owner asked for all W10 jobs, merged one by one as they finish, with every recommended option taken (2026-12-31). Merge without asking once the checks pass.
 - The workload gate passes on all three parts since W10-2 (95% within time, recall 88%, 387 kanji) and **blocks CI**. The brake went from 45% to 35% for it, which costs about 13% of the new kanji. Without the assumption of ADR-0003 recall is 75%. Figures: docs/plan/adr/ADR-0002-launch-facet-set.md, last update.
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
@@ -20,14 +20,15 @@ Phase 1 · Week W10 (Curriculum and lessons): W10-7, W10-5, W10-1, W10-2 and W10
 - `drills` may import `memory`, `content` and `kernel`, not `account`; `apps/server` passes in retention, goal, daily limit and learning days.
 - Planner: `PLANNER_VERSION` is `planner-7`; golden plans change only with a new version. A failed property test prints how to repeat it (packages/drills/CLAUDE.md). The simulated learners' values are fixed; a change needs an ADR.
 - Word card (W10-7): `buildWordCard`, `PlannedItem.wordCard` on one item of a new word, `WORD_CARD_SECONDS`; words are offered since W10-2.
-- New kanji (W10-1): `defaultTrack`, `offerNew`; `lesson` on each new item of a session, for the lesson screen (W10-3). After a change of the track run `pnpm sim:snapshot`.
+- New kanji (W10-1): `defaultTrack`, `offerNew`; `lesson` on each new item of a session, for the lesson screen. After a change of the track run `pnpm sim:snapshot`.
 - Words (W10-2): `curriculumWords`, `waitingWords`, `offerWords`, `isCurriculumWord` (for `kanjiMastery`); turns in `selectItems`; `wordsStarted` in the summary.
 - Kanji details (W10-4): `useKanjiDetail(kanji)` in apps/web `shared/content`, from the files of `pnpm content:load`; `GET /v1/content/release`. Null details are normal; show `credits` with the data.
+- Lesson screen (W10-3): `features/kanji` in apps/web; late files must move nothing on the card (apps/web/CLAUDE.md, "Lesson card").
 - Teaching again (W10-5): `SnapshotTrace.missedDays`, reason `RETEACH`, `RETEACH_AFTER_DAYS`; the card is a `lesson` exposure. Report the gate with and without `--reteach 0`.
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`.
 
 ## Owner tasks
-- O-14: a real session on your own computer, 5 notes, starting with sign-in. Needs Docker Desktop first. Best after W10-3. Next: O-16 (W11), device and keyboard checklist.
+- O-14: a real session on your own computer, 5 notes, starting with sign-in. Needs Docker Desktop first. Include the lesson screen for lessons 1 to 3 (docs/runbooks/local.md). Next: O-16 (W11), device and keyboard checklist.
 - O-6: re-verify licences at source (KANJIDIC2, KRADFILE, KanjiVG, JMdict, JmdictFurigana, Tatoeba, Unihan); before the dataset is used publicly.
 - O-7: triage content/review/queue.yaml (4,552 items). W02-3 D7: confirm ち/つ → じ/ず is rendaku.
 - O-9: review keyword drafts from content/authoring/keyword-review.csv (about 120 a week).

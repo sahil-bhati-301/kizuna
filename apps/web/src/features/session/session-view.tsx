@@ -105,7 +105,8 @@ function RunningSession({ session }: { session: StudySession }) {
   const left = exercisesLeft(state);
 
   return (
-    <div className="flex min-h-[calc(100dvh-4rem)] flex-col gap-4">
+    // The height of the screen without the padding of the frame.
+    <div className="flex min-h-[calc(100dvh-2rem)] flex-col gap-4 md:min-h-[calc(100dvh-4rem)]">
       {phase === 'summary' ? null : (
         <header className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
@@ -120,14 +121,16 @@ function RunningSession({ session }: { session: StudySession }) {
         {phase === 'feedback' ? resultSentence(state.step.exercise.spec, state.feedback) : ''}
       </p>
       <SaveNotice status={status} />
-      <div className="my-auto">
-        {phase === 'lesson' && state.step.item.lessonCard ? (
-          <LessonCard
-            card={state.step.item.lessonCard}
-            again={state.step.item.reason === 'RETEACH'}
-            onContinue={onContinue}
-          />
-        ) : null}
+      {phase === 'lesson' && state.step.item.lessonCard ? (
+        <LessonCard
+          key={state.step.item.itemId}
+          card={state.step.item.lessonCard}
+          place={state.step.item.lesson}
+          again={state.step.item.reason === 'RETEACH'}
+          onContinue={onContinue}
+        />
+      ) : null}
+      <div className="my-auto empty:hidden">
         {phase === 'lesson' && state.step.item.wordCard ? (
           <WordCard
             card={state.step.item.wordCard}

@@ -128,6 +128,14 @@ test('sign in, learn new kanji, and get them back when they are due', async ({ p
   await expect(page.getByText('New kanji', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Readings' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Words' })).toBeVisible();
+  // W10-3: the strokes and the credits come from the published files.
+  await expect(page.getByText(/^Lesson 1, 1 of \d$/)).toBeVisible();
+  await page.getByRole('button', { name: 'Next stroke' }).click();
+  await expect(page.getByText(/^Stroke \d of \d+$/)).toBeAttached();
+  await expect(page.getByRole('link', { name: /^KanjiVG/ })).toHaveAttribute(
+    'href',
+    /creativecommons\.org/,
+  );
   expect(await seriousIssues(page)).toEqual([]);
 
   const steps = await finish(page);

@@ -33,12 +33,18 @@ const words = tables.word
       .filter((s) => s.glosses.length > 0),
   }));
 const wordIds = new Set(words.map((w) => w.entSeq));
+const kanjiComponents = tables.kanji_component.filter((c) => picked.has(c.kanjiLiteral));
+const slugs = new Set(kanjiComponents.map((c) => c.componentSlug));
 
 const release = {
   manifest: { ...manifest, semver: '0.0.0-e2e' },
   tables: {
     radical: tables.radical,
     kanji: tables.kanji.filter((k) => picked.has(k.literal)),
+    component: tables.component
+      .filter((c) => slugs.has(c.slug))
+      .map((c) => ({ ...c, kanjiLiteral: picked.has(c.kanjiLiteral) ? c.kanjiLiteral : null })),
+    kanji_component: kanjiComponents,
     reading: tables.reading.filter((r) => picked.has(r.kanjiLiteral)),
     word: words,
     word_kanji: tables.word_kanji.filter((k) => wordIds.has(k.wordEntSeq)),

@@ -126,6 +126,8 @@ describe('SessionView', () => {
     expect(screen.getByText(/new words/i).nextSibling?.textContent).toBe('3');
     expect(server.calls).toEqual([
       'GET /:id',
+      // The details of the kanji on the card; here there are none.
+      'GET /api/v1/content/release',
       'POST /:id/answers',
       'POST /:id/answers',
       'POST /:id/complete',
