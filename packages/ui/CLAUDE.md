@@ -3,7 +3,7 @@
 Design tokens and the first shadcn-style primitives (Button, Input, Card) on Radix, for `apps/web` only (arch §7.1, §8.2).
 
 ## Public API (import from `@kizuna/ui`; `src/index.ts` is the single entry)
-- `cn`, `Button`, `buttonVariants`, `Input`, `Card` (+ `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`), `Label`, `Alert` (focusable status or error region; W06-6).
+- `cn`, `Button`, `buttonVariants`, `Input`, `Card` (+ `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`), `Label`, `Alert` (focusable status or error region; W06-6), `Dialog` (modal sheet on Radix, controlled by `open`; gives the focus back, or to `fallbackFocus`; W11-2).
 - `@kizuna/ui/tokens.css`: CSS variables (colour, light and `.dark`) and a Tailwind v4 `@theme inline` block (type scale, spacing, radii). `apps/web` imports it after `@import "tailwindcss"`.
 
 ## Rules

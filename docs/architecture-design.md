@@ -765,7 +765,7 @@ The planner is a pure function, `plan(snapshot, content, config, now, seed)`. Th
   - Every Japanese span carries `lang="ja"`. Without it, Han unification can render Chinese glyph forms (直 and 骨 look different).
   - Fonts are Noto Sans JP and Noto Serif JP via `next/font` with unicode-range subsets, plus Klee One for the handwritten style.
   - Furigana uses `<ruby>`.
-- **Input.** WanaKana is bound to answer fields so romaji becomes kana while typing. Native IME input also works. The iOS and Android keyboards are part of the test matrix.
+- **Input.** WanaKana is bound to answer fields so romaji becomes kana while typing. Native IME input also works. The iOS and Android keyboards are part of the test matrix. *Changed 2027-01-01 (W11-2): our own function turns romaji into kana in the reading field, instead of binding WanaKana to it. WanaKana would change the field behind React's back, and its rule for `n` turns `onna` into おんあ.*
 - **Layout.** Mobile-first. Mobile gets a bottom tab bar (Home, Study, Insights, Progress, Profile); desktop gets a sidebar. The drill screen is full-bleed, with keyboard shortcuts: `Enter` submits, `1–6` picks an option, `Space` continues, `?` opens help.
 - **Accessibility target: WCAG 2.2 AA.**
   - Focus management through the drill flow, and `aria-live` announcements for feedback.

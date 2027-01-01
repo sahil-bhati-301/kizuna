@@ -21,6 +21,13 @@ Next.js App Router client for Kizuna (arch §7.1). May import only contracts, dr
 - `confirmed` for the first answer: "right" ends the second try, or turns its feedback, to right without a return; after that, verdicts on the second answer change nothing. "Wrong" changes nothing. `confirmed` for the second answer changes only `correct`.
 - Pacing: `continued` after feedback calls `paceNext` with `pace.recent`, the verdicts on first showings as they stand then. It never runs after a card.
 
+## Typing, help and "Why this?" (`features/session`, W11-2)
+- `KanaField` is for readings only. It converts the text before the cursor, from its first Latin letter on, and keeps what follows. It leaves the text alone during a composition and after deleting; marking reads what stays Latin. Never set its value or cursor while a keyboard composes: that breaks the composition.
+- It has its own undo and redo, because a browser forgets its steps when React changes the value.
+- `HelpSheet`: its examples (`TYPING`) are typed by a test. While it is open, `paused` and `helpOpen` switch the keys behind it off: do the same for any new key. `useFocusOnMount` marks its element, so that the focus finds a place if the screen has changed behind the sheet.
+- `why-this.tsx`: a sentence for each `reasonOf(step)`. A repeat is only practice if `item.graduated`, as in `isPractice` of `drills`. A new reason needs a sentence (the type demands it).
+- A Japanese text in a sentence needs its own `lang="ja"` span, also in the live region (`ResultSentence`); a test walks all texts.
+
 ## Kept answers (`features/session`, W11-3)
 - `AnswerKeeper` in `(app)/layout.tsx` gives every signed-in page `useAnswers()`: the learner's ID, the `store` and the `outbox`. Tests get it from `renderWithApi` (`userId`, `store`).
 - `answer-store.ts`: one IndexedDB record per learner and session, changed in one transaction by pure functions, so that tabs never overwrite each other. The same functions run on a copy in memory, which is all there is without storage. Every method takes the learner's ID. Nothing rejects.

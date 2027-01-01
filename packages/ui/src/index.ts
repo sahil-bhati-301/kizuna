@@ -8,3 +8,5 @@ export { Label } from './components/label';
 export type { LabelProps } from './components/label';
 export { Alert } from './components/alert';
 export type { AlertProps } from './components/alert';
+export { Dialog } from './components/dialog';
+export type { DialogProps } from './components/dialog';

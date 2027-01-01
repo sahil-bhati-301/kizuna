@@ -305,7 +305,7 @@ describe('SessionView', () => {
 
   describe('a second try after another real reading (W11-1)', () => {
     /** One question about 明日, with a server that grades the reading. */
-    const ask = (isRight = (text: string): boolean => text === 'ashita') => {
+    const ask = (isRight = (text: string): boolean => text === 'あした') => {
       const server = open(sessionWith(() => [dueItem(readingSpec)]));
       server.answers = (batch) =>
         Response.json({
@@ -361,8 +361,8 @@ describe('SessionView', () => {
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Continue' }));
       await waitFor(() => expect(server.sent).toHaveLength(2));
       const [first, second] = server.sent;
-      expect(first).toMatchObject({ attempt: 1, response: { kind: 'text', text: 'myounichi' } });
-      expect(second).toMatchObject({ attempt: 2, response: { kind: 'text', text: 'ashita' } });
+      expect(first).toMatchObject({ attempt: 1, response: { kind: 'text', text: 'みょうにち' } });
+      expect(second).toMatchObject({ attempt: 2, response: { kind: 'text', text: 'あした' } });
       expect(second!.exerciseId).toBe(first!.exerciseId);
       expect(second!.idempotencyKey).not.toBe(first!.idempotencyKey);
 
@@ -397,7 +397,8 @@ describe('SessionView', () => {
       await tryOnce(user);
       expect(await screen.findByText('Not quite')).toBeTruthy();
       expect(screen.getByText(/a real reading, but not the one/)).toBeTruthy();
-      expect(screen.getByText('あした').getAttribute('lang')).toBe('ja');
+      // On the card and in the live region.
+      expect(screen.getAllByText('あした').map((el) => el.lang)).toEqual(['ja', 'ja']);
       expect(screen.getByText(/comes back later/)).toBeTruthy();
       expect(announced()).toContain('The answer is あした.');
       expect(screen.queryByRole('textbox')).toBeNull();
