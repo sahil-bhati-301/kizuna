@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { healthRoute, readyRoute, routes } from './routes.js';
-import { reasonCodeSchema, sessionSchema, submittedAnswerSchema } from './sessions.js';
+import {
+  reasonCodeSchema,
+  sessionItemSchema,
+  sessionSchema,
+  submittedAnswerSchema,
+} from './sessions.js';
 import { problemSchema } from '../problem/problem.js';
 
 describe('route table', () => {
@@ -47,6 +52,36 @@ describe('session (W09-2)', () => {
     for (const reason of ['DUE', 'OVERDUE', 'NEW', 'CONTEXT_UNLOCK', 'RETEACH'])
       expect(reasonCodeSchema.safeParse(reason).success).toBe(true);
     expect(reasonCodeSchema.safeParse('RELEARN').success).toBe(false);
+  });
+});
+
+describe('session item (W11-1 AC5)', () => {
+  const item = {
+    itemType: 'kanji',
+    itemId: '日',
+    facet: 'meaning',
+    reason: 'DUE',
+    lessonCard: null,
+    exercises: [
+      {
+        id: 'x1',
+        spec: {
+          version: 1,
+          type: 'E1',
+          input: 'typed',
+          prompt: { text: '日' },
+          key: { kind: 'meaning', accept: ['sun'] },
+        },
+      },
+    ],
+  };
+  it('may have the recall at planning time, null for a new item', () => {
+    // A session planned before W11-1 has none.
+    expect(sessionItemSchema.parse(item)).toEqual(item);
+    for (const recall of [0, 0.7, 1, null])
+      expect(sessionItemSchema.parse({ ...item, recall })).toEqual({ ...item, recall });
+    for (const recall of ['0.7', true, {}])
+      expect(sessionItemSchema.safeParse({ ...item, recall }).success).toBe(false);
   });
 });
 

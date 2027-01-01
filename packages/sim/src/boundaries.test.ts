@@ -73,7 +73,6 @@ describe('package (AC6)', () => {
       'domain/adherence.ts',
       'domain/population.ts',
       'domain/curriculum.ts',
-      'domain/session.ts',
     ]) {
       expect(files).toContain(f);
     }
@@ -95,7 +94,22 @@ describe('package (AC6)', () => {
       .filter((s) => importsOf(s.text).includes('@kizuna/drills'))
       .map((s) => s.text)
       .join('\n');
-    for (const name of ['selectItems', 'sequence', 'isPractice']) expect(text).toContain(name);
+    for (const name of ['selectItems', 'sequence', 'isPractice', 'putBack', 'returns'])
+      expect(text).toContain(name);
+  });
+
+  it('the rule that puts a missed question back exists once, in drills (W11-1 AC6)', () => {
+    const web = walk(
+      join(repoRoot, 'apps/web/src'),
+      (f) => isSource(f) && !/\.test\.tsx?$/.test(f),
+    );
+    const sources = [...simSources.map((s) => join(here, s.file)), ...web];
+    const copies = sources.filter((f) =>
+      /function (putBack|freePlace)\b|(putBack|returns|REPEAT_AFTER)\s*=(?!=)/.test(
+        readFileSync(f, 'utf8'),
+      ),
+    );
+    expect(copies.map((f) => relative(repoRoot, f))).toEqual([]);
   });
 
   it('allows node: builtins only under src/cli/ (W04-3 CLI reads the snapshot)', () => {

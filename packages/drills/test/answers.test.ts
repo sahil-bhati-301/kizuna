@@ -2,7 +2,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { ExerciseSpec } from '@kizuna/contracts';
-import { grade, judge, type AnswerResponse } from '../src/index.js';
+import { grade, isPractice, judge, type AnswerResponse } from '../src/index.js';
 import { acceptedAnswers } from '../src/domain/answers.js';
 import type { PlannedItem } from '../src/domain/planner.js';
 import { addToProgress, type SavedAnswer } from '../src/domain/progress.js';
@@ -78,6 +78,27 @@ it('shows the accepted texts, for a choice the text of the right option', () => 
   ]);
 });
 
+describe('isPractice (W09-5, W11-1 AC2)', () => {
+  const items = { graduated: { graduated: true }, learning: { graduated: false }, old: {} };
+
+  it('a first try counts, unless it repeats a question of a graduated item', () => {
+    for (const item of Object.values(items)) {
+      expect(isPractice(item, { attempt: 1 })).toBe(false);
+      expect(isPractice(item, { attempt: 1, repeat: false })).toBe(false);
+    }
+    expect(isPractice(items.graduated, { attempt: 1, repeat: true })).toBe(true);
+    expect(isPractice(items.learning, { attempt: 1, repeat: true })).toBe(false);
+    expect(isPractice(items.old, { attempt: 1, repeat: true })).toBe(false);
+  });
+
+  it('a second try on the spot is practice, whatever the state of the item', () => {
+    for (const item of Object.values(items))
+      for (const attempt of [2, 3, 100])
+        for (const repeat of [true, false, undefined])
+          expect(isPractice(item, { attempt, repeat })).toBe(true);
+  });
+});
+
 describe('addToProgress', () => {
   const saved = (second: number, correct: boolean, over: Partial<SavedAnswer> = {}) => ({
     exerciseId: 'x1',
@@ -113,6 +134,17 @@ describe('addToProgress', () => {
     expect(addToProgress({}, answers)).toEqual(expected);
     const oneByOne = answers.reduceRight((p, a) => addToProgress(p, [a]), {});
     expect(oneByOne).toEqual(expected);
+  });
+
+  it('a second try on the spot, right or wrong, leaves the question missed once (W11-1 AC2)', () => {
+    for (const correct of [true, false]) {
+      const both = [saved(1, false), saved(2, correct, { clean: false })];
+      for (const order of [both, both.toReversed()]) {
+        const progress = addToProgress({}, order);
+        expect(Object.keys(progress)).toEqual(['x1']);
+        expect(progress.x1).toMatchObject({ answers: 2, firstTryCorrect: false, correct });
+      }
+    }
   });
 
   it('of two answers at the same instant a miss is the first try', () => {

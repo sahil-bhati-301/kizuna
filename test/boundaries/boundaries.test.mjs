@@ -46,6 +46,7 @@ const expected = {
   'domain-not-to-app': ['packages/account/src/identity/domain/impure.ts'],
   'sub-module-domain-kernel-only': ['packages/account/src/identity/domain/impure.ts'],
   'drills-grading-wanakana-only': ['packages/drills/src/grading/impure.ts'],
+  'drills-session-own-folder-only': ['packages/drills/src/session/impure.ts'],
   'contracts-imports-no-domain-module': ['packages/contracts/src/index.ts'],
   'sim-dev-and-ci-only': ['packages/memory/src/index.ts'],
   'sim-imports-kernel-memory-and-drills-only': ['packages/sim/src/stray.ts'],
@@ -117,6 +118,39 @@ test('drills/grading imports nothing but its own folder and wanakana; tests are 
   assert.deepEqual(clean.dependencies.map((d) => d.resolved).sort(), [
     'packages/drills/src/grading/normalise.ts',
     'wanakana',
+  ]);
+});
+
+test('drills/session imports nothing but its own folder; tests are exempt (W11-1)', () => {
+  const from = (file) =>
+    result.summary.violations.filter((v) => v.from === `packages/drills/src/session/${file}`);
+  assert.deepEqual(
+    from('impure.ts')
+      .map((v) => [v.rule.name, v.to])
+      .sort(),
+    ['fs', 'packages/drills/src/grading/index.ts', 'packages/memory/src/index.ts', 'wanakana'].map(
+      (to) => ['drills-session-own-folder-only', to],
+    ),
+  );
+  assert.deepEqual(from('index.ts'), []);
+  assert.deepEqual(from('pace.test.ts'), []);
+  const clean = result.modules.find((m) => m.source === 'packages/drills/src/session/index.ts');
+  assert.deepEqual(
+    clean.dependencies.map((d) => d.resolved),
+    ['packages/drills/src/session/pace.ts'],
+  );
+});
+
+test('web may import drills/grading and drills/session (W11-1)', () => {
+  const from = 'apps/web/src/session.ts';
+  assert.deepEqual(
+    result.summary.violations.filter((v) => v.from === from),
+    [],
+  );
+  const deps = result.modules.find((m) => m.source === from).dependencies.map((d) => d.resolved);
+  assert.deepEqual(deps.sort(), [
+    'packages/drills/src/grading/index.ts',
+    'packages/drills/src/session/index.ts',
   ]);
 });
 
