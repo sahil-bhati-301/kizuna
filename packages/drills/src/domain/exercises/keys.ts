@@ -1,7 +1,8 @@
 import type { ReleaseIndex, WordRow } from '@kizuna/content';
 import type { ExerciseAnswerKey } from '@kizuna/contracts';
-import { forgivenMistakes, typoLimit } from '../../grading/meaning.js';
+import { forgivenMistakes, numberFormsOf, spellingsOf, typoLimit } from '../../grading/meaning.js';
 import { normaliseReading } from '../../grading/reading.js';
+import { inBritish } from '../../grading/spelling.js';
 import { byText, kanaForms, oncePerIndex, sameSpelling } from './content.js';
 import type { Catalogue, Meaning, MeaningItem } from './content.js';
 
@@ -35,22 +36,33 @@ function countBits(bits: number): number {
 const maybeWithin = (mistakes: number, a: Letters, b: Letters): boolean =>
   countBits(a.once ^ b.once) + countBits(a.twice ^ b.twice) <= 2 * mistakes;
 
-/** All meanings of a catalogue by length, to find near ones without comparing with each. */
-export type NearMeanings = ReadonlyMap<number, readonly (Meaning & Letters)[]>;
+/**
+ * All meanings of a catalogue, to find near ones without comparing with each. Of meanings that differ
+ * only in British or American spelling, the first stands for all, as in the grader's `rejects`.
+ */
+export interface NearMeanings {
+  /** By length: a meaning with two spellings is there once for each. */
+  readonly byLength: ReadonlyMap<number, readonly (Meaning & Letters)[]>;
+  /** By the British spelling. */
+  readonly bySpelling: ReadonlyMap<string, Meaning>;
+}
 
 function nearMeanings({ all }: Catalogue): NearMeanings {
-  const seen = new Set<string>();
   const byLength = new Map<number, (Meaning & Letters)[]>();
-  for (const { text, normalised } of all.flatMap((item) => item.meanings)) {
-    if (seen.has(normalised)) continue;
-    seen.add(normalised);
-    const chars = [...normalised];
-    const entry = { text, normalised, ...lettersOf(chars) };
-    const group = byLength.get(chars.length);
-    if (group) group.push(entry);
-    else byLength.set(chars.length, [entry]);
+  const bySpelling = new Map<string, Meaning>();
+  for (const meaning of all.flatMap((item) => item.meanings)) {
+    const british = inBritish(meaning.normalised);
+    if (bySpelling.has(british)) continue;
+    bySpelling.set(british, meaning);
+    for (const spelling of spellingsOf(meaning.normalised)) {
+      const chars = [...spelling];
+      const entry = { ...meaning, ...lettersOf(chars) };
+      const group = byLength.get(chars.length);
+      if (group) group.push(entry);
+      else byLength.set(chars.length, [entry]);
+    }
   }
-  return byLength;
+  return { byLength, bySpelling };
 }
 
 export const nearMeaningsOf = (
@@ -58,23 +70,31 @@ export const nearMeaningsOf = (
 ): ((ix: ReleaseIndex) => NearMeanings) => oncePerIndex((ix) => nearMeanings(catalogueOf(ix)));
 
 /**
- * The meanings of other items that the grader would otherwise forgive as a typing mistake, such as
- * "horse" for "house". The grader's own rule decides; length and letters only narrow the search.
+ * The meanings of other items that the grader would otherwise forgive, as a typing mistake ("horse"
+ * for "house") or as a plural ("plains" for "plain"). Another spelling of an accepted meaning is
+ * none. The grader's own rules decide; length and letters only narrow the search.
  */
 function rejectedMeanings(item: MeaningItem, near: NearMeanings): string[] {
-  const accepted = new Set(item.meanings.map((m) => m.normalised));
+  const accepted = new Set(item.meanings.map((m) => inBritish(m.normalised)));
   const rejected = new Set<string>();
   for (const meaning of accepted) {
-    const chars = [...meaning];
-    const letters = lettersOf(chars);
-    const limit = typoLimit(meaning);
-    if (limit === 0) continue;
-    for (let change = -limit; change <= limit; change++)
-      for (const other of near.get(chars.length + change) ?? []) {
-        if (!maybeWithin(limit, letters, other)) continue;
-        if (accepted.has(other.normalised) || rejected.has(other.text)) continue;
-        if (forgivenMistakes(meaning, other.normalised) !== null) rejected.add(other.text);
-      }
+    for (const form of numberFormsOf(meaning)) {
+      const other = near.bySpelling.get(form);
+      if (other && !accepted.has(form)) rejected.add(other.text);
+    }
+
+    for (const spelling of spellingsOf(meaning)) {
+      const chars = [...spelling];
+      const letters = lettersOf(chars);
+      const limit = typoLimit(spelling);
+      if (limit === 0) continue;
+      for (let change = -limit; change <= limit; change++)
+        for (const other of near.byLength.get(chars.length + change) ?? []) {
+          if (!maybeWithin(limit, letters, other) || rejected.has(other.text)) continue;
+          if (accepted.has(inBritish(other.normalised))) continue;
+          if (forgivenMistakes(meaning, other.normalised) !== null) rejected.add(other.text);
+        }
+    }
   }
   return [...rejected].sort(byText);
 }

@@ -1,11 +1,12 @@
 # drills: rules for Claude
 
-Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5), the order of a session (W09-2), rules checked with random learners (W09-3), the card of a new word (W10-7), teaching an item again (W10-5), the order of new kanji (W10-1), words in turn with kanji (W10-2), skipping a known kanji (W10-6).
+Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5), the order of a session (W09-2), rules checked with random learners (W09-3), the card of a new word (W10-7), teaching an item again (W10-5), the order of new kanji (W10-1), words in turn with kanji (W10-2), skipping a known kanji (W10-6), fair marking of typed answers (W11-5).
 
 ## Public API
 
 - `@kizuna/drills/grading` (`src/grading/index.ts`): the only entry `apps/web` may import. `@kizuna/drills` (`src/index.ts`) re-exports it.
 - `grade(key, response)` returns `{ result, normalised, matched, typoTolerated }`. Pure, deterministic and total: any string gives a result, nothing throws. The browser uses it for instant feedback; the server's decision counts.
+- `kanaWhileTyping(text)`: what a reading field shows after a key was typed. Romaji becomes hiragana as in `grade`; what waits for a vowel at the end (`k`, `n`, `nn`, `tch`) stays. The field (W11-2) must use it, never WanaKana's `IMEMode`.
 - Types `AnswerKey` (`meaning`, `reading`, `choice`), `AnswerResponse`, `GradeResult`, `GradedAnswer`. Key texts are raw; `matched` is the raw entry.
 - `GRADER_VERSION`: change it with any change that can alter a result, WanaKana updates included (`wanakana` is pinned exactly).
 - `generateExercise(ix, { type, input, itemId }, rng)` returns an `ExerciseSpec` (schema in `contracts`); `buildLessonCard(ix, kanji)` a `LessonCard`; `buildWordCard(ix, itemId)` a `WordCard`. All pure. `ExerciseUnavailableError`: the release lacks the item, its meanings or enough wrong choices.
@@ -23,10 +24,19 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 
 ## Layout
 
-- `src/grading/`: `index.ts` (types, `grade`), `normalise.ts` (shared helpers), `meaning.ts`, `reading.ts`.
+- `src/grading/`: `index.ts` (types, `grade`), `normalise.ts` (shared helpers), `meaning.ts`, `reading.ts`, `spelling.ts` (the list of British and American spellings).
 - `src/grading/` imports only its own folder and `wanakana` (rule `drills-grading-wanakana-only`; tests are exempt).
 - `src/domain/exercises/`: `content.ts` (what is read from the release index), `keys.ts` (answer keys), `options.ts` (choices), `generate.ts`, `lesson-card.ts`, `word-card.ts`, `canonical-json.ts`.
 - `src/infra/exercise-spec-repo.ts` (raw SQL), `src/schema/tables.ts` (drizzle-kit only). The store's test is `packages/persistence/test/exercise-spec.test.ts`.
+
+## Decisions (W11-5)
+
+- `grading-2`, and `planner-9` because `rejects` changes the hashes of specs.
+- ん is typed `n`, `nn` or `n'`. Before a vowel or `y` the last `n` belongs to the next kana: `onna` and `onnna` are おんな, `honnya` is ほんにゃ (ほんや is `hon'ya`). `tch` is っち. づ is `du`, ぢ is `di`; `zu` is only ず (Q3a). Marking and `kanaWhileTyping` share this rule in `reading.ts`, which also drops spaces and turns katakana into hiragana.
+- Order for meanings: exact, other spelling, `rejects`, plural or singular, typing mistakes.
+- Spellings: whole words, also inside longer meanings. In a pair, neither spelling may be another word too, so metre/meter, tyre/tire and practise/practice stay out. A word that is an American spelling in one pair is never a British one in another (tested).
+- Plurals: -s, -es (only after s, x, z, ch, sh, o) and -ies, both ways, for meanings of one word without digits; the singular has 3 letters or more.
+- Typing mistakes are counted in both spellings and the better result counts. So a text and its other spelling always get the same result, and one of them in `rejects` is enough.
 
 ## Decisions (W10-6)
 
@@ -118,17 +128,17 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - Pools and near-meaning tables are built once per release index (`oncePerIndex`), on first use: about 0.25 s for words, 0.03 s for kanji.
 - An option's ID is its content ID (kanji, or `ent_seq` as text), so a wrong pick names the confused item. The text is the keyword, or the first English gloss.
 - A word's grade is the highest grade of its kanji; kanji outside the school list count as one extra grade. Two options never share an accepted meaning or a spelling.
-- `rejects`: distinct meanings of other school kanji (E1) or common words (E5) that `forgivenMistakes` in `grading/meaning.ts` would forgive. The letter filter in `keys.ts` only saves time and may never drop one.
+- `rejects`: distinct meanings of other school kanji (E1) or common words (E5) that `forgivenMistakes` or `numberFormsOf` in `grading/meaning.ts` would forgive (W11-5). Another spelling of an accepted meaning is never one. The letter filter in `keys.ts` only saves time and may never drop one.
 - "Same spelling" for `altValid`: the other entry's headword or alternative form equals this headword, forms marked `iK`, `io` or `sK` left out.
 - Changing what a generator produces is safe: stored specs keep their own hash. Changing the shape needs a new `EXERCISE_SPEC_VERSION`.
 
 ## Decisions (W08-1)
 
 - Blank raw text is `dont_know`. Non-blank text that normalises to nothing is `wrong`, and an empty key entry never matches. A response kind that does not fit the key is `wrong`.
-- Readings: NFKC, all whitespace removed, WanaKana `toHiragana` with `convertLongVowelMark: false`, on both sides, so ー stays ー. Exact match only. `honn` gives ほんん and is wrong for ほん; IME-style input is W11-2.
+- Readings: NFKC, all whitespace removed, WanaKana `toHiragana` with `convertLongVowelMark: false`, on both sides, so ー stays ー. Exact match only. Romaji `n` and `tch` have our own rule (W11-5).
 - Readings in `accept` are `correct`; those in `altValid` are `alt_valid` (Q2). `accept` is checked first.
 - Meanings: NFKC, lower case, text in (), [] and {} removed (kept if nothing else is left), apostrophes deleted, any other run of characters that are not letters or digits becomes one space, then one leading to/a/an/the dropped if something is left.
-- Order for meanings: exact accept, then `rejects`, then typing mistakes. The closest accepted meaning wins, the first on a tie.
+- Order for meanings: see W11-5. Among typing mistakes the closest accepted meaning wins, the first on a tie.
 - Typing mistakes (Q1): the limit counts the characters without spaces of the normalised accepted meaning (0–4: 0, 5–8: 1, 9 or more: 2). The distance is unrestricted Damerau–Levenshtein over the normalised strings, spaces included. Digits must be equal: 1,000 is no slip for 10,000.
 - Reading keys hold plain kana: the key builder removes the `.` and `-` of content readings (`い.きる`) first.
 - The dependency-cruiser rule cannot see an npm package whose entry is under `dist/` (global `exclude`); `import-graph.test.ts` covers that.

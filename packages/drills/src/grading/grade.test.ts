@@ -156,7 +156,7 @@ describe('AC4 and Q1: typing mistakes', () => {
   test.each([
     ['sea', 'see', '3 letters, distance 1'],
     ['hand', 'hnad', '4 letters, distance 1'],
-    ['hand', 'hands', '4 accepted letters although 5 are typed'],
+    ['hand', 'handy', '4 accepted letters although 5 are typed'],
     ['go in', 'go on', '4 letters: the space does not count'],
     ['water', 'watxx', '5 letters, distance 2'],
     ['mountain', 'montan', '8 letters, distance 2'],

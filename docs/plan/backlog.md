@@ -17,6 +17,7 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W05-4) migration 0006 still says the worker uses `kizuna_app`; the worker now uses `kizuna_worker` (0007). Merged migration left unedited; fix the comment in the next migration that touches roles.
 
 - (W06 planning, Neon check) production database (W16): Neon's 2026 incidents hit mainly scale-to-zero compute, so run production on always-on compute, and use a paid plan with 14-day point-in-time recovery (arch §7.8); re-check Neon's status history before launch.
+- (W11-5 review) grading: a typing mistake that gives the plural or singular of another item's meaning is still forgiven ("pears" for "tears" 涙, "lakes" for "cakes" 菓), because `rejects` holds only the meanings as written. Adding their plurals to `rejects` fixes it; measure the time of a plan.
 
 ## Ideas
 - (W01-4 review) markers: `parseReading` accepts inner or doubled hyphens as stem text (`--た`, `た--`, `た-べる`); decide whether they should be a typed error. Owner call before W01-3 relies on it.
