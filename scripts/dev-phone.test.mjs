@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { homeAddress, ownAddresses, phoneSettings } from './dev-phone.mjs';
+import { choices, homeAddress, ownAddresses, phoneSettings } from './dev-phone.mjs';
 
 const script = fileURLToPath(new URL('./dev-phone.mjs', import.meta.url));
 const ip = (address, more) => ({ address, family: 'IPv4', internal: false, ...more });
@@ -33,6 +33,11 @@ test('never picks a public address by itself, and knows when there is no network
   assert.equal(homeAddress([], null), null);
 });
 
+test('does not offer a public address either, as that would open the app to the internet', () => {
+  const addresses = [...laptop, { name: 'Ethernet', address: '203.0.113.9' }];
+  assert.deepEqual(choices(addresses), laptop);
+});
+
 test('sign-in links use the address of the phone, and the API stays inside the computer', () => {
   const env = phoneSettings('192.168.1.20');
   assert.equal(env.WEB_ORIGINS, 'http://192.168.1.20:3000,http://localhost:3000');
@@ -50,5 +55,5 @@ test('refuses production, and an address that is not its own', () => {
   assert.match(production.stderr, /development only/);
   const wrong = run({ NODE_ENV: '' }, '203.0.113.9');
   assert.equal(wrong.status, 1);
-  assert.match(wrong.stderr, /not an address of this computer/);
+  assert.match(wrong.stderr, /not an address of this computer in a home network/);
 });
