@@ -1,9 +1,9 @@
 # STATUS
 
-Phase 1 · Week W11 (Session client): approved, 5 WPs, W11-5 and W11-1 done · Updated: W11-1 (2027-01-01)
+Phase 1 · Week W11 (Session client): approved, 5 WPs, W11-5, W11-1 and W11-3 done · Updated: W11-3 (2027-01-01)
 
 ## Next step
-- Start W11-3 (/wp W11-3), then W11-2, 4: one at a time, each merged before the next starts. The owner asked for all of them on 2027-01-01, all recommendations taken; stop only for what needs the owner. Plan: docs/plan/weeks/W11.md.
+- Start W11-2 (/wp W11-2), then W11-4: one at a time, each merged before the next starts. The owner asked for all of them on 2027-01-01, all recommendations taken; stop only for what needs the owner. Plan: docs/plan/weeks/W11.md.
 - The workload gate passes on all three parts (94.5% within time, recall 88%, 387 kanji) and **blocks CI**. Without the assumption of ADR-0003 recall is 75%. Figures: docs/plan/adr/ADR-0002-launch-facet-set.md, last update.
 
 ## Active WPs
@@ -23,7 +23,7 @@ Phase 1 · Week W11 (Session client): approved, 5 WPs, W11-5 and W11-1 done · U
 - Kanji details (W10-4): `useKanjiDetail(kanji)` in apps/web `shared/content`, from the files of `pnpm content:load`; `GET /v1/content/release`. Null details are normal; show `credits` with the data.
 - Lesson screen (W10-3): `features/kanji` in apps/web; late files must move nothing on the card (apps/web/CLAUDE.md, "Lesson card").
 - Skipping a kanji (W10-6): `markKnown`, `startTraces` with `source: 'self_report'`, `SnapshotTrace.source`, `skippedBy`, `itemActionRoute`. Further item actions (W13-3) go on the same route.
-- Answers in the browser: `answer-outbox.ts` sends each at once and forgets unsaved ones on a reload (W11-3). An answer with `attempt: 2` never counts for the schedule (W11-1).
+- Answers in the browser (W11-3): `useAnswers()` gives `store` and `outbox`; `resumeSession` plays kept answers again through the reducer, so new session rules go there. An answer with `attempt: 2` never counts for the schedule (W11-1).
 - Teaching again (W10-5): `SnapshotTrace.missedDays`, reason `RETEACH`, `RETEACH_AFTER_DAYS`; the card is a `lesson` exposure. Report the gate with and without `--reteach 0`.
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`.
 
