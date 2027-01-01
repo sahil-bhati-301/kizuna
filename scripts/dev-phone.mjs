@@ -56,11 +56,14 @@ const routedAddress = () =>
     socket.connect(53, '1.1.1.1', () => done(socket.address().address));
   });
 
-/** The address for the phone; `wanted` must be one of this computer's own. */
+/** The addresses somebody may ask for: all but public ones, which would open the app to everybody. */
+export const choices = (addresses) => addresses.filter((a) => isPrivate(a.address));
+
+/** The address for the phone; `wanted` must be one of the choices. */
 export async function findAddress(wanted) {
   const addresses = ownAddresses();
   if (!wanted) return homeAddress(addresses, await routedAddress());
-  return addresses.some((a) => a.address === wanted) ? wanted : null;
+  return choices(addresses).some((a) => a.address === wanted) ? wanted : null;
 }
 
 async function main() {
@@ -70,15 +73,15 @@ async function main() {
   }
   const wanted = process.argv[2];
   const address = await findAddress(wanted);
-  const others = ownAddresses().filter((a) => a.address !== address);
+  const others = choices(ownAddresses()).filter((a) => a.address !== address);
   const list = others.map((a) => `  ${a.address}  (${a.name})`).join('\n');
   if (!address) {
     console.error(
       wanted
-        ? `${wanted} is not an address of this computer.`
+        ? `${wanted} is not an address of this computer in a home network.`
         : 'No home network found. Connect this computer to your Wi-Fi and try again.',
     );
-    if (list) console.error(`Its addresses are:\n${list}`);
+    if (list) console.error(`Possible addresses are:\n${list}`);
     return 1;
   }
   console.log(`
