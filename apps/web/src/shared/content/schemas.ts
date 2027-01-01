@@ -68,7 +68,10 @@ const PATH_DATA = /^[MmCcSs0-9,.\s-]+$/;
 export interface StrokeDrawing {
   /** The strokes in writing order, each as the `d` of an SVG path. */
   readonly strokes: readonly string[];
-  /** KanjiVG's groups: which strokes (from 0) belong to each. A nameless part's slug is such an ID. */
+  /**
+   * KanjiVG's groups: which strokes (from 0) belong to each. A nameless part's slug is such an ID. A
+   * part drawn in pieces (`kvg:part`) has all its strokes under the ID of the first piece.
+   */
   readonly groups: ReadonlyMap<string, readonly number[]>;
 }
 
@@ -79,19 +82,35 @@ export interface StrokeDrawing {
 export function parseStrokes(svg: string): StrokeDrawing | null {
   const strokes: string[] = [];
   const groups = new Map<string, number[]>();
-  const open: number[][] = [];
+  /** The groups around the current place, each with the first piece of its part, if it is a later one. */
+  const open: number[][][] = [];
+  /** Parts drawn in pieces, as the pipeline joins them (domain/kanjivg/parse.ts). */
+  const split: { readonly key: string; readonly strokes: number[]; last: number }[] = [];
   for (const [tag] of svg.matchAll(/<g\b[^>]*>|<\/g>|<path\b[^>]*>/g)) {
     if (tag === '</g>') open.pop();
     else if (tag.startsWith('<path')) {
       const d = /\sd="([^"]*)"/.exec(tag)?.[1];
       if (d === undefined || !PATH_DATA.test(d)) return null;
-      for (const group of open) group.push(strokes.length);
+      for (const group of new Set(open.flat())) group.push(strokes.length);
       strokes.push(d);
     } else {
       const group: number[] = [];
-      const id = /\sid="([^"]*)"/.exec(tag)?.[1];
+      const attribute = (name: string) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
+      const id = attribute('id');
       if (id !== undefined) groups.set(id, group);
-      if (!tag.endsWith('/>')) open.push(group);
+      const filled = [group];
+      const element = attribute('kvg:element');
+      const part = Number(attribute('kvg:part'));
+      if (element !== undefined && part >= 1) {
+        const key = JSON.stringify([element, attribute('kvg:number')]);
+        const earlier = split.findLast((s) => s.key === key && s.last === part - 1);
+        if (part === 1) split.push({ key, strokes: group, last: 1 });
+        else if (earlier) {
+          earlier.last = part;
+          filled.push(earlier.strokes);
+        }
+      }
+      if (!tag.endsWith('/>')) open.push(filled);
     }
   }
   const whole = svg.trimEnd().endsWith('</svg>');

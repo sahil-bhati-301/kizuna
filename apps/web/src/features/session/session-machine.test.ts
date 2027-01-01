@@ -49,6 +49,31 @@ function right(state: SessionState): SessionState {
 const reviews = (n: number) => () =>
   ['一', '人', '年', '大', '十', '日', '海'].slice(0, n).map((k) => dueItem(typedSpec(k)));
 
+describe('"I already know this" (W10-6)', () => {
+  const skip = (state: SessionState) => {
+    if (state.phase !== 'lesson') throw new Error('no card on the screen');
+    return sessionReducer(state, { type: 'skipped', item: state.step.item });
+  };
+
+  it('takes the card and both questions of the kanji away, and the rest goes on', () => {
+    const state = load(() => [newKanji('日'), newKanji('一')], { order: ['x1', 'x3', 'x2', 'x4'] });
+    expect(names(state)).toEqual(['card', 'x1', 'card', 'x3', 'x2', 'x4']);
+    expect(exercisesLeft(state)).toBe(4);
+    const left = skip(state);
+    expect(names(left)).toEqual(['card', 'x3', 'x4']);
+    expect(exercisesLeft(left)).toBe(2);
+    expect(names(skip(left))).toEqual(['summary']);
+  });
+
+  it('comes too late once the learner has gone on', () => {
+    const state = load(() => [newKanji('日'), newKanji('一')]);
+    if (state.phase !== 'lesson') throw new Error('no card on the screen');
+    const { item } = state.step;
+    const answering = next(state);
+    expect(sessionReducer(answering, { type: 'skipped', item })).toBe(answering);
+  });
+});
+
 describe('sessionReducer', () => {
   it('a new kanji: card, choice, typed, summary', () => {
     let state = load(() => [newKanji('日')]);

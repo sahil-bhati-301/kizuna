@@ -4,8 +4,10 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Grade } from './grade.js';
+import { startKnownTrace } from './known-trace.js';
 import {
   applyAnswer,
+  isBeforeStart,
   startTrace,
   type Answer,
   type LearningContext,
@@ -29,7 +31,7 @@ const learningDay: LearningDay = (from, n) => {
   const s = new Date(from.getTime() - 4 * HOUR);
   return new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate() + n, 4));
 };
-const start = startTrace(LESSON, { learningDay });
+const lesson = startTrace(LESSON, { learningDay });
 
 /**
  * One property as one test. On failure the message starts with the command that repeats it; the seed
@@ -119,6 +121,13 @@ const context: fc.Arbitrary<LearningContext> = fc.record({
   ),
   learningDay: fc.constant(learningDay),
 });
+/** How the trace starts: with a lesson, or with "I already know this" at the same moment (W10-6). */
+const source = fc.constantFrom('lesson', 'self_report');
+const startOf = (from: string, ctx: LearningContext): Trace =>
+  from === 'lesson' ? lesson : startKnownTrace(LESSON, ctx);
+/** What schedules from that start: an answer from before "I already know this" does not. */
+const sinceStart = (start: Trace, answers: readonly HistoryAnswer[]) =>
+  answers.filter((a) => !isBeforeStart(start, a.at));
 
 /** The reference: the answers one by one, in the order given. */
 const oneByOne = (base: Trace, answers: readonly HistoryAnswer[], ctx: LearningContext) => {
@@ -143,8 +152,10 @@ const asEvent = ({ id, at, receivedAt, grade }: HistoryAnswer): SchedulingEvent 
 describe('W07-5 AC1: scheduling over random histories', () => {
   property(
     'S stays finite and above 0, D finite and within 1 to 10',
-    fc.record({ history, context }),
-    ({ history: answers, context: ctx }) => {
+    fc.record({ history, context, source }),
+    ({ history: given, context: ctx, source: from }) => {
+      const start = startOf(from, ctx);
+      const answers = sinceStart(start, given);
       for (const { after } of oneByOne(start, answers, ctx).steps) {
         expect(Number.isFinite(after.dueAt.getTime())).toBe(true);
         if (after.memory === null) continue;
@@ -160,11 +171,15 @@ describe('W07-5 AC1: scheduling over random histories', () => {
 
   property(
     'from any graduated state the interval after Good is at least the one after Again',
-    fc.record({ history, context, wait: gap }),
-    ({ history: answers, context: ctx, wait }) => {
+    fc.record({ history, context, source, wait: gap }),
+    ({ history: given, context: ctx, source: from, wait }) => {
+      const start = startOf(from, ctx);
+      const answers = sinceStart(start, given);
+      const end = new Date(Math.max(LESSON.getTime(), given.at(-1)!.at.getTime()));
       // A last Good typed answer, so that every history reaches a graduated state.
       const graduates = {
-        ...answers.at(-1)!,
+        ...given.at(-1)!,
+        at: end,
         mode: 'typed',
         grade: 'good',
         practice: false,
@@ -185,6 +200,7 @@ describe('W07-5 AC1: scheduling over random histories', () => {
     fc.record({
       history,
       context,
+      source,
       extra: fc.array(
         fc.record({
           place: fc.nat(14),
@@ -197,7 +213,9 @@ describe('W07-5 AC1: scheduling over random histories', () => {
         { maxLength: 5 },
       ),
     }),
-    ({ history: answers, context: ctx, extra }) => {
+    ({ history: given, context: ctx, source: from, extra }) => {
+      const start = startOf(from, ctx);
+      const answers = sinceStart(start, given);
       /** S, D and due date after each answer that counts, and at the end. */
       const schedule = (list: readonly HistoryAnswer[]) => {
         const figures = (t: Trace) => ({
@@ -214,7 +232,7 @@ describe('W07-5 AC1: scheduling over random histories', () => {
       };
       const more = [...answers];
       for (const [i, { place, grade, kind }] of extra.entries()) {
-        const at = more[Math.min(place, more.length - 1)]!.at;
+        const at = more[Math.min(place, more.length - 1)]?.at ?? LESSON;
         more.splice(place, 0, { id: `extra-${i}`, ...kind, grade, at, receivedAt: at });
       }
       const expected = schedule(countingOf(answers));
@@ -235,9 +253,11 @@ describe('W07-5 AC2: replay over random histories', () => {
 
   property(
     'a replay in any order of arrival equals the answers one by one',
-    fc.record({ shuffledHistory, context }),
-    ({ shuffledHistory: { typed, delivered }, context: ctx }) => {
-      expect(replayTrace({ trace: start }, delivered, ctx)).toEqual(oneByOne(start, typed, ctx));
+    fc.record({ shuffledHistory, context, source }),
+    ({ shuffledHistory: { typed, delivered }, context: ctx, source: from }) => {
+      const start = startOf(from, ctx);
+      const expected = oneByOne(start, sinceStart(start, typed), ctx);
+      expect(replayTrace({ trace: start }, delivered, ctx)).toEqual(expected);
     },
   );
 
@@ -246,6 +266,7 @@ describe('W07-5 AC2: replay over random histories', () => {
     fc.record({
       shuffledHistory,
       context,
+      source,
       // At an answer's own time, just beside it, or well away from it.
       split: fc.record({
         near: fc.nat(13),
@@ -256,7 +277,9 @@ describe('W07-5 AC2: replay over random histories', () => {
         ),
       }),
     }),
-    ({ shuffledHistory: { typed, delivered }, context: ctx, split }) => {
+    ({ shuffledHistory: { typed: given, delivered }, context: ctx, source: from, split }) => {
+      const start = startOf(from, ctx);
+      const typed = sinceStart(start, given);
       const near = typed[split.near % Math.max(1, typed.length)]?.at ?? LESSON;
       const asOf = new Date(near.getTime() + split.offset);
       const older = typed.filter((a) => a.at < asOf);

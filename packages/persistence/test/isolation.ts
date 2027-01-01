@@ -245,6 +245,8 @@ const learnerOf = async (tx: UserTx) => ({
 });
 const start = async (tx: UserTx, item: LessonItem) =>
   (await startTraces(tx, memoryDeps, await learnerOf(tx), [item])).created;
+const startKnown = async (tx: UserTx, item: LessonItem) =>
+  startTraces(tx, memoryDeps, await learnerOf(tx), [item], { source: 'self_report' });
 const record = async (tx: UserTx, answers: readonly ReviewAnswer[]) =>
   recordReviews(tx, memoryDeps, await learnerOf(tx), {
     sessionId: randomUUID(),
@@ -385,6 +387,16 @@ const memoryEntries: readonly IsolationEntry[] = [
     method: async (tx, s) => (await start(tx, s.item)).length,
   }),
   entry({
+    name: 'memory.startTraces (self_report)',
+    setup: async (tx) => {
+      const item: LessonItem = { itemType: 'kanji', itemId: `a-${randomUUID()}`, facet: 'meaning' };
+      await startKnown(tx, item);
+      return item;
+    },
+    // A skipped it: B has not.
+    method: async (tx, item) => (await startKnown(tx, item)).created.length,
+  }),
+  entry({
     name: 'memory.recordReviews',
     setup: seedRecorded,
     // A's trace under a new key, then B's own trace under A's key.
@@ -510,6 +522,7 @@ const drillsEntries: readonly IsolationEntry[] = [
           exercisesAnswered: 0,
           firstTryCorrect: 0,
           kanjiStarted: 0,
+          kanjiSkipped: 0,
           wordsStarted: 0,
           kanjiGraduated: 0,
           items: [],

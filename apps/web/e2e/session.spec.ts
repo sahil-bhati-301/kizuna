@@ -279,14 +279,34 @@ test('an answer given while the network is down is saved exactly once', async ({
   expect(await reviewsOf(await userId(email))).toHaveLength(10);
 });
 
-test('a word joins once its kanji are known, in turn with new kanji', async ({ page }) => {
+test('a known kanji is skipped, also after a reload; then a word joins in turn with new kanji', async ({
+  page,
+}) => {
   const email = 'word@example.test';
   await signUp(page, email);
   const id = await userId(email);
   await atNoon(id);
   await start(page);
-  await finish(page);
+  // W10-6: one press, and its questions are gone.
+  const { kanji: skipped } = await shown(page);
+  await expect(page.getByText('10 left')).toBeVisible();
+  await page.getByRole('button', { name: 'I already know this' }).click();
+  await expect(page.getByText('8 left')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('8 left')).toBeVisible();
+  const firstDay = await finish(page);
+  expect(firstDay).toHaveLength(3 * (NEW_PER_DAY - 1));
+  expect(firstDay.map((s) => s.kanji)).not.toContain(skipped);
+  await expect(fact(page, 'New kanji started')).toHaveText(String(NEW_PER_DAY - 1));
+  await expect(fact(page, 'Kanji you already knew')).toHaveText('1');
   await expect(fact(page, 'New words started')).toHaveText('0');
+  expect(
+    await rows(
+      `SELECT item_id, stability FROM memory.memory_trace
+        WHERE user_id = $1 AND source = 'self_report'`,
+      id,
+    ),
+  ).toEqual([{ item_id: skipped, stability: 14 }]);
 
   // The next day, with all five kanji remembered well and none of them due.
   await db.query(

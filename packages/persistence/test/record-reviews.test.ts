@@ -21,9 +21,11 @@ import {
   applyAnswer,
   FACET_FAMILIES,
   FAMILY_PARAMS,
+  getSnapshot,
   recordReviews,
   reviewEventRepo,
   SCHEDULER_VERSION,
+  startKnownTrace,
   startTrace,
   startTraces,
   traceRepo,
@@ -317,7 +319,12 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
         startTraces(tx, deps, learner(u), items, { sessionId }),
       );
       expect(created).toEqual(
-        items.map((i) => ({ ...i, id: expect.any(String) as string, dueAt: LD1 })),
+        items.map((i) => ({
+          ...i,
+          id: expect.any(String) as string,
+          source: 'lesson',
+          dueAt: LD1,
+        })),
       );
       const rows = await tracesOf(u);
       expect(rows).toHaveLength(3);
@@ -388,6 +395,114 @@ describe.skipIf(reason !== undefined)('startTraces and recordReviews (W07-2)', (
         expect(results.map((r) => r.created.length).sort()).toEqual([0, 2]);
         expect(await tracesOf(u)).toHaveLength(2);
         expect(await exposuresOf(u)).toHaveLength(2);
+      }
+    });
+  });
+
+  describe('W10-6: "I already know this"', () => {
+    const DUE = after(14 * DAY);
+    const item: LessonItem = { itemType: 'kanji', itemId: 'k', facet: 'meaning' };
+    const skip = (u: string, at = T0, wrap = (tx: UserTx) => tx) => {
+      clock.set(at);
+      return as(u, (tx) =>
+        startTraces(wrap(tx), deps, learner(u), [item], { source: 'self_report' }),
+      );
+    };
+    const skipped = async () => {
+      const u = randomUUID();
+      const { created } = await skip(u);
+      return { u, id: created[0]!.id };
+    };
+    const snapshotAt = (u: string, now: Date) => as(u, (tx) => getSnapshot(tx, now, learner(u)));
+
+    it('starts a graduated trace of 14 days, without evidence, with a lesson exposure', async () => {
+      const { u, id } = await skipped();
+      const base = startKnownTrace(T0, { family: 'meaning', learningDay });
+      const row = await traceOf(u, id);
+      expect(row).toMatchObject({
+        ...asRow(base),
+        ...{ state: 'review', stability: 14, lastReviewAt: T0, dueAt: DUE, reps: 0, lapses: 0 },
+        ...{ nEff: 0, nEffAt: null, source: 'self_report', createdAt: T0 },
+      });
+      expect(row.difficulty).toBeGreaterThan(1);
+      expect(row.difficulty).toBeLessThan(10);
+      expect(row.initialState).toEqual(JSON.parse(JSON.stringify(base)));
+      expect(await exposuresOf(u)).toMatchObject([{ item_id: 'k', kind: 'lesson' }]);
+      const { traces } = await snapshotAt(u, T0);
+      expect(traces).toMatchObject([
+        { source: 'self_report', stage: 'mature', startedAt: T0, reviewAt: DUE, missedDays: 0 },
+      ]);
+    });
+
+    it('leaves an existing trace as it is, and two at once make one', async () => {
+      const u = randomUUID();
+      clock.set(T0);
+      await as(u, (tx) => startTraces(tx, deps, learner(u), [item]));
+      const before = await snapshot(u);
+      expect(await skip(u, after(HOUR))).toMatchObject({
+        created: [],
+        existing: [{ source: 'lesson' }],
+      });
+      expect(await snapshot(u)).toEqual(before);
+
+      const v = randomUUID();
+      const both = await Promise.all([skip(v, T0, slowly), skip(v, T0, slowly)]);
+      expect(both.map((r) => r.created.length).sort()).toEqual([0, 1]);
+      for (const r of both)
+        expect([...r.created, ...r.existing]).toMatchObject([{ source: 'self_report' }]);
+      expect(await tracesOf(v)).toHaveLength(1);
+      expect(await exposuresOf(v)).toHaveLength(1);
+    });
+
+    it('an answer from before the start is saved and schedules nothing (AC5)', async () => {
+      const { u, id } = await skipped();
+      const schedule = async () => {
+        const { nEff: _, nEffAt: __, updatedAt: ___, ...rest } = await traceOf(u, id);
+        return rest;
+      };
+      const start = await schedule();
+      const early = [
+        answer(id, { occurredAt: after(-1), result: 'wrong' }),
+        answer(id, { occurredAt: after(-HOUR) }),
+        answer(id, { occurredAt: after(-2 * HOUR), mode: 'mc' }),
+      ];
+      const { outcomes, events } = await review(u, early);
+      expect(outcomes.map((o) => o.status)).toEqual(['recorded', 'recorded', 'recorded']);
+      expect(outcomes[0]).toMatchObject({ correct: false, stage: 'mature', reviewAt: DUE });
+      expect(events.map((e) => e.type)).toEqual(Array(3).fill('ReviewRecorded'));
+      for (const e of events) expect(e.payload).toMatchObject({ countsForScheduling: false });
+      expect(await schedule()).toEqual(start);
+      expect(await eventsOf(u)).toMatchObject([
+        { mode: 'mc', countsForScheduling: false },
+        { mode: 'typed', countsForScheduling: false, preS: null, postS: null },
+        { mode: 'typed', countsForScheduling: false, preS: null, postS: null },
+      ]);
+
+      // Exactly at the start it counts, and a rebuild leaves the early ones out.
+      await review(u, [answer(id, { occurredAt: after(15 * DAY) })], after(15 * DAY));
+      await review(u, [answer(id, { occurredAt: T0, result: 'wrong' })], after(15 * DAY));
+      const steps = play(
+        [
+          { at: T0, grade: 'again' },
+          { at: after(15 * DAY), grade: 'good' },
+        ],
+        { base: startKnownTrace(T0, { family: 'meaning', learningDay }) },
+      );
+      expect(await traceOf(u, id)).toMatchObject(asRow(last(steps)));
+    });
+
+    it('a missed first check goes on like any miss, and counts the missed days from there (AC6)', async () => {
+      const { u, id } = await skipped();
+      // Missed in another tab before the kanji was skipped: no missed day.
+      await review(u, [answer(id, { occurredAt: after(-1), result: 'wrong' })]);
+      let at = DUE;
+      for (const missedDays of [0, 1, 2, 3]) {
+        const { traces } = await snapshotAt(u, at);
+        expect(traces).toMatchObject([{ missedDays, state: 'graduated' }]);
+        expect(traces[0]!.reviewAt <= at).toBe(true);
+        await review(u, [answer(id, { occurredAt: at, result: 'wrong' })], at);
+        at = (await snapshotAt(u, at)).traces[0]!.reviewAt;
+        expect(at <= after(20 * DAY)).toBe(true);
       }
     });
   });

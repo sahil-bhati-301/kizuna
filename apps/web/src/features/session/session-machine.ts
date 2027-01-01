@@ -56,7 +56,9 @@ export type SessionAction =
   /** The server's verdict on an answer. */
   | { readonly type: 'confirmed'; readonly answerKey: string; readonly correct: boolean }
   /** From the lesson card or the feedback to the next step. */
-  | { readonly type: 'continued' };
+  | { readonly type: 'continued' }
+  /** The learner knows the new kanji on the card; the server has saved that (W10-6). */
+  | { readonly type: 'skipped'; readonly item: SessionItem };
 
 export const initialState: SessionState = { phase: 'loading' };
 
@@ -197,6 +199,9 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
       if (state.phase !== 'feedback' || state.feedback.answerKey !== action.answerKey) return state;
       if (state.feedback.correct === action.correct) return state;
       return withVerdict(state.step, state.feedback, action.correct);
+    case 'skipped':
+      if (state.phase !== 'lesson' || state.step.item !== action.item) return state;
+      return advance(state.rest.filter((step) => step.item !== action.item));
     case 'continued':
       return state.phase === 'lesson' || state.phase === 'feedback' ? advance(state.rest) : state;
   }

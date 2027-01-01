@@ -52,6 +52,8 @@ export { submitAnswers } from './app/submit-answers.js';
 export type { AnswerOutcome, SubmitAnswersResult } from './app/submit-answers.js';
 export { isPractice, judge } from './domain/answers.js';
 export type { JudgedAnswer, SubmittedAnswer } from './domain/answers.js';
+// W10-6: "I already know this". Server only, on the caller's `UserTx`.
+export { markKnown } from './app/mark-known.js';
 export { completeSession } from './app/complete-session.js';
 export type { CompleteSessionResult, SessionCompletedPayload } from './app/complete-session.js';
 export type { SessionSummary, SummaryItem } from './domain/summary.js';

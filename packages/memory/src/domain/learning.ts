@@ -51,6 +51,14 @@ export function startTrace(lessonAt: Date, ctx: { learningDay: LearningDay }): T
   return { state: 'learning', step: 'mc', memory: null, dueAt: ctx.learningDay(lessonAt, 1) };
 }
 
+/**
+ * Whether an answer is from before the moment its trace starts from (W10-6). Only a trace that
+ * starts with a memory has such a moment: for a lesson the first answer may be older than its trace.
+ * These answers never schedule. `start` is the creation state, so the order of arrival plays no part.
+ */
+export const isBeforeStart = (start: Trace, at: Date): boolean =>
+  start.memory !== null && at.getTime() < start.memory.lastReviewAt.getTime();
+
 /** Whether an answer is an FSRS rating: typed and no practice. The one definition of it. */
 export function countsForScheduling({ mode, practice }: Pick<Answer, 'mode' | 'practice'>) {
   return mode === 'typed' && practice !== true;

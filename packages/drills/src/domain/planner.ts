@@ -36,7 +36,7 @@ import {
 import { sequence, type SequenceItem } from './sequence.js';
 
 /** Stored with every session. Change it with any change that can alter a plan. */
-export const PLANNER_VERSION = 'planner-7';
+export const PLANNER_VERSION = 'planner-8';
 
 export type SessionFacet = 'meaning' | 'context' | 'word_meaning';
 

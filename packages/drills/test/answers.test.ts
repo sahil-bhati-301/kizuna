@@ -6,6 +6,7 @@ import { grade, judge, type AnswerResponse } from '../src/index.js';
 import { acceptedAnswers } from '../src/domain/answers.js';
 import type { PlannedItem } from '../src/domain/planner.js';
 import { addToProgress, type SavedAnswer } from '../src/domain/progress.js';
+import { skippedBy, withoutItems } from '../src/domain/skipped.js';
 import { summarise } from '../src/domain/summary.js';
 import { acceptsAnswers } from '../src/domain/windows.js';
 
@@ -151,9 +152,48 @@ describe('summarise: new kanji and new words apart (W10-2)', () => {
         ...{ exerciseId, occurredAt: new Date(0), correct: false, clean: false, graduated: false },
       })),
     );
-    const { kanjiStarted, wordsStarted } = summarise({ release: '1', items }, progress, () => null);
+    const { kanjiStarted, wordsStarted } = summarise(
+      { release: '1', items },
+      progress,
+      () => null,
+      () => false,
+    );
     return { kanjiStarted, wordsStarted };
   };
+
+  it('a skipped kanji is not a started one, with or without an answer from another tab (W10-6)', () => {
+    count = 0;
+    const items = [
+      ...[item('kanji', '海', 'meaning', 'NEW'), item('kanji', '山', 'meaning', 'NEW')],
+      ...[item('kanji', '川', 'meaning', 'NEW'), item('kanji', '水', 'meaning', 'DUE')],
+      item('word', '1', 'word_meaning', 'CONTEXT_UNLOCK', true),
+    ];
+    const progress = addToProgress(
+      {},
+      ['x1', 'x5'].map((exerciseId) => ({
+        ...{ exerciseId, occurredAt: new Date(0), correct: true, clean: true, graduated: false },
+      })),
+    );
+    const trace = (itemId: string, source: 'lesson' | 'self_report') => ({
+      ...{ itemType: 'kanji' as const, itemId, facet: 'meaning' as const, source },
+    });
+    // 水 was skipped long ago and is an ordinary review here.
+    const isSkipped = skippedBy([
+      ...[trace('海', 'self_report'), trace('山', 'self_report')],
+      ...[trace('川', 'lesson'), trace('水', 'self_report')],
+    ]);
+    const plan = { release: '1', items, order: ['x1', 'x3', 'x5', 'x7', 'x9', 'x2', 'x10'] };
+    expect(summarise(plan, progress, () => null, isSkipped)).toMatchObject({
+      kanjiStarted: 1,
+      kanjiSkipped: 2,
+      kanjiGraduated: 0,
+      wordsStarted: 0,
+    });
+    const left = withoutItems(plan, isSkipped);
+    expect(left.items.map((i) => i.itemId)).toEqual(['川', '水', '1']);
+    expect(left.order).toEqual(['x5', 'x7', 'x9', 'x10']);
+    expect(withoutItems({ release: '1', items }, isSkipped)).not.toHaveProperty('order');
+  });
 
   it('counts a new word once, from the first answer to either of its items', () => {
     count = 0;

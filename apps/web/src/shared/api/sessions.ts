@@ -37,6 +37,7 @@ export function useStartSession() {
 
 /** A reply that takes longer counts as lost: the answers are sent again. */
 const SEND_TIMEOUT_MS = 20_000;
+const MARK_TIMEOUT_MS = 10_000;
 
 /**
  * GET /v1/sessions/{id}, read once: afterwards the screen itself knows what was answered.
@@ -73,6 +74,28 @@ export function useSendAnswers(id: string) {
     },
     [api, id],
   );
+}
+
+/**
+ * "I already know this" (W10-6): POST /v1/items/kanji/{id}/actions. `variables` is the kanji last
+ * sent. Trying again is safe with any key: the server finds what the first request started.
+ */
+export function useMarkKnown() {
+  const api = useApiClient();
+  return useMutation({
+    mutationFn: async (kanji: string): Promise<void> => {
+      const { data, response } = await api.POST('/v1/items/{type}/{id}/actions', {
+        params: {
+          path: { type: 'kanji', id: kanji },
+          header: { 'Idempotency-Key': crypto.randomUUID() },
+        },
+        body: { action: 'known' },
+        // The learner waits for it, and may do the lesson instead.
+        signal: AbortSignal.timeout(MARK_TIMEOUT_MS),
+      });
+      if (!data) throw new ApiStatusError(response.status);
+    },
+  });
 }
 
 /** POST /v1/sessions/{id}/complete once `ready`; the server gives a repeat the same summary. */

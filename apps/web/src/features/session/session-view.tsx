@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ApiStatusError,
+  useMarkKnown,
   useSendAnswers,
   useStudySession,
   type StudySession,
@@ -69,8 +70,20 @@ function RunningSession({ session }: { session: StudySession }) {
   );
   const status = useSyncExternalStore(outbox.subscribe, outbox.getStatus, outbox.getStatus);
 
-  const onContinue = useCallback(() => dispatch({ type: 'continued' }), []);
   const { phase } = state;
+  const marking = useMarkKnown();
+  const newKanji = phase === 'lesson' && state.step.item.reason === 'NEW' ? state.step.item : null;
+  /** Nothing else happens on the card until the server has answered. */
+  const isMarking = marking.isPending && marking.variables === newKanji?.itemId;
+  const onContinue = useCallback(() => {
+    if (!isMarking) dispatch({ type: 'continued' });
+  }, [isMarking]);
+  const onKnown = () => {
+    if (!newKanji || isMarking) return;
+    marking.mutate(newKanji.itemId, {
+      onSuccess: () => dispatch({ type: 'skipped', item: newKanji }),
+    });
+  };
   useSpaceToContinue(phase === 'lesson' || phase === 'feedback', onContinue);
 
   /** When the question on the screen appeared. */
@@ -128,6 +141,15 @@ function RunningSession({ session }: { session: StudySession }) {
           place={state.step.item.lesson}
           again={state.step.item.reason === 'RETEACH'}
           onContinue={onContinue}
+          known={
+            newKanji
+              ? {
+                  onKnown,
+                  saving: isMarking,
+                  problem: marking.variables === newKanji.itemId ? problemOf(marking.error) : null,
+                }
+              : undefined
+          }
         />
       ) : null}
       <div className="my-auto empty:hidden">
@@ -156,6 +178,10 @@ function RunningSession({ session }: { session: StudySession }) {
     </div>
   );
 }
+
+/** 409: another tab or device has answered a question about it meanwhile. */
+const problemOf = (error: Error | null): 'failed' | 'started' | null =>
+  error && (error instanceof ApiStatusError && error.status === 409 ? 'started' : 'failed');
 
 function SaveNotice({ status: { failing, lost } }: { status: OutboxStatus }) {
   return (

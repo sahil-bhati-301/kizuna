@@ -1,5 +1,5 @@
 import type { Grade } from './grade.js';
-import { applyAnswer, type LearningContext, type Trace } from './learning.js';
+import { applyAnswer, isBeforeStart, type LearningContext, type Trace } from './learning.js';
 
 /** A stored typed answer that counts (no practice), as far as a replay needs it. */
 export interface SchedulingEvent {
@@ -40,7 +40,8 @@ function compareEvents(a: SchedulingEvent, b: SchedulingEvent): number {
 
 /**
  * Rebuilds a trace from its counting answers, given in any order (spec memory.md §7.5). Events from
- * before `base.asOf` are left out: the checkpoint already holds them. Pure.
+ * before `base.asOf` are left out: the checkpoint already holds them. So are those from before the
+ * moment the trace itself starts from (`isBeforeStart`). Pure.
  */
 export function replayTrace(
   base: ReplayBase,
@@ -48,7 +49,9 @@ export function replayTrace(
   ctx: LearningContext,
 ): ReplayResult {
   const from = base.asOf?.getTime() ?? -Infinity;
-  const ordered = events.filter((e) => e.occurredAt.getTime() >= from).sort(compareEvents);
+  const ordered = events
+    .filter((e) => e.occurredAt.getTime() >= from && !isBeforeStart(base.trace, e.occurredAt))
+    .sort(compareEvents);
   let trace = base.trace;
   const steps = ordered.map((event): ReplayStep => {
     const before = trace;

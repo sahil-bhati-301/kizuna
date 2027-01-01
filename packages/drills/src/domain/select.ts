@@ -83,6 +83,8 @@ export interface KnownItem
     Pick<SnapshotTrace, 'id' | 'state' | 'step' | 'startedAt' | 'reviewAt' | 'missedDays'> {
   /** The chance of a right answer now. */
   readonly recall: number;
+  /** How its trace started. Absent means with a lesson. */
+  readonly source?: SnapshotTrace['source'];
 }
 
 export interface Candidates {
@@ -182,15 +184,21 @@ function inDueOrder(due: readonly KnownItem[], catchUp: boolean): KnownItem[] {
   ];
 }
 
-/** Kanji started in the learning day of `now`: they use up the daily limit. */
+/** Whether the learner had its lesson; not so if they said that they knew it already (W10-6). */
+const wasTaught = ({ source = 'lesson' }: Pick<KnownItem, 'source'>) => source === 'lesson';
+
+/**
+ * Kanji started in the learning day of `now`: they use up the daily limit. One that the learner
+ * skipped does not (W10-6 Q1a).
+ */
 export function kanjiStartedToday(
-  known: readonly Pick<KnownItem, 'itemType' | 'facet' | 'startedAt'>[],
+  known: readonly Pick<KnownItem, 'itemType' | 'facet' | 'startedAt' | 'source'>[],
   { learningDay }: Pick<PlannerConfig, 'learningDay'>,
   now: Date,
 ): number {
   const today = learningDay(now, 0);
   return known.filter(
-    (t) => t.itemType === 'kanji' && t.facet === 'meaning' && t.startedAt >= today,
+    (t) => t.itemType === 'kanji' && t.facet === 'meaning' && t.startedAt >= today && wasTaught(t),
   ).length;
 }
 
@@ -213,7 +221,7 @@ const usesDailyLimit = (group: readonly StudyItem[]) =>
 
 /**
  * Whether a word comes first: on the last day on which a kanji or word started, more kanji than words
- * did. So the two take turns even when a day has room for only one.
+ * did. So the two take turns even when a day has room for only one. A skipped kanji takes no turn.
  */
 function wordComesFirst(
   known: readonly KnownItem[],
@@ -222,7 +230,7 @@ function wordComesFirst(
   /** When each kanji or word started: with its first question. */
   const starts = new Map<string, Pick<KnownItem, 'itemType' | 'startedAt'>>();
   for (const t of known) {
-    if (t.itemType === 'kanji' && t.facet !== 'meaning') continue;
+    if (!wasTaught(t) || (t.itemType === 'kanji' && t.facet !== 'meaning')) continue;
     const earlier = starts.get(subjectKey(t));
     if (!earlier || t.startedAt < earlier.startedAt) starts.set(subjectKey(t), t);
   }

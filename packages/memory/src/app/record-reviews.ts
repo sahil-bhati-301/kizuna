@@ -2,10 +2,16 @@ import { createEvent, type DomainEvent, type EventDeps } from '@kizuna/kernel';
 import { getOrCreateEngineVersionSet, type UserTx } from '@kizuna/kernel/db';
 import { clampOccurredAt } from '../domain/clamp.js';
 import { gradeAnswer, type AnswerFacts, type Grade } from '../domain/grade.js';
-import { applyAnswer, countsForScheduling, type Answer, type Trace } from '../domain/learning.js';
+import {
+  applyAnswer,
+  countsForScheduling,
+  isBeforeStart,
+  type Answer,
+  type Trace,
+} from '../domain/learning.js';
 import { DEFAULT_RETENTION, SCHEDULER_VERSION } from '../domain/params.js';
 import { reviewAt } from '../domain/review-at.js';
-import { rowToTrace, traceToRow } from '../domain/row-mapping.js';
+import { initialStateToTrace, rowToTrace, traceToRow } from '../domain/row-mapping.js';
 import { traceStage, type Stage } from '../domain/stage.js';
 import { addEvidence, recallAt } from '../domain/uncertainty.js';
 import { reviewEventRepo } from '../infra/review-event-repo.js';
@@ -313,15 +319,22 @@ async function applyToTrace(
     attempt: answer.attempt,
   });
 
-  const counts = countsForScheduling(answer);
+  // From before the trace began, for example in another tab before "I already know this": saved, but
+  // no part of the schedule (W10-6).
+  const isTooOld =
+    countsForScheduling(answer) && isBeforeStart(initialStateToTrace(row.initialState), occurredAt);
+  const counts = countsForScheduling(answer) && !isTooOld;
   const isLate =
     counts &&
     current.memory !== null &&
     occurredAt.getTime() <= current.memory.lastReviewAt.getTime();
   let next: Trace;
-  /** The state around this answer; null only for one from before the trace's checkpoint. */
+  /** The state around this answer; null for one from before the trace or its checkpoint. */
   let around: { readonly before: Trace; readonly after: Trace } | null;
-  if (isLate) {
+  if (isTooOld) {
+    next = current;
+    around = null;
+  } else if (isLate) {
     const late = { id: reviewEventId, occurredAt, receivedAt, grade };
     const rebuilt = await rebuildTrace(tx, learner, row, late, deps.loadCheckpoint);
     next = rebuilt.trace;

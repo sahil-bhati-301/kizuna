@@ -419,7 +419,7 @@ Belief about current recall:                 R_now ~ Beta(α = R·κ, β = (1 �
   - **raise** it if all components are known;
   - **lower** it if a visually similar known kanji is fragile, because that signals interference risk.
 - **Uses:** placement, ordering new items ("easy wins" in the first week), and the expected values for first reviews in residual analysis.
-- **Starting point in v1 (no placement test).** Every learner starts at lesson 1. Each lesson item has an **"I already know this"** button, so experienced learners can move quickly. A skipped item gets a conservative trace (S ≈ 14 days, `source=self_report`, `n_eff = 0`) and is verified on its first review.
+- **Starting point in v1 (no placement test).** Every learner starts at lesson 1. Each lesson item has an **"I already know this"** button, so experienced learners can move quickly. A skipped item gets a conservative trace (S ≈ 14 days, `source=self_report`, `n_eff = 0`) and is verified on its first review. It does not use up the daily limit of new kanji. An answer given before the moment it was skipped is saved, but does not schedule (W10-6).
 - **Placement test (Phase 3)**, about 3 minutes in onboarding:
   - It works adaptively over frequency bands. The learner self-reports "know it?", and a sample of answers is verified to correct for over-confidence.
   - Kanji inferred as known get conservative traces (S ≈ 14–21 days, `source=placement`, `n_eff = 0`).

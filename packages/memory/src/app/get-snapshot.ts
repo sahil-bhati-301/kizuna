@@ -8,7 +8,7 @@ import { traceStage, type Stage } from '../domain/stage.js';
 import { recallBelief, type RecallBelief } from '../domain/uncertainty.js';
 import { exposureRepo } from '../infra/exposure-repo.js';
 import { reviewEventRepo } from '../infra/review-event-repo.js';
-import { traceRepo } from '../infra/trace-repo.js';
+import { traceRepo, type TraceSource } from '../infra/trace-repo.js';
 import type { Facet, ItemType } from '../infra/types.js';
 
 export interface SnapshotTrace {
@@ -16,11 +16,13 @@ export interface SnapshotTrace {
   readonly itemType: ItemType;
   readonly itemId: string;
   readonly facet: Facet;
+  /** `self_report`: the learner said they knew the item and had no lesson (W10-6). */
+  readonly source: TraceSource;
   readonly stage: Stage;
   readonly state: TraceState;
   /** The in-session step; it matters only while `state` is `learning`. */
   readonly step: LearningStep;
-  /** When the trace was created: the learner's first answer to a new item. */
+  /** When the trace was created: with the first answer to a new item, or without a lesson. */
   readonly startedAt: Date;
   /** The stored date of the scheduling library. Plan and show `reviewAt` instead (W08-3 Q1a). */
   readonly dueAt: Date;
@@ -66,6 +68,7 @@ export async function getSnapshot(
       itemType: row.itemType,
       itemId: row.itemId,
       facet: row.facet,
+      source: row.source,
       stage: traceStage(trace),
       state: trace.state,
       step: trace.step,

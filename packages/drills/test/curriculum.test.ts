@@ -359,7 +359,7 @@ const known = (literals: Iterable<string>, over: Partial<SnapshotTrace> = {}): S
     ...{ id: `t-${itemId}`, itemType: 'kanji', itemId, facet: 'meaning', stage: 'young' },
     ...{ state: 'graduated', step: 'typed', startedAt: later(-40), dueAt: later(60) },
     // Below three days, so that no word unlocks.
-    ...{ reviewAt: later(60), missedDays: 0, stability: 1 },
+    ...{ reviewAt: later(60), missedDays: 0, stability: 1, source: 'lesson' },
     belief: { recall: 0.9, alpha: 1, beta: 1, low: 0, high: 1, sd: 0.1 },
     ...over,
   }));

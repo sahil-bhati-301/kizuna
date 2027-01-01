@@ -1,9 +1,10 @@
 import type { ReleaseIndex } from '@kizuna/content';
 import { NotFoundError, type Clock } from '@kizuna/kernel';
 import type { UserTx } from '@kizuna/kernel/db';
-import { getAnswerSpeeds, getSnapshot } from '@kizuna/memory';
+import { getAnswerSpeeds, getSnapshot, traceRepo } from '@kizuna/memory';
 import { PLANNER_VERSION, planSession, type PlannedItem } from '../domain/planner.js';
 import type { PlannerConfig } from '../domain/select.js';
+import { skippedBy, withoutItems } from '../domain/skipped.js';
 import { canResume } from '../domain/windows.js';
 import { putSpecs } from '../infra/exercise-spec-repo.js';
 import type { SessionProgress } from '../domain/progress.js';
@@ -39,7 +40,7 @@ export interface SessionView {
   readonly status: 'active' | 'completed' | 'expired';
   readonly startedAt: Date;
   readonly completedAt: Date | null;
-  /** Empty once expired. */
+  /** Empty once expired. Without the new kanji that the learner said they knew (W10-6). */
   readonly items: readonly PlannedItem[];
   /** Exercise IDs in the order to show them; absent for a session planned without one. */
   readonly order?: readonly string[];
@@ -53,8 +54,11 @@ export interface StartSessionResult {
   readonly nextReviewAt: Date | null;
 }
 
-function viewOf(record: SessionRecord, now: Date): SessionView {
+async function viewOf(tx: UserTx, record: SessionRecord, now: Date): Promise<SessionView> {
   const { id, mode, startedAt, completedAt, plan, progress } = record;
+  const fresh = plan.items.filter((item) => item.reason === 'NEW');
+  const traces = fresh.length === 0 ? [] : await traceRepo.getByItems(tx, fresh);
+  const { items, order } = withoutItems(plan, skippedBy(traces));
   const expired = record.status === 'active' && !canResume(startedAt, now);
   return {
     id,
@@ -62,8 +66,8 @@ function viewOf(record: SessionRecord, now: Date): SessionView {
     status: expired ? 'expired' : record.status,
     startedAt,
     completedAt,
-    items: expired ? [] : plan.items,
-    ...(plan.order && { order: expired ? [] : plan.order }),
+    items: expired ? [] : items,
+    ...(order && { order: expired ? [] : order }),
     progress,
   };
 }
@@ -81,7 +85,7 @@ export async function startSession(
 ): Promise<StartSessionResult> {
   const now = deps.clock.now();
   const earlier = await sessionRepo.getByKey(tx, idempotencyKey);
-  if (earlier) return { session: viewOf(earlier, now), nextReviewAt: null };
+  if (earlier) return { session: await viewOf(tx, earlier, now), nextReviewAt: null };
 
   const secondsOf = (goal: StudyLearner['dailyGoal']) =>
     goal === 'clear-all-due' ? null : goal * 60;
@@ -120,12 +124,12 @@ export async function startSession(
   // Read back: another request with this key may have stored its own plan first.
   const stored = await sessionRepo.getByKey(tx, idempotencyKey);
   if (!stored) throw new Error('drills.session: the stored session is not readable');
-  return { session: viewOf(stored, now), nextReviewAt: null };
+  return { session: await viewOf(tx, stored, now), nextReviewAt: null };
 }
 
 /** One of the learner's sessions as it is at `now`; `NotFoundError` for any other ID. */
 export async function getSession(tx: UserTx, now: Date, id: string): Promise<SessionView> {
   const record = await sessionRepo.getById(tx, id);
   if (!record) throw new NotFoundError('No such session.');
-  return viewOf(record, now);
+  return viewOf(tx, record, now);
 }

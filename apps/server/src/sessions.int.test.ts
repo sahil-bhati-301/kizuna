@@ -6,6 +6,7 @@ import { getStudySettings } from '@kizuna/account';
 import { buildReleaseIndex, type ReleaseIndex, type ReleaseRows } from '@kizuna/content';
 import {
   completeSessionResponseSchema,
+  itemActionResponseSchema,
   parseEvent,
   PROBLEM_CONTENT_TYPE,
   startSessionResponseSchema,
@@ -191,7 +192,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
       id: session!.id,
       user_id: A,
       budget_s: 600,
-      planner_version: 'planner-7',
+      planner_version: 'planner-8',
       plan: { release: '9.9.9', order },
     });
     // W09-1 AC6: five new kanji add 12.3594569 s each over the week. The API does not show it.
@@ -510,6 +511,7 @@ describe.skipIf(!run)('/v1/sessions', () => {
         exercisesAnswered: 2,
         firstTryCorrect: 2,
         kanjiStarted: 1,
+        kanjiSkipped: 0,
         wordsStarted: 0,
         kanjiGraduated: 1,
         items: [{ itemType: 'kanji', itemId: '日', facet: 'meaning', reviewAt: second.reviewAt }],
@@ -1060,16 +1062,16 @@ describe.skipIf(!run)('/v1/sessions', () => {
       expect(named(due).sort()).toEqual([`${ID} context DUE`, `${ID} word_meaning DUE`]);
       for (const item of words(due)) expect(item).not.toHaveProperty('wordCard');
 
-      // A summary stored before there was a count of words.
+      // A summary stored before there was a count of words, or of skipped kanji (W10-6).
       const { rowCount } = await owner.query(
-        `UPDATE drills.session SET summary = summary - 'wordsStarted'
-          WHERE id = $1 AND summary ? 'wordsStarted'`,
+        `UPDATE drills.session SET summary = summary - 'wordsStarted' - 'kanjiSkipped'
+          WHERE id = $1 AND summary ?& ARRAY['wordsStarted', 'kanjiSkipped']`,
         [session.id],
       );
       expect(rowCount).toBe(1);
       expect(await complete(A, session.id)).toEqual({
         ...done,
-        summary: { ...done.summary, wordsStarted: 0 },
+        summary: { ...done.summary, wordsStarted: 0, kanjiSkipped: 0 },
       });
     });
 
@@ -1463,6 +1465,164 @@ describe.skipIf(!run)('/v1/sessions', () => {
         answers: 0,
         exercisesAnswered: 0,
         kanjiStarted: 0,
+      });
+    });
+
+    describe('"I already know this" (W10-6)', () => {
+      const act = (
+        user: string | null,
+        kanji: string,
+        { key = randomUUID() as string | null, type = 'kanji', body = { action: 'known' } } = {},
+      ) =>
+        built.app.inject({
+          method: 'POST',
+          url: `/v1/items/${type}/${encodeURIComponent(kanji)}/actions`,
+          headers: {
+            origin: ORIGIN,
+            ...(user && { 'x-test-user': user }),
+            ...(key && { 'Idempotency-Key': key }),
+          },
+          payload: body,
+        });
+      const skip = async (user: string, kanji: string, key?: string) => {
+        const res = await act(user, kanji, key ? { key } : {});
+        expect(res.statusCode, res.body).toBe(200);
+        return itemActionResponseSchema.parse(res.json());
+      };
+      const load = async (user: string, id: string) => (await get(user, id)).json<Session>();
+      const kanjiOf = (session: Session) => session.items.map((i) => i.itemId);
+
+      it('starts a trace without a lesson; the session goes on without it, also after a reload', async () => {
+        const key = randomUUID();
+        const session = (await start(A, {}, key)).session!;
+        expect(kanjiOf(session)).toEqual(['日', '一', '人', '年', '大']);
+        expect(await skip(A, '一')).toEqual({ status: 'known' });
+        const { traces, exposures, reviews } = await stateOf(A);
+        expect(traces).toMatchObject([
+          {
+            ...{ item_id: '一', facet: 'meaning', source: 'self_report', state: 'review' },
+            ...{ stability: 14, n_eff: 0, due_at: at(14 * DAY) },
+          },
+        ]);
+        expect(exposures).toMatchObject([{ item_id: '一', kind: 'lesson' }]);
+        expect(reviews).toEqual([]);
+
+        // Reloaded, or started again with the same key.
+        for (const again of [await load(A, session.id), (await start(A, {}, key)).session!]) {
+          expect(kanjiOf(again)).toEqual(['日', '人', '年', '大']);
+          // Its exercises were x3 and x4.
+          expect(again.order).toEqual(['x1', 'x5', 'x7', 'x9', 'x2', 'x6', 'x8', 'x10']);
+        }
+        await submit(A, session.id, [answer(session.items[0]!.exercises[0]!)]);
+        const { summary } = await complete(A, session.id);
+        expect(summary).toMatchObject({ kanjiStarted: 1, kanjiSkipped: 1, answers: 1 });
+        expect(summary.items.find((i) => i.itemId === '一')).toMatchObject({
+          reviewAt: at(14 * DAY).toISOString(),
+        });
+      });
+
+      it('does not use up the daily limit: the next session offers another kanji', async () => {
+        await startOne(A);
+        for (const kanji of ['日', '一']) await skip(A, kanji);
+        expect(kanjiOf(await startOne(A))).toEqual(['人', '年', '大', '十', '二']);
+      });
+
+      it('gives the same answer to a repeat, and two devices at once leave one trace', async () => {
+        const key = randomUUID();
+        const first = await skip(A, '日', key);
+        const before = await stateOf(A);
+        clock.set(at(HOUR));
+        expect(await skip(A, '日', key)).toEqual(first);
+        expect(await skip(A, '日')).toEqual(first);
+        expect(await stateOf(A)).toEqual(before);
+
+        const both = await Promise.all([skip(B, '日'), skip(B, '日'), skip(B, '日')]);
+        expect(both).toEqual([first, first, first]);
+        const { traces, exposures } = await stateOf(B);
+        expect([traces.length, exposures.length]).toEqual([1, 1]);
+      });
+
+      it('a kanji already started is a 409 and stays as it is', async () => {
+        const session = await startOne(A);
+        await submit(A, session.id, [answer(session.items[0]!.exercises[0]!)]);
+        const before = await stateOf(A);
+        const res = await act(A, '日');
+        expect(res.statusCode).toBe(409);
+        expect(res.headers['content-type']).toContain(PROBLEM_CONTENT_TYPE);
+        expect(await stateOf(A)).toEqual(before);
+        expect(kanjiOf(await load(A, session.id))).toContain('日');
+      });
+
+      it('one learner’s choice changes nothing for another', async () => {
+        const session = await startOne(B);
+        await skip(A, '日');
+        expect((await stateOf(B)).traces).toEqual([]);
+        expect(kanjiOf(await load(B, session.id))).toContain('日');
+      });
+
+      it('refuses what is no school kanji of the release, and a bad request', async () => {
+        for (const unknown of ['鬱', 'x']) expect((await act(A, unknown)).statusCode).toBe(404);
+        expect((await act(A, '日', { type: 'word' })).statusCode).toBe(400);
+        expect((await act(A, '日', { body: { action: 'reset' } })).statusCode).toBe(400);
+        expect((await act(A, '日', { key: null })).statusCode).toBe(400);
+        expect((await act(null, '日')).statusCode).toBe(401);
+        index = undefined;
+        expect((await act(A, '日')).statusCode).toBe(503);
+        expect((await stateOf(A)).traces).toEqual([]);
+      });
+
+      it('late answers from another tab: an older one schedules nothing, a newer one does', async () => {
+        const session = await startOne(A);
+        const [choice, typed] = session.items[0]!.exercises;
+        clock.set(at(HOUR));
+        await skip(A, '日');
+        const before = (await stateOf(A)).traces[0] as Record<string, unknown>;
+        clock.set(at(2 * HOUR));
+        const older = { occurredAt: at(HOUR - 1).toISOString() };
+        expect(
+          await submit(A, session.id, [
+            answer(choice!, older),
+            answer(typed!, { ...WRONG, ...older }),
+          ]),
+        ).toMatchObject([
+          { status: 'recorded', correct: true },
+          { status: 'recorded', correct: false, reviewAt: at(HOUR + 14 * DAY).toISOString() },
+        ]);
+        const scheduleOf = ({
+          stability,
+          difficulty,
+          due_at,
+          last_review_at,
+          reps,
+        }: typeof before) => ({
+          ...{ stability, difficulty, due_at, last_review_at, reps },
+        });
+        const after = (await stateOf(A)).traces[0] as typeof before;
+        expect(scheduleOf(after)).toEqual(scheduleOf(before));
+        // It stays skipped, with the answers saved.
+        expect(kanjiOf(await load(A, session.id))).not.toContain('日');
+        expect((await complete(A, session.id)).summary).toMatchObject({
+          ...{ answers: 2, kanjiStarted: 0, kanjiSkipped: 1, kanjiGraduated: 0 },
+        });
+
+        await submit(A, session.id, [answer(typed!, WRONG)]);
+        const missed = (await stateOf(A)).traces[0] as typeof before;
+        expect(missed.reps).toBe(1);
+        expect(missed.stability).toBeLessThan(14);
+      });
+
+      it('a first answer and the button at the same moment never fail the answer', async () => {
+        const session = await startOne(A);
+        const [res, [saved]] = await Promise.all([
+          act(A, '日'),
+          submit(A, session.id, [answer(session.items[0]!.exercises[0]!)]),
+        ]);
+        expect([200, 409]).toContain(res.statusCode);
+        expect(saved).toMatchObject({ status: 'recorded' });
+        const { traces } = await stateOf(A);
+        expect(traces).toMatchObject([
+          { source: res.statusCode === 200 ? 'self_report' : 'lesson' },
+        ]);
       });
     });
 

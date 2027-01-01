@@ -485,6 +485,127 @@
         }
       }
     },
+    "/v1/items/{type}/{id}/actions": {
+      "post": {
+        "operationId": "itemAction",
+        "summary": "Skip the lesson of a kanji the learner knows; a repeat gives the same answer. 409 once it was started in a lesson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "type",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "kanji"
+              ]
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128,
+              "pattern": "^[\\x21-\\x7e]+$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemActionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/content/release": {
       "get": {
         "operationId": "getContentRelease",
@@ -732,6 +853,20 @@
           "attempt",
           "hints",
           "latencyMs"
+        ]
+      },
+      "ItemAction": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "known"
+            ]
+          }
+        },
+        "required": [
+          "action"
         ]
       },
       "Health": {
@@ -1994,6 +2129,11 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "kanjiSkipped": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "wordsStarted": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -2055,9 +2195,23 @@
           "exercisesAnswered",
           "firstTryCorrect",
           "kanjiStarted",
+          "kanjiSkipped",
           "wordsStarted",
           "kanjiGraduated",
           "items"
+        ],
+        "additionalProperties": false
+      },
+      "ItemActionResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "known"
+          }
+        },
+        "required": [
+          "status"
         ],
         "additionalProperties": false
       },

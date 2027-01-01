@@ -1,11 +1,12 @@
 import type { EventDeps } from '@kizuna/kernel';
 import type { UserTx } from '@kizuna/kernel/db';
+import { startKnownTrace } from '../domain/known-trace.js';
 import { startTrace, type LearningDay } from '../domain/learning.js';
 import { SCHEDULER_VERSION } from '../domain/params.js';
 import { traceToRow } from '../domain/row-mapping.js';
 import { DEFAULT_PRIOR } from '../domain/uncertainty.js';
 import { exposureRepo } from '../infra/exposure-repo.js';
-import { traceRepo } from '../infra/trace-repo.js';
+import { traceRepo, type TraceSource } from '../infra/trace-repo.js';
 import type { Facet, ItemType } from '../infra/types.js';
 
 /** The transaction's user, with what scheduling needs to know about them. */
@@ -24,6 +25,8 @@ export interface LessonItem {
 
 export interface StartedTrace extends LessonItem {
   readonly id: string;
+  /** How the trace started, also if that was another call. */
+  readonly source: TraceSource;
   readonly dueAt: Date;
 }
 
@@ -39,18 +42,25 @@ const itemKey = (i: LessonItem) => JSON.stringify([i.itemType, i.itemId]);
 
 /**
  * Starts the traces of a lesson on the caller's transaction (W07-2 AC1): one per item and facet, in
- * Learning, plus one `lesson` exposure per item that got a new trace. Traces that already exist are
- * left as they are, so a repeat changes nothing.
+ * Learning, plus one `lesson` exposure per item that got a new trace. With the source `self_report`
+ * the learner knows the items already, and the traces start as `startKnownTrace` says (W10-6).
+ * Traces that already exist are left as they are, so a repeat changes nothing.
  */
 export async function startTraces(
   tx: UserTx,
   deps: EventDeps,
   learner: Learner,
   items: readonly LessonItem[],
-  options: { readonly sessionId?: string } = {},
+  options: {
+    readonly sessionId?: string;
+    /** Default: `lesson`. */
+    readonly source?: 'lesson' | 'self_report';
+  } = {},
 ): Promise<StartTracesResult> {
   const now = deps.clock.now();
-  const trace = startTrace(now, { learningDay: learner.learningDay });
+  const { learningDay, retention } = learner;
+  const source = options.source ?? 'lesson';
+  const lessonTrace = startTrace(now, { learningDay });
   const wanted = new Map(items.map((item) => [traceKey(item), item]));
 
   // Inserts wait for each other on the unique key. A fixed order keeps two lessons that start the
@@ -58,6 +68,10 @@ export async function startTraces(
   const sorted = [...wanted].sort(([a], [b]) => (a < b ? -1 : 1));
   const started = new Map<string, StartedTrace>();
   for (const [key, { itemType, itemId, facet }] of sorted) {
+    const trace =
+      source === 'self_report'
+        ? startKnownTrace(now, { family: facet, retention, learningDay })
+        : lessonTrace;
     const id = deps.newId();
     const isNew = await traceRepo.insertNew(tx, {
       ...traceToRow(trace),
@@ -68,14 +82,14 @@ export async function startTraces(
       nEff: 0,
       nEffAt: null,
       priorP: DEFAULT_PRIOR,
-      source: 'lesson',
-      initialState: { ...trace, dueAt: trace.dueAt.toISOString() },
+      source,
+      initialState: { ...trace },
       schedulerVersion: SCHEDULER_VERSION,
       createdAt: now,
       replayedAt: null,
       updatedAt: now,
     });
-    if (isNew) started.set(key, { id, itemType, itemId, facet, dueAt: trace.dueAt });
+    if (isNew) started.set(key, { id, source, itemType, itemId, facet, dueAt: trace.dueAt });
   }
 
   const created = [...wanted.keys()].flatMap((key) => started.get(key) ?? []);
@@ -101,7 +115,7 @@ export async function startTraces(
   const existing = others.map((item): StartedTrace => {
     const row = found.get(traceKey(item));
     if (!row?.dueAt) throw new Error('memory_trace: an existing trace is not readable');
-    return { ...item, id: row.id, dueAt: row.dueAt };
+    return { ...item, id: row.id, source: row.source, dueAt: row.dueAt };
   });
   return { created, existing };
 }

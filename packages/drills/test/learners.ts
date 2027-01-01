@@ -130,6 +130,7 @@ function traceOf(
   return {
     ...subject,
     id,
+    source: 'lesson',
     stage: traceStage(trace),
     state: trace.state,
     step: trace.step,
