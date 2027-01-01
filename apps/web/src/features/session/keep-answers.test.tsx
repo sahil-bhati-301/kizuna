@@ -137,6 +137,28 @@ describe('a session after a reload', () => {
     expect(await store.openSession(ME, new Date())).toBeNull();
   });
 
+  it('the summary waits for an answer that another tab could not send', async () => {
+    const ids = ['x1', 'x2', 'x3'];
+    const answerTo = (exerciseId: string): SubmittedAnswer => ({
+      ...{ idempotencyKey: `k-${exerciseId}`, exerciseId, occurredAt: new Date().toISOString() },
+      ...{ response: { kind: 'text', text: RIGHT[exerciseId]! }, attempt: 1, hints: 0 },
+      latencyMs: 1,
+    });
+    const store = createAnswerStore();
+    const show = (ui: React.ReactElement) => renderWithApi(ui, { fetch: server.fetch, store });
+    // The page is open and has looked for unsaved answers; then the other tab gives some.
+    const unsaved = vi.spyOn(store, 'unsaved');
+    unsaved.mockResolvedValueOnce([]);
+    for (const id of ids) await createAnswerStore().add(ME, server.session, answerTo(id));
+    server.answers = offline;
+    show(<SessionView id={server.session.id} />);
+    expect(await screen.findByText('Saving your last answers…')).toBeTruthy();
+    server.answers = null;
+    await userEvent.click(await screen.findByRole('button', { name: 'Try now' }));
+    expect(await screen.findByRole('heading', { name: 'Done for today' })).toBeTruthy();
+    expect(server.saved.size).toBe(3);
+  });
+
   it('without storage it says to leave the page open', async () => {
     vi.stubGlobal('indexedDB', undefined);
     const user = userEvent.setup();

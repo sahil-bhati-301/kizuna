@@ -17,8 +17,14 @@ import { Summary } from './summary';
 import { WordCard } from './word-card';
 
 export function SessionView({ id }: { id: string }) {
-  const { userId, store } = useAnswers();
-  const query = useStudySession(userId, id, () => store.answersOf(userId, id));
+  const { userId, store, outbox } = useAnswers();
+  const query = useStudySession(userId, id, async () => {
+    const kept = await store.answersOf(userId, id);
+    // Another tab may have left some: the summary must wait for them too.
+    await outbox.takeUp();
+    void outbox.flush();
+    return kept;
+  });
   const status = query.data?.session.status;
   useEffect(() => {
     // Finished on another device, or too old: nothing to continue here.

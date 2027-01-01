@@ -97,6 +97,12 @@ export class AnswerOutbox {
    */
   readonly sync = async (): Promise<void> => {
     this.#stopped = false;
+    await this.takeUp();
+    await this.flush();
+  };
+
+  /** Counts the stored answers that are not saved as pending, without waiting for the server. */
+  readonly takeUp = async (): Promise<void> => {
     const unsaved = await this.deps.store.unsaved(this.deps.userId);
     const known = new Set(this.#queue.map((entry) => entry.answer.idempotencyKey));
     const found = unsaved.filter(
@@ -110,7 +116,6 @@ export class AnswerOutbox {
         })),
         ...this.#queue,
       ]);
-    await this.flush();
   };
 
   /** Tries at once instead of waiting; resolves when this round is over, and never rejects. */
