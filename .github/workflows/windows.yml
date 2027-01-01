@@ -11,6 +11,7 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'scripts/*local*'
+      - 'scripts/dev-phone*'
       - 'docker-compose.yml'
       - 'docs/runbooks/local.md'
       - 'apps/*/package.json'
@@ -34,7 +35,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [22, 24]
+        # `dev:phone` runs `dev` with other settings, so each is started once (W11-4).
+        include:
+          - node: 22
+            command: dev
+            check: ''
+          - node: 24
+            command: dev:phone
+            check: --phone
     defaults:
       run:
         shell: powershell
@@ -60,17 +68,17 @@ jobs:
       - name: pnpm content:load
         run: pnpm content:load
 
-      - name: pnpm dev, then sign in
+      - name: pnpm ${{ matrix.command }}, then sign in
         run: |
-          Start-Process pnpm.cmd -ArgumentList dev -NoNewWindow -RedirectStandardOutput "$env:RUNNER_TEMP\dev.log" -RedirectStandardError "$env:RUNNER_TEMP\dev.err"
-          node scripts/check-local.mjs
+          Start-Process pnpm.cmd -ArgumentList ${{ matrix.command }} -NoNewWindow -RedirectStandardOutput "$env:RUNNER_TEMP\dev.log" -RedirectStandardError "$env:RUNNER_TEMP\dev.err"
+          node scripts/check-local.mjs ${{ matrix.check }}
           $code = $LASTEXITCODE
           Get-Content "$env:RUNNER_TEMP\dev.log", "$env:RUNNER_TEMP\dev.err" -Tail 40
           exit $code
 
       - name: Tests of the parts that differ on Windows
         run: |
-          node --test scripts/with-local-env.test.mjs
+          node --test scripts/with-local-env.test.mjs scripts/dev-phone.test.mjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           pnpm --filter @kizuna/pipeline exec vitest run src/import/bz-lines.test.ts
 

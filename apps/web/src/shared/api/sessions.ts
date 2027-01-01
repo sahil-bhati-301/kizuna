@@ -3,6 +3,7 @@
 import type { components } from '@kizuna/contracts';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
+import { newId } from '../ids';
 import { ApiStatusError } from './me';
 import { useApiClient } from './provider';
 
@@ -22,7 +23,7 @@ export function useStartSession(before: () => Promise<void>) {
   return useMutation({
     mutationFn: async () => {
       await before();
-      key.current ??= crypto.randomUUID();
+      key.current ??= newId();
       const { data, response } = await api.POST('/v1/sessions', {
         params: { header: { 'Idempotency-Key': key.current } },
         body: { mode: 'daily' },
@@ -98,7 +99,7 @@ export function useMarkKnown() {
       const { data, response } = await api.POST('/v1/items/{type}/{id}/actions', {
         params: {
           path: { type: 'kanji', id: kanji },
-          header: { 'Idempotency-Key': crypto.randomUUID() },
+          header: { 'Idempotency-Key': newId() },
         },
         body: { action: 'known' },
         // The learner waits for it, and may do the lesson instead.

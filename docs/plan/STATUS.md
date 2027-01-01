@@ -1,9 +1,9 @@
 # STATUS
 
-Phase 1 · Week W11 (Session client): approved, 5 WPs, W11-5, W11-1, W11-3 and W11-2 done · Updated: W11-2 (2027-01-01)
+Phase 1 · Week W11 (Session client): all 5 WPs done · Updated: W11-4 (2027-01-01)
 
 ## Next step
-- Start W11-4 (/wp W11-4), the last one of the week. The owner asked for all of them on 2027-01-01, all recommendations taken; stop only for what needs the owner. Plan: docs/plan/weeks/W11.md.
+- All week 11 jobs are built. Next, once the owner asks: the W11 retro (/retro W11) and the W12 plan (/plan-week W12). Faults found in O-16 go into W12.
 - The workload gate passes on all three parts (94.5% within time, recall 88%, 387 kanji) and **blocks CI**. Without the assumption of ADR-0003 recall is 75%. Figures: docs/plan/adr/ADR-0002-launch-facet-set.md, last update.
 
 ## Active WPs
@@ -25,12 +25,13 @@ Phase 1 · Week W11 (Session client): approved, 5 WPs, W11-5, W11-1, W11-3 and W
 - Skipping a kanji (W10-6): `markKnown`, `startTraces` with `source: 'self_report'`, `SnapshotTrace.source`, `skippedBy`, `itemActionRoute`. Further item actions (W13-3) go on the same route.
 - Answers in the browser (W11-3): `useAnswers()` gives `store` and `outbox`; `resumeSession` plays kept answers again through the reducer, so new session rules go there. An answer with `attempt: 2` never counts for the schedule (W11-1).
 - Keys on the session screen (W11-2): switch every new one off while the help is open; a new reason code needs a sentence in `why-this.tsx`.
+- Phones (W11-4): `pnpm dev:phone`, `newId` instead of `crypto.randomUUID`, `newLearner` and `fits` in the browser tests (apps/web/CLAUDE.md, "Phones").
 - Teaching again (W10-5): `SnapshotTrace.missedDays`, reason `RETEACH`, `RETEACH_AFTER_DAYS`; the card is a `lesson` exposure. Report the gate with and without `--reteach 0`.
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`.
 
 ## Owner tasks
 - O-14: a real session on your own computer, 5 notes, starting with sign-in. Needs Docker Desktop first. Include the lesson screen for lessons 1 to 3 (docs/runbooks/local.md).
-- O-16 (after W11-4): the phone and keyboard checklist, 45 minutes. Needs Docker Desktop too.
+- O-16 (ready): the phone and keyboard checklist, 45 minutes: docs/runbooks/devices.md.
 - O-6: re-verify licences at source (KANJIDIC2, KRADFILE, KanjiVG, JMdict, JmdictFurigana, Tatoeba, Unihan); before the dataset is used publicly.
 - O-7: triage content/review/queue.yaml (4,552 items). W02-3 D7: confirm ち/つ → じ/ず is rendaku.
 - O-9: review keyword drafts from content/authoring/keyword-review.csv (about 120 a week).

@@ -42,7 +42,9 @@ pnpm db:up
 pnpm dev
 ```
 
-Open <http://localhost:3000>. Ask for a sign-in link with any email address, even a made-up one. No email is sent: open <http://localhost:3000/api/dev/mailbox> and copy the link from there into the address bar.
+Open <http://localhost:3000>. Ask for a sign-in link with any email address, even a made-up one. No email is sent: open <http://localhost:3000/dev/mailbox> and press the button with your address.
+
+To open Kizuna on your phone, over your home Wi-Fi, use `pnpm dev:phone` instead of `pnpm dev`: see [devices.md](devices.md).
 
 ### Try a study session
 

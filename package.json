@@ -9,6 +9,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run build --filter=@kizuna/server --output-logs=errors-only && node scripts/with-local-env.mjs pnpm --parallel --filter @kizuna/server --filter @kizuna/web dev",
+    "dev:phone": "node scripts/dev-phone.mjs",
     "format": "prettier --write .",
     "boundaries": "depcruise --config .dependency-cruiser.cjs packages apps",
     "test:scripts": "node --test \"scripts/**/*.test.mjs\" \"test/boundaries/*.test.mjs\"",
