@@ -4,7 +4,7 @@ Next.js App Router client for Kizuna (arch §7.1). May import only contracts, dr
 
 ## Layout (`src/`)
 - `app/(marketing|auth|app)/`: routes. `(app)/layout.tsx` wraps `AuthGuard` and `AppFrame`; pages use `useSearchParams` only under `Suspense`.
-- `features/auth` (sign-in form, guard, sign-out), `features/onboarding`, `features/home`, `features/session` (W08-4), `features/frame`, `features/release`.
+- `features/auth` (sign-in form, guard, sign-out), `features/onboarding`, `features/home`, `features/session` (W08-4), `features/kanji` (strokes, parts, credits; W10-3), `features/frame`, `features/release`.
 - `shared/api`: contracts client (`ApiProvider`, `useMe`, `useUpdateSettings`) and `auth.ts` (Better Auth calls under `/api/auth`, not in the route table). `shared/nav/next-path.ts`: `safeNext`, `signInUrl`, `browserTimezone`.
 - Onboarding done = `onboarded` in `GET /v1/me` (`isOnboarded`); the server records it (W06-8).
 
@@ -16,11 +16,16 @@ Next.js App Router client for Kizuna (arch §7.1). May import only contracts, dr
 - Always send `attempt: 1`: it counts tries within one showing (packages/drills/CLAUDE.md, W08-6). `repeat` says that the question was already answered in this session; the server decides whether it counts (W09-5).
 - After a reload the plan continues without the answered exercises; answers not saved by then are lost until W11-3.
 
+## Lesson card (`features/session/lesson-card.tsx`, `features/kanji`, W10-3)
+- The card is complete without the files. What comes from them may be late and must move nothing: `StrokeOrder` lies over the kanji (in a `relative` parent, a `size-40` square), the parts and credits come last, and the card fills the screen with "Continue" stuck to its bottom. Keep this when the new look arrives.
+- `stroke-player.ts`: a pure reducer (`playing`, `stepping`, `finished`) with the times and the places of the numbers. `StrokeOrder` has the timer and the drawing. With reduced motion it opens finished with numbers, and "Play again" shows strokes one by one without drawing them.
+- `directParts`: `depth` 1 in `ord` order, without the kanji itself. A slug such as `kvg:04eca-g2` is a shape without a character: its strokes are drawn in the whole kanji, from `detail.strokeGroups`. If that is not possible, no parts show. Names come from `useKanjiNames` (school kanji only, Q1 a).
+
 ## Kanji details (`shared/content`, W10-4)
 - `useKanjiDetail(kanji)` gives `{ detail, loading, credits }`. `detail` is null on any failure and for a kanji that is no school kanji: show the screen without it. `detail.strokes` (SVG path data in writing order, in `STROKE_VIEW_BOX`) can be null on its own. Show `credits` wherever the data is shown.
 - `library.ts` reads the index and the files; `store.ts` keeps their text in IndexedDB (`kizuna-content`) under the file's name, the index under its release. A new index removes files it does not name. Everything read, also from storage, passes `schemas.ts`; a wrong file also drops the kept index.
 - Only path data is taken from the SVG files. Never put a file's SVG or HTML into the page.
-- `/dev/kanji/<kanji>` shows the result, in development only (e2e/auth.spec.ts uses it). W10-3 may remove it once the lesson screen covers the test.
+- `/dev/kanji/<kanji>` shows the result, in development only (e2e/auth.spec.ts uses it). It stays, to look at any kanji without a session.
 
 ## How to test
 - `pnpm verify:affected` (Vitest component tests with a stubbed `ApiProvider`; see `src/test-utils.tsx`).

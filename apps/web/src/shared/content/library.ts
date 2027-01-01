@@ -3,6 +3,7 @@ import {
   parseStrokes,
   webIndexSchema,
   type KanjiFile,
+  type StrokeDrawing,
   type WebIndex,
   type WebIndexEntry,
 } from './schemas';
@@ -16,7 +17,9 @@ export class WrongFileError extends Error {}
 
 export interface KanjiDetail extends KanjiFile {
   /** Each stroke as SVG path data, in writing order; null when there is no usable drawing. */
-  readonly strokes: readonly string[] | null;
+  readonly strokes: StrokeDrawing['strokes'] | null;
+  /** The strokes of a part without a character of its own, by its `componentSlug`. */
+  readonly strokeGroups: StrokeDrawing['groups'];
 }
 
 export interface LoadedIndex {
@@ -30,6 +33,8 @@ export interface ContentLibrary {
   loadIndex(semver: string, url: string): Promise<LoadedIndex>;
   /** The details of one kanji. Rejects when they cannot be read: `WrongFileError`, or no network. */
   loadKanji(from: LoadedIndex, literal: string, entry: WebIndexEntry): Promise<KanjiDetail>;
+  /** Our name for a school kanji, or null when it has none. Rejects as `loadKanji` does. */
+  loadKeyword(from: LoadedIndex, literal: string, entry: WebIndexEntry): Promise<string | null>;
   /** Drops the kept index, so that the next `loadIndex` fetches it. */
   forgetIndex(semver: string): Promise<void>;
 }
@@ -39,10 +44,10 @@ const indexKey = (semver: string) => `index/${semver}`;
 
 const parseIndex = (text: string): WebIndex => webIndexSchema.parse(JSON.parse(text));
 
-function parseStrokeFile(text: string): string[] {
-  const strokes = parseStrokes(text);
-  if (!strokes) throw new Error('broken stroke file');
-  return strokes;
+function parseStrokeFile(text: string): StrokeDrawing {
+  const drawing = parseStrokes(text);
+  if (!drawing) throw new Error('broken stroke file');
+  return drawing;
 }
 
 export function createContentLibrary(store: FileStore = createFileStore()): ContentLibrary {
@@ -77,6 +82,14 @@ export function createContentLibrary(store: FileStore = createFileStore()): Cont
     return { value, fetched: true };
   }
 
+  const fileUrl = ({ url }: LoadedIndex, path: string) => new URL(path, url).href;
+  const readDetail = (from: LoadedIndex, literal: string, { detail }: WebIndexEntry) =>
+    read(detail, fileUrl(from, detail), (text) => {
+      const parsed = kanjiFileSchema.parse(JSON.parse(text));
+      if (parsed.kanji.literal !== literal) throw new Error('file of another kanji');
+      return parsed;
+    });
+
   return {
     async loadIndex(semver, url) {
       const key = indexKey(semver);
@@ -95,20 +108,23 @@ export function createContentLibrary(store: FileStore = createFileStore()): Cont
       return { url, index };
     },
 
-    async loadKanji({ url }, literal, entry) {
-      const file = (path: string) => new URL(path, url).href;
+    async loadKanji(from, literal, entry) {
       const [detail, strokes] = await Promise.all([
-        read(entry.detail, file(entry.detail), (text) => {
-          const parsed = kanjiFileSchema.parse(JSON.parse(text));
-          if (parsed.kanji.literal !== literal) throw new Error('file of another kanji');
-          return parsed;
-        }),
+        readDetail(from, literal, entry),
         // The rest is still worth showing without the drawing.
         entry.strokes === null
           ? null
-          : read(entry.strokes, file(entry.strokes), parseStrokeFile).catch(() => null),
+          : read(entry.strokes, fileUrl(from, entry.strokes), parseStrokeFile).catch(() => null),
       ]);
-      return { ...detail.value, strokes: strokes?.value ?? null };
+      return {
+        ...detail.value,
+        strokes: strokes?.value.strokes ?? null,
+        strokeGroups: strokes?.value.groups ?? new Map(),
+      };
+    },
+
+    async loadKeyword(from, literal, entry) {
+      return (await readDetail(from, literal, entry)).value.keywords[0]?.keyword ?? null;
     },
 
     forgetIndex: (semver) => store.remove(indexKey(semver)),

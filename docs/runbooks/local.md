@@ -47,14 +47,26 @@ Open <http://localhost:3000>. Ask for a sign-in link with any email address, eve
 ### Try a study session
 
 1. Sign in, pick a daily goal, and press **Start studying** on Home or Study.
-2. Read the card of a new kanji and press **Continue** (or the space bar).
+2. Read the card of a new kanji: see “Check the lesson screen” below. Press **Continue** (or the space bar).
 3. Pick its meaning (or press 1 to 4), then type it and press Enter.
 4. At the end, the summary says when each kanji comes back. Until then **Start studying** offers other kanji, up to five new ones a day, or says when the next review is.
 5. A few days later, once you remember the kanji of a common word, the word joins your sessions with a card of its own.
 
+### Check the lesson screen
+
+Do this for the kanji of lessons 1 to 3. At five new kanji a day this takes a few days; the card says which lesson it is.
+
+1. The kanji is drawn once by itself, stroke by stroke. Is the order right, and the speed pleasant?
+2. Press **Play again**, then **Next stroke** a few times. Each press adds one stroke, with its number.
+3. Look at the parts at the end of the card. School kanji have a name, other shapes have none yet. A part that is no character of its own shows as dark strokes inside the pale kanji.
+4. Turn on “reduce motion” (Windows: Settings, Accessibility, Visual effects, Animation effects off) and reload the page. The next card shows the finished kanji with stroke numbers, and nothing moves by itself.
+5. Note anything that looks wrong, with the kanji.
+
+No strokes and no parts on any card means that the files are missing: run `pnpm content:load` and reload the page.
+
 ### See the details of a kanji
 
-While signed in, open <http://localhost:3000/dev/kanji/休>, with any school kanji at the end. It shows the strokes and parts that the browser has loaded and kept. This plain test page exists only on your own computer; the lesson screen will show the details properly.
+While signed in, open <http://localhost:3000/dev/kanji/休>, with any school kanji at the end. It shows the strokes and parts that the browser has loaded and kept. This plain test page exists only on your own computer; learners see the details on the lesson screen.
 
 Stop the app with Ctrl+C. Stop the database with `pnpm db:down`; your data is kept.
 

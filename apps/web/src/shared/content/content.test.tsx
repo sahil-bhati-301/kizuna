@@ -162,8 +162,21 @@ describe('content library', () => {
 });
 
 describe('parseStrokes', () => {
+  it('knows which strokes belong to each group, also to one inside another', () => {
+    const svg = `<svg><g id="k"><g id="k-g1"><path id="k-s1" d="M1,1"/></g>
+      <g id="k-g2" kvg:element="x"><path d="M2,2"/><g id="k-g3"><path d="M3,3"/></g></g></g></svg>`;
+    expect(parseStrokes(svg)?.groups).toEqual(
+      new Map([
+        ['k', [0, 1, 2]],
+        ['k-g1', [0]],
+        ['k-g2', [1, 2]],
+        ['k-g3', [2]],
+      ]),
+    );
+  });
+
   it('takes only path data from a whole file', () => {
-    expect(parseStrokes(SVG)).toEqual(['M1,2c3-4', 'M5,6']);
+    expect(parseStrokes(SVG)).toEqual({ strokes: ['M1,2c3-4', 'M5,6'], groups: new Map() });
     for (const bad of ['', '<svg></svg>', SVG.slice(0, -8), '<svg><path d="url(x)"/></svg>'])
       expect(parseStrokes(bad)).toBeNull();
   });

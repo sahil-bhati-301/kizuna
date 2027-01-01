@@ -65,12 +65,35 @@ export const STROKE_VIEW_BOX = '0 0 109 109';
 
 const PATH_DATA = /^[MmCcSs0-9,.\s-]+$/;
 
+export interface StrokeDrawing {
+  /** The strokes in writing order, each as the `d` of an SVG path. */
+  readonly strokes: readonly string[];
+  /** KanjiVG's groups: which strokes (from 0) belong to each. A nameless part's slug is such an ID. */
+  readonly groups: ReadonlyMap<string, readonly number[]>;
+}
+
 /**
- * The strokes of a KanjiVG file in writing order, each as the `d` of an SVG path. Only these are
- * taken from the file, so nothing else in it can reach the page. Null when the file is broken.
+ * The drawing in a KanjiVG file. Only path data and the group IDs are taken from it, so nothing
+ * else in the file can reach the page. Null when the file is broken.
  */
-export function parseStrokes(svg: string): string[] | null {
-  const strokes = [...svg.matchAll(/<path\b[^>]*?\sd="([^"]*)"/g)].map((m) => m[1]!);
+export function parseStrokes(svg: string): StrokeDrawing | null {
+  const strokes: string[] = [];
+  const groups = new Map<string, number[]>();
+  const open: number[][] = [];
+  for (const [tag] of svg.matchAll(/<g\b[^>]*>|<\/g>|<path\b[^>]*>/g)) {
+    if (tag === '</g>') open.pop();
+    else if (tag.startsWith('<path')) {
+      const d = /\sd="([^"]*)"/.exec(tag)?.[1];
+      if (d === undefined || !PATH_DATA.test(d)) return null;
+      for (const group of open) group.push(strokes.length);
+      strokes.push(d);
+    } else {
+      const group: number[] = [];
+      const id = /\sid="([^"]*)"/.exec(tag)?.[1];
+      if (id !== undefined) groups.set(id, group);
+      if (!tag.endsWith('/>')) open.push(group);
+    }
+  }
   const whole = svg.trimEnd().endsWith('</svg>');
-  return whole && strokes.length > 0 && strokes.every((d) => PATH_DATA.test(d)) ? strokes : null;
+  return whole && strokes.length > 0 ? { strokes, groups } : null;
 }
