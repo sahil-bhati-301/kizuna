@@ -6,10 +6,13 @@ import {
   LESSON_CARD_SECONDS,
   offerNew,
   offerWords,
+  putBack,
+  returns,
   selectItems,
   sequence,
   WORD_CARD_SECONDS,
   type KnownItem,
+  type SessionStep,
   type StudyItem,
 } from '@kizuna/drills';
 import { createSeededRng, type Rng } from '@kizuna/kernel';
@@ -54,7 +57,6 @@ import {
   type SimConfig,
 } from './population.js';
 import { countRecall, sumRecall, type RecallCounts, type RecallSummary } from './recall.js';
-import { putBack, returns, type Step } from './session.js';
 import { createSpeedLog } from './speed.js';
 
 // Day-by-day workload simulation with the app's planner (`@kizuna/drills`) and scheduler
@@ -192,7 +194,7 @@ interface SessionItem {
   readonly reteach: boolean;
   st: SimTrace | null;
 }
-interface Question extends Step {
+interface Question extends SessionStep {
   readonly item: SessionItem;
 }
 
@@ -417,7 +419,7 @@ export function simulateLearner(
       );
       const latencyMs = Math.max(1, Math.round(drawLatencyMs(rng, mode, sim.latency)));
       const correct = result === 'correct';
-      const practice = isPractice(asked, { repeat });
+      const practice = isPractice(asked, { repeat, attempt: 1 });
       // The only question about recognition is a choice, so that one is a review.
       const isCardChoice = asked.reteach && mode === 'mc' && facet !== 'recognition';
       const kind = isCardChoice ? 'reteach' : repeat ? 'relearn' : asked.kind;

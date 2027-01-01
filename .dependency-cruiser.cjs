@@ -40,8 +40,8 @@ module.exports = {
         pathNot: [
           '^$1/$2/',
           '^packages/[^/]+/src/index\\.ts$',
-          // drills/grading is a separate public entry (also used by web).
-          '^packages/drills/(src/)?grading/index\\.ts$',
+          // drills/grading and drills/session are separate public entries (also used by web).
+          '^packages/drills/(src/)?(grading|session)/index\\.ts$',
           // @kizuna/kernel/db is kernel's server-only entry (W05-3 Q4a).
           '^packages/kernel/src/infra/index\\.ts$',
         ],
@@ -103,6 +103,14 @@ module.exports = {
       },
     },
     {
+      name: 'drills-session-own-folder-only',
+      comment:
+        'drills/session runs in the browser, on the server and in sim: it imports nothing but its own folder (W11-1 Q3). Tests may import their runners.',
+      severity: 'error',
+      from: { path: '^packages/drills/src/session/', pathNot: '\\.test\\.ts$' },
+      to: { pathNot: '^packages/drills/src/session/' },
+    },
+    {
       name: 'contracts-imports-no-domain-module',
       comment: 'contracts imports only kernel types and Zod (arch 2.3).',
       severity: 'error',
@@ -142,12 +150,15 @@ module.exports = {
     {
       name: 'web-allow-list',
       comment:
-        'apps/web may import only contracts, drills/grading, content types and ui (arch 8.2).',
+        'apps/web may import only contracts, drills/grading, drills/session, content types and ui (arch 8.2).',
       severity: 'error',
       from: { path: '^apps/web/' },
       to: {
         path: '^packages/',
-        pathNot: ['^packages/(contracts|content|ui)/', '^packages/drills/(src/)?grading/'],
+        pathNot: [
+          '^packages/(contracts|content|ui)/',
+          '^packages/drills/(src/)?(grading|session)/',
+        ],
       },
     },
     {

@@ -36,7 +36,7 @@ import {
 import { sequence, type SequenceItem } from './sequence.js';
 
 /** Stored with every session. Change it with any change that can alter a plan. */
-export const PLANNER_VERSION = 'planner-9';
+export const PLANNER_VERSION = 'planner-10';
 
 export type SessionFacet = 'meaning' | 'context' | 'word_meaning';
 
@@ -58,6 +58,11 @@ export interface PlannedItem {
    * in plans of `planner-0` and `planner-1`, which counts as false.
    */
   readonly graduated?: boolean;
+  /**
+   * The chance of a right answer when the session was planned, as `sequence` used it; null for a
+   * new item. The browser paces the session with it (W11-1). Absent in plans before `planner-10`.
+   */
+  readonly recall?: number | null;
   readonly lessonCard: LessonCard | null;
   /** Only on a new kanji: its place in the track. The key is absent on all others. */
   readonly lesson?: LessonPlace;
@@ -165,6 +170,7 @@ export function planSession(
         const hasCard = reason === 'NEW' || (reason === 'RETEACH' && itemType === 'kanji');
         const lessonCard = hasCard ? buildLessonCard(content, itemId) : null;
         const graduated = traceId !== null && graduatedIds.has(traceId);
+        const recall = traceId === null ? null : recallOf.get(traceId)!;
         items.push({
           itemType,
           itemId,
@@ -172,6 +178,7 @@ export function planSession(
           reason,
           traceId,
           graduated,
+          recall,
           lessonCard,
           ...(reason === 'NEW' && { lesson: lessonOf.get(itemId)! }),
           exercises,
@@ -183,7 +190,7 @@ export function planSession(
     }
     if (unavailable.size === 0) {
       const order = sequence(
-        items.map((i) => sequenceItemOf(i, content, recallOf)),
+        items.map((i) => sequenceItemOf(i, content)),
         seed,
       );
       const carded = withWordCards(items, order, known, content);
@@ -230,15 +237,14 @@ function withWordCards(
 
 /** What `sequence` has to know about an item. */
 function sequenceItemOf(
-  { itemType, itemId, traceId, exercises }: PlannedItem,
+  { itemType, itemId, recall = null, exercises }: PlannedItem,
   content: ReleaseIndex,
-  recallOf: ReadonlyMap<string, number>,
 ): SequenceItem {
   return {
     itemType,
     itemId,
     kanji: itemType === 'word' ? kanjiOfWord(content, itemId) : [],
-    recall: traceId === null ? null : recallOf.get(traceId)!,
+    recall,
     exercises: exercises.map(({ id, spec }) => ({
       id,
       kind: `${spec.type} ${spec.input}`,

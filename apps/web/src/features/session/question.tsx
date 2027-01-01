@@ -1,7 +1,7 @@
 import type { AnswerResponse } from '@kizuna/drills/grading';
 import { Button, Card, CardContent, Input, Label } from '@kizuna/ui';
 import { useEffect, useState, type FormEvent } from 'react';
-import type { SessionExercise } from './session-machine';
+import type { FirstTry, SessionExercise } from './session-machine';
 import { useFocusOnMount } from './use-focus-on-mount';
 
 type Spec = SessionExercise['spec'];
@@ -13,8 +13,25 @@ const QUESTIONS: Record<Spec['type'], string> = {
   E5: 'What does this word mean?',
 };
 
+/** Why the question is asked again at once. Also for the live region. */
+export const SecondTry = ({ firstTry: { graded } }: { firstTry: FirstTry }) => (
+  <>
+    <span lang="ja">{graded.matched}</span> is a real reading of this word, but another one is asked
+    for here. Try again.
+  </>
+);
+
 /** One exercise: the Japanese text, then options or a text field, and always a way to pass. */
-export function Question({ spec, onAnswer }: { spec: Spec; onAnswer: Answer }) {
+export function Question({
+  spec,
+  firstTry,
+  onAnswer,
+}: {
+  spec: Spec;
+  /** Given for the second try after another real reading (W11-1). */
+  firstTry?: FirstTry | undefined;
+  onAnswer: Answer;
+}) {
   const heading = useFocusOnMount<HTMLHeadingElement>(spec.input === 'choice');
   return (
     <Card>
@@ -38,6 +55,11 @@ export function Question({ spec, onAnswer }: { spec: Spec; onAnswer: Answer }) {
             <span className="text-base">meaning “{spec.prompt.gloss}”</span>
           ) : null}
         </h1>
+        {firstTry ? (
+          <p className="rounded-md bg-muted p-3 text-center">
+            <SecondTry firstTry={firstTry} />
+          </p>
+        ) : null}
         {spec.input === 'choice' ? (
           <Choices options={spec.options} onAnswer={onAnswer} />
         ) : (

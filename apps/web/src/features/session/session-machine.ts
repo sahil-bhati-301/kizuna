@@ -1,4 +1,5 @@
 import { grade, type AnswerResponse, type GradedAnswer } from '@kizuna/drills/grading';
+import { paceNext, putBack, returns, type SessionStep } from '@kizuna/drills/session';
 import type { StudySession } from '../../shared/api';
 
 // The session as a typed reducer (web.md 7.1): no clock, no network, no UI.
@@ -6,46 +7,85 @@ import type { StudySession } from '../../shared/api';
 export type SessionItem = StudySession['items'][number];
 export type SessionExercise = SessionItem['exercises'][number];
 
-export type Step =
-  | { readonly kind: 'lesson'; readonly item: SessionItem }
-  | {
-      readonly kind: 'exercise';
-      readonly item: SessionItem;
-      readonly exercise: SessionExercise;
-      /** Shown before in this session and missed. */
-      readonly repeat: boolean;
-    };
-export type ExerciseStep = Extract<Step, { kind: 'exercise' }>;
+interface LessonStep extends SessionStep {
+  readonly kind: 'lesson';
+  readonly item: SessionItem;
+  readonly input: 'card';
+}
+export interface ExerciseStep extends SessionStep {
+  readonly kind: 'exercise';
+  readonly item: SessionItem;
+  readonly exercise: SessionExercise;
+  readonly input: 'choice' | 'typed';
+}
+export type Step = LessonStep | ExerciseStep;
 
 /** Why a step is there. `RELEARN`, a repeat in this session, is not in the plan. */
 export const reasonOf = (step: Step): SessionItem['reason'] | 'RELEARN' =>
   step.kind === 'exercise' && step.repeat ? 'RELEARN' : step.item.reason;
 
 export interface Feedback {
-  /** The idempotency key of the answer: the server's reply names it. */
+  /** The idempotency key of the answer on the screen: the server's reply names it. */
   readonly answerKey: string;
   readonly response: AnswerResponse;
   readonly graded: GradedAnswer;
-  /** The browser's verdict, until the server says otherwise. */
+  /** The browser's verdict on that answer, until the server says otherwise. */
   readonly correct: boolean;
+  /**
+   * The first answer of this showing: the same one, or the one before the second try. Only it
+   * decides whether the question returns.
+   */
+  readonly first: { readonly answerKey: string; readonly correct: boolean };
+  /** The answer is a second try, after another real reading (W11-1). */
+  readonly secondTry: boolean;
   /** The question comes back later in this session. */
   readonly returns: boolean;
   /** The steps that waited before this answer, to plan again if the server disagrees. */
   readonly waiting: readonly Step[];
 }
 
+/** An answer that was another real reading of the word. */
+export interface FirstTry {
+  readonly answerKey: string;
+  readonly response: AnswerResponse;
+  readonly graded: GradedAnswer;
+}
+
+/** What `paceNext` has to know about the session so far. Empty after a reload. */
+interface Pace {
+  /** Right or wrong for the first answers to questions shown for the first time. */
+  readonly recent: readonly boolean[];
+  /** The question on the screen was brought forward. */
+  readonly easier: boolean;
+}
+
 export type SessionState =
   | { readonly phase: 'loading' }
   | {
       readonly phase: 'lesson';
-      readonly step: Extract<Step, { kind: 'lesson' }>;
+      readonly step: LessonStep;
       readonly rest: readonly Step[];
+      readonly pace: Pace;
     }
-  | { readonly phase: 'answering'; readonly step: ExerciseStep; readonly rest: readonly Step[] }
+  | {
+      readonly phase: 'answering';
+      readonly step: ExerciseStep;
+      readonly rest: readonly Step[];
+      readonly pace: Pace;
+    }
+  /** The same question once more, at once: the first answer was another real reading (W11-1). */
+  | {
+      readonly phase: 'retrying';
+      readonly step: ExerciseStep;
+      readonly rest: readonly Step[];
+      readonly pace: Pace;
+      readonly firstTry: FirstTry;
+    }
   | {
       readonly phase: 'feedback';
       readonly step: ExerciseStep;
       readonly rest: readonly Step[];
+      readonly pace: Pace;
       readonly feedback: Feedback;
     }
   | { readonly phase: 'summary' };
@@ -61,9 +101,6 @@ export type SessionAction =
   | { readonly type: 'skipped'; readonly item: SessionItem };
 
 export const initialState: SessionState = { phase: 'loading' };
-
-/** A missed exercise returns after this many others, whatever the planned order (drills.md 6.6). */
-export const REPEAT_AFTER = 5;
 
 /**
  * What is still to do, in the planned order, or item by item in a session planned without one.
@@ -95,89 +132,103 @@ function stepsOf({ items, order, progress }: StudySession): Step[] {
   return planned.flatMap(({ item, exercise }): Step[] => {
     if (!isOpen(exercise)) return [];
     const repeat = progress[exercise.id] !== undefined;
-    const step: Step = { kind: 'exercise', item, exercise, repeat };
+    const step: Step = {
+      kind: 'exercise',
+      item,
+      exercise,
+      input: exercise.spec.input,
+      repeat,
+      ...(item.recall !== undefined && { recall: item.recall }),
+    };
     const isFirst = !seen.has(item);
     seen.add(item);
     return isFirst && (needsCard(item) || needsWordCard(item))
-      ? [{ kind: 'lesson', item }, step]
+      ? [{ kind: 'lesson', item, input: 'card', repeat: false }, step]
       : [step];
   });
 }
 
-function advance(steps: readonly Step[]): SessionState {
+function advance(steps: readonly Step[], pace: Pace): SessionState {
   const [step, ...rest] = steps;
   if (!step) return { phase: 'summary' };
   return step.kind === 'lesson'
-    ? { phase: 'lesson', step, rest }
-    : { phase: 'answering', step, rest };
+    ? { phase: 'lesson', step, rest, pace }
+    : { phase: 'answering', step, rest, pace };
 }
 
 /** About the same kanji or word, or about a word and a kanji it is written with. */
-function isRelated(a: ExerciseStep, b: ExerciseStep): boolean {
-  if (a.item.itemType === b.item.itemType) return a.item.itemId === b.item.itemId;
-  const [word, kanji] = a.item.itemType === 'word' ? [a, b] : [b, a];
-  return word.exercise.spec.prompt.text.includes(kanji.item.itemId);
+function isRelated({ item: a }: Step, { item: b }: Step): boolean {
+  if (a.itemType === b.itemType) return a.itemId === b.itemId;
+  const [word, kanji] = a.itemType === 'word' ? [a, b] : [b, a];
+  return word.exercises.some(({ spec }) => spec.prompt.text.includes(kanji.itemId));
 }
 
-const exercisesIn = (steps: readonly Step[]) => steps.filter((step) => step.kind === 'exercise');
-
-/**
- * The place for an exercise that should have `usual` others before it: the nearest from there on
- * without a related neighbour, else the nearest before it, not before `min`, else `usual` itself.
- */
-function freePlace(steps: readonly Step[], step: ExerciseStep, usual: number, min: number): number {
-  const others = exercisesIn(steps);
-  const isFree = (place: number) =>
-    ![others[place - 1], others[place]].some((other) => other && isRelated(step, other));
-  for (let place = usual; place <= others.length; place++) if (isFree(place)) return place;
-  for (let place = usual - 1; place >= min; place--) if (isFree(place)) return place;
-  return usual;
-}
-
-/** Puts a step right behind the `count`-th exercise: never between a card and its question. */
-function insertBehind(steps: readonly Step[], count: number, step: Step): Step[] {
-  let at = 0;
-  for (let left = count; left > 0; at++) if (steps[at]!.kind === 'exercise') left--;
-  return [...steps.slice(0, at), step, ...steps.slice(at)];
-}
-
-/**
- * Puts a missed exercise back, after five other exercises or at the end, and not next to a related
- * one if another place is free (the same rule as `putBack` in `sim`). The typed exercise that follows a missed choice waits too, with as many others in between as before: nobody types a
- * meaning before choosing it right.
- */
-function putBack(missed: ExerciseStep, rest: readonly Step[]): Step[] {
-  const isSame = (step: Step): step is ExerciseStep =>
-    step.kind === 'exercise' && step.item === missed.item;
-  const others = rest.filter((step) => !isSame(step));
-  const usual = Math.min(REPEAT_AFTER, exercisesIn(others).length);
-  const at = freePlace(others, missed, usual, 1);
-  const steps = insertBehind(others, at, { ...missed, repeat: true });
-
-  const typed = rest.find(isSame);
-  if (!typed) return steps;
-  const between = exercisesIn(rest).indexOf(typed);
-  const typedUsual = Math.min(at + 1 + between, exercisesIn(steps).length);
-  const typedAt = between === 0 ? typedUsual : freePlace(steps, typed, typedUsual, at + 1);
-  return insertBehind(steps, typedAt, typed);
-}
-
-/** The feedback on an answer, and whether its question returns. */
-function withVerdict(
-  step: ExerciseStep,
-  { answerKey, response, graded, waiting }: Omit<Feedback, 'correct' | 'returns'>,
-  correct: boolean,
+/** The feedback on an answer. The first answer of the showing says whether its question returns. */
+function showFeedback(
+  { step, pace }: { readonly step: ExerciseStep; readonly pace: Pace },
+  { waiting, ...answer }: Omit<Feedback, 'returns'>,
 ): SessionState {
-  // A choice returns until it is right; a typed answer only once: for an item in Learning
-  // every miss makes later reviews more frequent (W08-6 Q1a). Once graduated, the repeat is only
-  // practice (W09-5).
-  const returns = !correct && (step.exercise.spec.input === 'choice' || !step.repeat);
+  const isBack = returns(step, answer.first.correct);
   return {
     phase: 'feedback',
     step,
-    rest: returns ? putBack(step, waiting) : waiting,
-    feedback: { answerKey, response, graded, waiting, correct, returns },
+    rest: isBack ? putBack<Step>(step, waiting, isRelated) : waiting,
+    pace,
+    feedback: { ...answer, waiting, returns: isBack },
   };
+}
+
+/** The feedback on a first answer, by the verdict on it. */
+const showFirst = (
+  state: { readonly step: ExerciseStep; readonly pace: Pace },
+  { answerKey, response, graded }: FirstTry,
+  correct: boolean,
+  waiting: readonly Step[],
+): SessionState =>
+  showFeedback(state, {
+    ...{ answerKey, response, graded, correct, waiting },
+    first: { answerKey, correct },
+    secondTry: false,
+  });
+
+/** The server's verdict on an answer, which may come late or differ from the browser's. */
+function confirm(state: SessionState, answerKey: string, correct: boolean): SessionState {
+  if (state.phase === 'retrying') {
+    const { firstTry, rest } = state;
+    // Right after all: there is nothing left to try.
+    return correct && firstTry.answerKey === answerKey
+      ? showFirst(state, firstTry, true, rest)
+      : state;
+  }
+  if (state.phase !== 'feedback') return state;
+  const { feedback } = state;
+  const { first, secondTry } = feedback;
+  if (!secondTry) {
+    if (feedback.answerKey !== answerKey || feedback.correct === correct) return state;
+    return showFirst(state, feedback, correct, feedback.waiting);
+  }
+  // Once the first answer is right, the second does not matter any more.
+  if (first.correct) return state;
+  if (first.answerKey === answerKey)
+    return correct
+      ? showFeedback(state, { ...feedback, correct, first: { answerKey, correct } })
+      : state;
+  if (feedback.answerKey !== answerKey || feedback.correct === correct) return state;
+  return showFeedback(state, { ...feedback, correct });
+}
+
+/** On to the next question: after many misses an easier one, if there is one (drills.md 6.6). */
+function goOn(state: Extract<SessionState, { phase: 'feedback' }>): SessionState {
+  const { step, rest, pace, feedback } = state;
+  const recent = step.repeat ? pace.recent : [...pace.recent, feedback.first.correct];
+  const { waiting, easier } = paceNext<Step>({
+    waiting: rest,
+    recent,
+    last: step,
+    lastWasEasier: pace.easier,
+    isRelated,
+  });
+  return advance(waiting, { recent, easier });
 }
 
 export function sessionReducer(state: SessionState, action: SessionAction): SessionState {
@@ -185,25 +236,36 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
     case 'loaded':
       if (state.phase !== 'loading') return state;
       return action.session.status === 'active'
-        ? advance(stepsOf(action.session))
+        ? advance(stepsOf(action.session), { recent: [], easier: false })
         : { phase: 'summary' };
     case 'answered': {
-      if (state.phase !== 'answering') return state;
-      const { step, rest } = state;
+      if (state.phase !== 'answering' && state.phase !== 'retrying') return state;
+      const { step, rest, pace } = state;
       const { answerKey, response } = action;
       const graded = grade(step.exercise.spec.key, response);
+      const answer = { answerKey, response, graded };
       const correct = graded.result === 'correct';
-      return withVerdict(step, { answerKey, response, graded, waiting: rest }, correct);
+      if (state.phase === 'retrying')
+        return showFeedback(state, {
+          ...{ ...answer, correct, waiting: rest },
+          first: { answerKey: state.firstTry.answerKey, correct: false },
+          secondTry: true,
+        });
+      if (graded.result === 'alt_valid')
+        return { phase: 'retrying', step, rest, pace, firstTry: answer };
+      return showFirst(state, answer, correct, rest);
     }
     case 'confirmed':
-      if (state.phase !== 'feedback' || state.feedback.answerKey !== action.answerKey) return state;
-      if (state.feedback.correct === action.correct) return state;
-      return withVerdict(state.step, state.feedback, action.correct);
+      return confirm(state, action.answerKey, action.correct);
     case 'skipped':
       if (state.phase !== 'lesson' || state.step.item !== action.item) return state;
-      return advance(state.rest.filter((step) => step.item !== action.item));
+      return advance(
+        state.rest.filter((step) => step.item !== action.item),
+        state.pace,
+      );
     case 'continued':
-      return state.phase === 'lesson' || state.phase === 'feedback' ? advance(state.rest) : state;
+      if (state.phase === 'feedback') return goOn(state);
+      return state.phase === 'lesson' ? advance(state.rest, state.pace) : state;
   }
 }
 
@@ -211,5 +273,5 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
 export function exercisesLeft(state: SessionState): number {
   if (state.phase === 'loading' || state.phase === 'summary') return 0;
   const waiting = state.rest.filter((step) => step.kind === 'exercise').length;
-  return state.phase === 'answering' ? waiting + 1 : waiting;
+  return state.phase === 'answering' || state.phase === 'retrying' ? waiting + 1 : waiting;
 }

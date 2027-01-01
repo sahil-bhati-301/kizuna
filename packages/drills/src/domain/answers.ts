@@ -10,7 +10,8 @@ export interface SubmittedAnswer {
   readonly response: AnswerResponse;
   /**
    * The try within one showing of the exercise. An exercise shown again later in the session
-   * starts at 1 again; 2 or more is a retry on the spot, which always counts as missed.
+   * starts at 1 again; 2 is the second try on the spot after another real reading, which is
+   * practice (W11-1).
    */
   readonly attempt: number;
   readonly hints: number;
@@ -39,7 +40,7 @@ export function judge({ spec }: PlannedExercise, response: AnswerResponse): Judg
         ? response.optionId
         : null;
   return {
-    // Wrong until the learner can try again on the spot (W11-1); the class keeps them apart.
+    // A miss, although the learner may try again on the spot (W11-1); the class keeps them apart.
     result: result === 'alt_valid' ? 'wrong' : result,
     errorClasses: result === 'alt_valid' ? ['R_ALT_VALID'] : [],
     responseRaw: raw === null ? null : storable(raw),
@@ -60,14 +61,15 @@ export interface PlacedExercise {
 }
 
 /**
- * Whether an answer is practice, which does not change the schedule: a repeat of an item that had
- * graduated when the session was planned (W09-5 Q1a). It looks at nothing else, so the order in
- * which answers arrive does not matter.
+ * Whether an answer is practice, which does not change the schedule: a second try on the spot, whose
+ * first try has counted as missed (W11-1), or a repeat of an item that had graduated when the session
+ * was planned (W09-5 Q1a). It looks at nothing else, so the order in which answers arrive does not
+ * matter.
  */
 export const isPractice = (
   item: Pick<PlannedItem, 'graduated'>,
-  { repeat }: Pick<SubmittedAnswer, 'repeat'>,
-): boolean => repeat === true && item.graduated === true;
+  { repeat, attempt }: Pick<SubmittedAnswer, 'repeat' | 'attempt'>,
+): boolean => attempt > 1 || (repeat === true && item.graduated === true);
 
 /** The plan's exercises by their ID. */
 export const exercisesById = (plan: SessionPlan): ReadonlyMap<string, PlacedExercise> =>
