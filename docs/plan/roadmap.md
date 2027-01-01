@@ -16,7 +16,7 @@ Legend: 🔄 in progress · ⏸ paused · [x] done · [ ] not started. One line 
 - [x] W08 Walking skeleton: First end-to-end study session (all 6 WPs merged, PRs #75–#80; no strikes, 1 must-fix, fixed; schedule kept; carry-overs: O-14 with the sign-in test, O-6, O-7, D7, O-9)
 - [x] W09 Planner v1: Explainable sessions within the time budget (all 6 WPs merged, PRs #82–#87; no strikes, 1 must-fix, fixed; schedule kept; workload gate passes on time and progress but not on recall: rule for stuck items in W10-5, gate blocking in W10-2; carry-overs: O-14, O-6, O-7, D7, O-9)
 - [x] W10 Curriculum and lessons: Learners can progress (all 7 WPs merged, PRs #90–#96; no strikes, no must-fix; schedule kept; workload gate passes and blocks CI, recall on the assumption of ADR-0003; carry-overs: O-14, O-6, O-7, D7, O-9)
-- [ ] W11 Session client: Resilient and pleasant to use (approved 2027-01-01; 5 WPs, none started)
+- [ ] W11 Session client: Resilient and pleasant to use (approved 2027-01-01; 5 WPs; W11-5 done)
 - [ ] W12 Classifier, distractors · consolidation: Diagnostic data from day 1
 - [ ] W13 Learner screens: Progress you can see
 - [ ] W14 Engagement basics: Goal, XP, streak, all honest

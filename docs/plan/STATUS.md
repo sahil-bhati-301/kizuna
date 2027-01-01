@@ -1,9 +1,9 @@
 # STATUS
 
-Phase 1 · Week W11 (Session client): approved, 5 WPs, none started · Updated: W10 retro and W11 plan (2027-01-01)
+Phase 1 · Week W11 (Session client): approved, 5 WPs, W11-5 done · Updated: W11-5 (2027-01-01)
 
 ## Next step
-- Start W11-5 (/wp W11-5), then W11-1, 3, 2, 4: one at a time, each merged before the next starts. The owner asked for all of them on 2027-01-01, all recommendations taken; stop only for what needs the owner. Plan: docs/plan/weeks/W11.md.
+- Start W11-1 (/wp W11-1), then W11-3, 2, 4: one at a time, each merged before the next starts. The owner asked for all of them on 2027-01-01, all recommendations taken; stop only for what needs the owner. Plan: docs/plan/weeks/W11.md.
 - The workload gate passes on all three parts (95% within time, recall 88%, 387 kanji) and **blocks CI**. Without the assumption of ADR-0003 recall is 75%. Figures: docs/plan/adr/ADR-0002-launch-facet-set.md, last update.
 
 ## Active WPs
@@ -16,7 +16,8 @@ Phase 1 · Week W11 (Session client): approved, 5 WPs, none started · Updated: 
 - `memory`: `startTraces`, `recordReviews`, `getSnapshot`, `getAnswerSpeeds`. Lock order in `recordReviews`: engine version set, traces by ID, keys ascending. Check IDs and dates before calling; a trace ID that is not a UUID fails the whole batch.
 - `drills`: `selectItems` (pure, `domain/select.ts`), `planSession` (pure, `domain/planner.ts`), `sequence` (pure, `domain/sequence.ts`), `startSession`, `getSession`, `submitAnswers`, `completeSession`; `grade` in `drills/grading`. Session screen: apps/web `features/session`; the reducer puts a miss back. Browser test: apps/web/e2e/session.spec.ts.
 - `drills` may import `memory`, `content` and `kernel`, not `account`; `apps/server` passes in retention, goal, daily limit and learning days.
-- Planner: `PLANNER_VERSION` is `planner-8`; golden plans change only with a new version. A failed property test prints how to repeat it (packages/drills/CLAUDE.md). The simulated learners' values are fixed; a change needs an ADR.
+- Marking (W11-5): `GRADER_VERSION` is `grading-2`; `kanaWhileTyping` in `drills/grading` is for the reading field (W11-2).
+- Planner: `PLANNER_VERSION` is `planner-9`; golden plans change only with a new version. A failed property test prints how to repeat it (packages/drills/CLAUDE.md). The simulated learners' values are fixed; a change needs an ADR.
 - New kanji (W10-1): `defaultTrack`, `offerNew`; `lesson` on each new item of a session, for the lesson screen. After a change of the track run `pnpm sim:snapshot`.
 - Words (W10-2): `curriculumWords`, `waitingWords`, `offerWords`, `isCurriculumWord` (for `kanjiMastery`); turns in `selectItems`; `wordsStarted` in the summary.
 - Kanji details (W10-4): `useKanjiDetail(kanji)` in apps/web `shared/content`, from the files of `pnpm content:load`; `GET /v1/content/release`. Null details are normal; show `credits` with the data.
