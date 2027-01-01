@@ -6,6 +6,7 @@ import {
   LESSON_CARD_SECONDS,
   offerNew,
   offerWords,
+  paceNext,
   putBack,
   returns,
   selectItems,
@@ -358,54 +359,62 @@ export function simulateLearner(
       if (sessionItem.reteach) reteachItems.push(sessionItem);
       // Recognition has no typed form; the planner does not know that yet (W30).
       const inputs = s.facet === 'recognition' ? (['choice'] as const) : s.inputs;
+      const recall = st === null ? null : graduated ? st.recall : LEARNING_RECALL;
       return {
         itemType: s.itemType,
         itemId: s.itemId,
         kanji: item.kanji,
-        recall: st === null ? null : graduated ? st.recall : LEARNING_RECALL,
+        recall,
         exercises: inputs.map((input) => {
           const id = `x${questions.size + 1}`;
-          questions.set(id, { item: sessionItem, input, repeat: false });
+          questions.set(id, { item: sessionItem, input, repeat: false, recall });
           return { id, kind: `${EXERCISE_TYPE[s.facet]} ${input}`, input };
         }),
       };
     });
 
-    let steps = sequence(toOrder, rng.nextUint32()).map((id) => questions.get(id)!);
+    const order = sequence(toOrder, rng.nextUint32()).map((id) => questions.get(id)!);
+    /** One card for each new kanji and word and each one taught again, before its first question. */
+    const carded = new Set<string>();
+    let steps: readonly Question[] = order.flatMap((question) => {
+      const { reteach, item } = question.item;
+      const subject = `${item.itemType} ${item.itemId}`;
+      const isNew =
+        item.itemType === 'kanji' ? offered.has(item.itemId) : !metWords.has(item.itemId);
+      if (!(isNew || reteach) || carded.has(subject)) return [question];
+      carded.add(subject);
+      return [{ ...question, input: 'card' }, question];
+    });
+    /** For `paceNext`, as on the session screen (W11-1). */
+    const recent: boolean[] = [];
+    let isEasier = false;
     const items: DayItem[] = [];
     const newKanji = new Set<string>();
     /** Q8a: traces whose ground truth already lapsed today. */
     const lapsedToday = new Set<SimTrace>();
     let elapsed = 0;
-    /** Kanji and words whose card was shown again today. */
-    const cardedAgain = new Set<string>();
     let [newCardMs, cardAgainMs] = [0, 0];
     while (steps.length > 0 && !(config.hardStop && elapsed >= goalMs)) {
-      const [question, ...rest] = steps;
+      // A card and its question are one turn: never one without the other.
+      const hasCard = steps[0]!.input === 'card';
+      const [question, ...rest] = hasCard ? steps.slice(1) : steps;
       const { item: asked, input, repeat } = question!;
       const { facet, itemType, itemId, traceId } = asked.item;
-      if (itemType === 'kanji' && offered.has(itemId) && !newKanji.has(itemId)) {
-        newKanji.add(itemId);
-        newCardMs += CARD_MS.kanji;
-        elapsed += CARD_MS.kanji;
-      }
-      if (itemType === 'word' && !metWords.has(itemId)) {
-        metWords.add(itemId);
-        newCardMs += CARD_MS.word;
-        elapsed += CARD_MS.word;
-      }
-      const subject = `${itemType} ${itemId}`;
-      if (asked.reteach && !cardedAgain.has(subject)) {
-        cardedAgain.add(subject);
-        cardAgainMs += CARD_MS[itemType];
+      if (hasCard) {
         elapsed += CARD_MS[itemType];
-        const isSame = (i: SimItem) => i.itemType === itemType && i.itemId === itemId;
-        const cardAt = new Date(now.getTime() + elapsed);
-        for (const { st: taught } of reteachItems.filter((i) => isSame(i.item)))
-          taught!.truth = reteachGroundTruth(taught!.truth, cardAt, sim.memory);
-        // The card is about the kanji or word, so all its counts start again, as in the app.
-        for (const other of known)
-          if (isSame(other.item)) other.taughtAgain.push({ sessionId, occurredAt: now });
+        if (asked.reteach) {
+          cardAgainMs += CARD_MS[itemType];
+          const isSame = (i: SimItem) => i.itemType === itemType && i.itemId === itemId;
+          const cardAt = new Date(now.getTime() + elapsed);
+          for (const { st: taught } of reteachItems.filter((i) => isSame(i.item)))
+            taught!.truth = reteachGroundTruth(taught!.truth, cardAt, sim.memory);
+          // The card is about the kanji or word, so all its counts start again, as in the app.
+          for (const other of known)
+            if (isSame(other.item)) other.taughtAgain.push({ sessionId, occurredAt: now });
+        } else {
+          newCardMs += CARD_MS[itemType];
+          (itemType === 'kanji' ? newKanji : metWords).add(itemId);
+        }
       }
       const at = new Date(now.getTime() + elapsed);
       const st = (asked.st ??= startItem(asked.item, at));
@@ -456,7 +465,14 @@ export function simulateLearner(
         lateDays,
       });
       elapsed += latencyMs;
-      steps = returns(question!, correct) ? putBack(question!, rest, isRelated) : rest;
+      if (!repeat) recent.push(correct);
+      ({ waiting: steps, easier: isEasier } = paceNext({
+        waiting: returns(question!, correct) ? putBack(question!, rest, isRelated) : rest,
+        recent,
+        last: question!,
+        lastWasEasier: isEasier,
+        isRelated,
+      }));
     }
 
     // What was offered and not started waits for the next session.
