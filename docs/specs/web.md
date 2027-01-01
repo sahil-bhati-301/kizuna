@@ -15,6 +15,7 @@ Covers: §7.1, §7.2 (UX only), §7.3
 Implemented as an explicit state machine (XState or a typed reducer). → arch §7.1
 
 - Happy path: `loading → presenting → answering → feedback(correct | incorrect | alt-reading-retry) → next → … → summary`. → arch §7.1
+- `alt-reading-retry` is the phase `retrying`: one second try on the spot, whose first answer counts as missed, so the question comes back later in the session (W11-1 Q1 a).
 - A side channel flushes the answer buffer. → arch §7.1
 - The machine is unit-tested independently of the UI. → arch §7.1
 

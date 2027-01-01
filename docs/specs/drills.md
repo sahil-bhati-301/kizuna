@@ -117,6 +117,7 @@ The planner is a pure function, `plan(snapshot, content, config, now, seed)`. Th
 - **Warm-up:** the first 2–3 items have high R, to build momentum. → arch §6.6
 - **Interleaving.** Facets and exercise types are mixed. *Siblings* (same kanji, different facets) stay at least 5 items apart. Confusables also stay at least 5 apart, except inside a contrast block. → arch §6.6
 - **Difficulty pacing.** The target success band is 80–90%. If live success drops below 70% over 8 items, the client pulls easier items forward using a deterministic rule shared with the server. → arch §6.6
+- Pacing in v1: with fewer than 70% of the last 8 first showings right, at most every second question is the easiest ready review; the two easiest stay for the end (`paceNext` in `drills/session`, used by web and `sim`; W11-1 Q2 a).
 - **Relearn.** A failed item is re-queued after about 5 items, and not next to a question about the same kanji, or a word with it, if another place is free. → arch §6.6
 - **End on success.** The last items come from high-R traces (the peak-end effect). → arch §6.6
 

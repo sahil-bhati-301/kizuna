@@ -1,6 +1,6 @@
 # web: rules for Claude
 
-Next.js App Router client for Kizuna (arch §7.1). May import only contracts, drills/grading, content types and `@kizuna/ui` (dependency-cruiser `web-allow-list`).
+Next.js App Router client for Kizuna (arch §7.1). May import only contracts, drills/grading, drills/session, content types and `@kizuna/ui` (dependency-cruiser `web-allow-list`).
 
 ## Layout (`src/`)
 - `app/(marketing|auth|app)/`: routes. `(app)/layout.tsx` wraps `AuthGuard` and `AppFrame`; pages use `useSearchParams` only under `Suspense`.
@@ -10,11 +10,17 @@ Next.js App Router client for Kizuna (arch §7.1). May import only contracts, dr
 
 ## Study session (`features/session`, W08-4)
 - `/study` and Home start a session (`StartSession`), `/study/[id]` runs it (`SessionView`) without the navigation bars.
-- `session-machine.ts`: a pure reducer, `loading → lesson | answering → feedback → … → summary`. Steps follow the session's `order`, each lesson card right before the first exercise of an item without answers. A new word's card (`wordCard` on one of its items, `word-card.tsx`, W10-7) comes right before that item's first exercise, only if no exercise of any item of the word has progress. For a word taught again (`RETEACH`, W10-5) only its `RETEACH` items count, and both cards then say "Let’s look at this again". Both are `lesson` steps; a session without `order` (before W09-2) goes item by item. A miss returns after five other exercises: a choice until right, a typed one once. The typed exercise of a missed choice waits for it and keeps its distance to it, or goes last. `reasonOf(step)` is `RELEARN` for a repeat, else the item's reason. New rules go here, with a test, not into components.
+- `session-machine.ts`: a pure reducer, `loading → lesson | answering (→ retrying) → feedback → … → summary`. Steps follow the session's `order`, each lesson card right before the first exercise of an item without answers. A new word's card (`wordCard` on one of its items, `word-card.tsx`, W10-7) comes right before that item's first exercise, only if no exercise of any item of the word has progress. For a word taught again (`RETEACH`, W10-5) only its `RETEACH` items count, and both cards then say "Let’s look at this again". Both are `lesson` steps; a session without `order` (before W09-2) goes item by item. A miss returns after five other exercises (`putBack` from `drills/session`, which `sim` uses too): a choice until right, a typed one once. The typed exercise of a missed choice waits for it and keeps its distance to it, or goes last. `reasonOf(step)` is `RELEARN` for a repeat, else the item's reason. New rules go here, or into `drills/session` if `sim` needs them too, with a test, not into components.
 - An E5 prompt with a `reading` shows it under the word, inside the question heading (W10-7).
 - `answer-outbox.ts`: sends each answer at once and tries again with the same keys while the page is open; 400, 404 and 410 are final. The summary waits until it is empty.
-- Always send `attempt: 1`: it counts tries within one showing (packages/drills/CLAUDE.md, W08-6). `repeat` says that the question was already answered in this session; the server decides whether it counts (W09-5).
+- `attempt` counts tries within one showing (packages/drills/CLAUDE.md, W08-6): 2 for the second try in `retrying`, else 1, also when a question comes back. `repeat` says that the question was already answered in this session; the server decides whether it counts (W09-5).
 - After a reload the plan continues without the answered exercises; answers not saved by then are lost until W11-3.
+
+### Decisions (W11-1)
+- `retrying`: the first answer was `alt_valid`, so the same question is asked once more at once, with an empty field. Only one second try per showing; a question that comes back has its own.
+- The first answer alone (`feedback.first`) decides whether the question returns and what counts for pacing. So after a right second try the feedback says "Right" and that the question comes back.
+- `confirmed` for the first answer: "right" ends the second try, or turns its feedback, to right without a return; after that, verdicts on the second answer change nothing. "Wrong" changes nothing. `confirmed` for the second answer changes only `correct`.
+- Pacing: `continued` after feedback calls `paceNext` with `pace.recent`, the verdicts on first showings as they stand then. It starts empty after a reload, and never runs after a card.
 
 ## Lesson card (`features/session/lesson-card.tsx`, `features/kanji`, W10-3)
 - The card is complete without the files. What comes from them may be late and must move nothing: `StrokeOrder` lies over the kanji (in a `relative` parent, a `size-40` square), the parts and credits come last, and the card fills the screen with "Continue" stuck to its bottom. Keep this when the new look arrives.
