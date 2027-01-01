@@ -41,6 +41,7 @@
     "jsdom": "^27.0.0",
     "pg": "^8.23.1",
     "tailwindcss": "4.3.5",
-    "testcontainers": "^12.2.2"
+    "testcontainers": "^12.2.2",
+    "wanakana": "5.3.1"
   }
 }

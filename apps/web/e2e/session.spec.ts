@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
+import { toRomaji } from 'wanakana';
 import { seriousIssues, signUp } from './helpers';
 
 // W08-5: the whole path of a learner, in a real browser against the real server and database.
@@ -57,6 +58,7 @@ type Shown = {
   kanji: string;
   /** The right answer. */
   keyword: string;
+  isReading: boolean;
 };
 
 /** What the session shows now, apart from feedback. */
@@ -67,7 +69,7 @@ async function shown(page: Page): Promise<Shown> {
     ),
   ).toBeVisible();
   if (await page.getByText('Done for today').isVisible())
-    return { kind: 'done', about: 'kanji', kanji: '', keyword: '' };
+    return { kind: 'done', about: 'kanji', kanji: '', keyword: '', isReading: false };
   const kanji = await heading(page).locator('[lang="ja"]').first().innerText();
   const isCard = await page.getByText(/^New (kanji|word)$/).isVisible();
   const isWord = await page.getByText(/^(New word|.* this word.*\?)$/).isVisible();
@@ -78,6 +80,7 @@ async function shown(page: Page): Promise<Shown> {
     kind: isCard ? 'card' : isTyped ? 'typed' : 'choice',
     about: isWord ? 'word' : 'kanji',
     kanji,
+    isReading,
     keyword: isWord
       ? isReading
         ? word!.kana
@@ -104,6 +107,39 @@ async function passStep(page: Page, step: Shown): Promise<void> {
   if (step.kind === 'typed') await type(page, step.keyword);
   if (step.kind !== 'card') await verdict(page, 'Right');
   await resume(page);
+}
+/** As `passStep`, without the mouse. Readings are typed as romaji, key by key. */
+async function passByKeyboard(page: Page, step: Shown): Promise<void> {
+  if (step.kind === 'choice') {
+    const texts = await options(page).allInnerTexts();
+    const place = texts.findIndex((t) => t.replace(/^\d\s*/, '') === step.keyword);
+    await page.keyboard.press(String(place + 1));
+  }
+  if (step.kind === 'typed') {
+    await expect(page.getByRole('textbox')).toBeFocused();
+    await page.keyboard.type(step.isReading ? toRomaji(step.keyword) : step.keyword);
+    if (step.isReading)
+      // An n at the end waits for "Check".
+      await expect(page.getByRole('textbox')).toHaveValue(step.keyword.replace(/ん$/, 'n'));
+    await page.keyboard.press('Enter');
+  }
+  if (step.kind !== 'card') await verdict(page, 'Right');
+  await page.keyboard.press('Space');
+}
+/** Help by key, and "Why this?" after the answer: also without the mouse. */
+async function askForHelp(page: Page): Promise<void> {
+  const help = page.getByRole('dialog', { name: 'Help' });
+  await page.keyboard.press('?');
+  await expect(help).toBeVisible();
+  expect(await seriousIssues(page)).toEqual([]);
+  await page.keyboard.press('Space');
+  await expect(help).toBeHidden();
+}
+async function askWhy(page: Page, sentence: RegExp): Promise<void> {
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(sentence)).toBeVisible();
+  expect(await seriousIssues(page)).toEqual([]);
 }
 async function finish(page: Page): Promise<Shown[]> {
   const steps: Shown[] = [];
@@ -216,6 +252,7 @@ test('a wrong choice and a wrong typed answer come back later', async ({ page })
   await choose(page, wrong);
   await verdict(page, 'Not quite');
   await expect(page.getByText(`You answered: ${wrong}`)).toBeVisible();
+  await askWhy(page, /This kanji is new/);
   await resume(page);
 
   // The four other kanji: cards and choices right. Then the first typed question is wrong.
@@ -352,15 +389,23 @@ test('a known kanji is skipped, also after a reload; then a word joins in turn w
     [id],
   );
   await page.getByRole('link', { name: 'Back to Home' }).click();
-  await start(page);
+  // W11-2: from here to the summary by keyboard alone.
+  await expect(page.getByRole('button', { name: 'Start studying' })).toBeVisible();
+  for (let i = 0; i < 20; i++) {
+    await page.keyboard.press('Tab');
+    if ((await page.locator(':focus').innerText()) === 'Start studying') break;
+  }
+  await page.keyboard.press('Enter');
   await expect(page.getByText(/^New (kanji|word)$/)).toBeVisible();
+  await askForHelp(page);
   const steps: Shown[] = [];
   for (let step = await shown(page); step.kind !== 'done'; step = await shown(page)) {
     if (step.kind === 'card' && step.about === 'word')
       expect(await seriousIssues(page)).toEqual([]);
     steps.push(step);
-    await passStep(page, step);
+    await passByKeyboard(page, step);
   }
+  expect(steps.some((s) => s.isReading)).toBe(true);
   const started = (about: Shown['about']) =>
     steps.filter((s) => s.about === about && s.kind === 'card').map((s) => s.kanji);
   const [words, kanji] = [started('word'), started('kanji')];

@@ -43,6 +43,11 @@ export const sessionItemSchema = z
      * sessions planned before W11-1, which then go without easier questions after many misses.
      */
     recall: z.number().min(0).max(1).nullable().optional(),
+    /**
+     * Whether it had left the learning steps when the session was planned: a question about it that
+     * comes back in the session is then only practice (W09-5). Absent in older sessions.
+     */
+    graduated: z.boolean().optional(),
     /** Only for a kanji that is new or taught again: shown before its first exercise. */
     lessonCard: lessonCardSchema.nullable(),
     /** Only for a new kanji. Absent otherwise and in sessions planned before W10-1. */

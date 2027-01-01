@@ -3,11 +3,12 @@
 import type { AnswerResponse } from '@kizuna/drills/grading';
 import { Alert, Button } from '@kizuna/ui';
 import Link from 'next/link';
-import { useCallback, useEffect, useReducer, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { ApiStatusError, useMarkKnown, useStudySession, type StudySession } from '../../shared/api';
 import type { KeptAnswer } from './answer-store';
 import { useAnswers, useOutboxStatus } from './answers-provider';
-import { FeedbackPanel, resultSentence } from './feedback';
+import { FeedbackPanel, ResultSentence } from './feedback';
+import { HelpSheet, useHelpKey } from './help-sheet';
 import { LessonCard } from './lesson-card';
 import { Question, SecondTry } from './question';
 import { resumeSession } from './resume-session';
@@ -106,7 +107,9 @@ function RunningSession({ session, kept }: { session: StudySession; kept: readon
       onSuccess: () => dispatch({ type: 'skipped', item: newKanji }),
     });
   };
-  useSpaceToContinue(phase === 'lesson' || phase === 'feedback', onContinue);
+  const [helpOpen, setHelpOpen] = useState(false);
+  useHelpKey(useCallback(() => setHelpOpen(true), []));
+  useSpaceToContinue(!helpOpen && (phase === 'lesson' || phase === 'feedback'), onContinue);
 
   /** When the question on the screen appeared. */
   const shownAt = useRef(0);
@@ -145,15 +148,23 @@ function RunningSession({ session, kept }: { session: StudySession; kept: readon
           <p className="text-sm text-muted-foreground">
             {left === 0 ? 'Last one' : `${left} left`}
           </p>
-          <Button asChild variant="ghost">
-            <Link href="/home">Stop</Link>
-          </Button>
+          <div className="flex">
+            <Button variant="ghost" aria-keyshortcuts="?" onClick={() => setHelpOpen(true)}>
+              Help
+            </Button>
+            <Button asChild variant="ghost">
+              <Link href="/home">Stop</Link>
+            </Button>
+          </div>
         </header>
       )}
       <p role="status" aria-live="polite" className="sr-only">
         {phase === 'retrying' ? <SecondTry firstTry={state.firstTry} /> : null}
-        {phase === 'feedback' ? resultSentence(state.step.exercise.spec, state.feedback) : null}
+        {phase === 'feedback' ? (
+          <ResultSentence spec={state.step.exercise.spec} feedback={state.feedback} />
+        ) : null}
       </p>
+      <HelpSheet open={helpOpen} onOpenChange={setHelpOpen} />
       <SaveNotice here={`/study/${session.id}`} />
       {phase === 'lesson' && state.step.item.lessonCard ? (
         <LessonCard
@@ -187,6 +198,7 @@ function RunningSession({ session, kept }: { session: StudySession; kept: readon
             key={phase}
             spec={state.step.exercise.spec}
             firstTry={phase === 'retrying' ? state.firstTry : undefined}
+            paused={helpOpen}
             onAnswer={onAnswer}
           />
         ) : null}

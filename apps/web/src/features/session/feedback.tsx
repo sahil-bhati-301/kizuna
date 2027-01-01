@@ -3,6 +3,7 @@ import { Check, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ExerciseStep, Feedback } from './session-machine';
 import { useFocusOnMount } from './use-focus-on-mount';
+import { WhyThis } from './why-this';
 
 type Spec = ExerciseStep['exercise']['spec'];
 
@@ -14,9 +15,11 @@ export function acceptedTexts(spec: Spec): readonly string[] {
 }
 
 /** What the learner answered, as they saw it; null for "I don't know". */
-function answerText(spec: Spec, { response }: Feedback): string | null {
+function answerText(spec: Spec, { response, graded }: Feedback): string | null {
   if (response.kind === 'dont_know') return null;
-  if (response.kind === 'text') return response.text.trim();
+  // A reading may end in letters that only marking turned into kana: ほn.
+  if (response.kind === 'text')
+    return spec.type === 'E4' ? graded.normalised : response.text.trim();
   return spec.input === 'choice'
     ? (spec.options.find((o) => o.id === response.optionId)?.text ?? null)
     : null;
@@ -24,15 +27,19 @@ function answerText(spec: Spec, { response }: Feedback): string | null {
 
 const COMES_BACK = 'This one comes back later in the session.';
 
+/** The answers to a reading question are Japanese, all others English. */
+const inItsLanguage = (spec: Spec, value: ReactNode) =>
+  spec.type === 'E4' ? <span lang="ja">{value}</span> : value;
+
 /** The result in short, for the live region. */
-export function resultSentence(spec: Spec, feedback: Feedback): string {
+export function ResultSentence({ spec, feedback }: { spec: Spec; feedback: Feedback }) {
   const [main = ''] = acceptedTexts(spec);
-  if (!feedback.correct) return `Not quite. The answer is ${main}.`;
+  if (!feedback.correct) return <>Not quite. The answer is {inItsLanguage(spec, main)}.</>;
   return feedback.returns ? `Right. ${COMES_BACK}` : 'Right.';
 }
 
 export function FeedbackPanel({
-  step: { exercise },
+  step,
   feedback,
   onContinue,
 }: {
@@ -41,12 +48,11 @@ export function FeedbackPanel({
   onContinue: () => void;
 }) {
   const button = useFocusOnMount<HTMLButtonElement>();
-  const { spec } = exercise;
+  const { spec } = step.exercise;
   const { correct, graded, returns } = feedback;
-  const isReading = spec.type === 'E4';
   const [main, ...others] = acceptedTexts(spec);
   const given = answerText(spec, feedback);
-  const text = (value: ReactNode) => (isReading ? <span lang="ja">{value}</span> : value);
+  const text = (value: ReactNode) => inItsLanguage(spec, value);
   const Icon = correct ? Check : X;
 
   return (
@@ -83,6 +89,7 @@ export function FeedbackPanel({
         <Button ref={button} size="lg" className="w-full" onClick={onContinue}>
           Continue
         </Button>
+        <WhyThis step={step} />
       </CardContent>
     </Card>
   );

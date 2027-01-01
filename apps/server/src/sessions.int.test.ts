@@ -183,7 +183,8 @@ describe.skipIf(!run)('/v1/sessions', () => {
     // W11-1 AC5: a new item has no recall.
     for (const item of session!.items) expect(item).toHaveProperty('recall', null);
     expect(first).not.toHaveProperty('traceId');
-    expect(first).not.toHaveProperty('graduated');
+    // W11-2: the browser says when a repeat is only practice.
+    expect(first).toHaveProperty('graduated', false);
     // W09-2: five choices, then five typed.
     const order = ['x1', 'x3', 'x5', 'x7', 'x9', 'x2', 'x4', 'x6', 'x8', 'x10'];
     expect(session!.order).toEqual(order);
@@ -258,6 +259,10 @@ describe.skipIf(!run)('/v1/sessions', () => {
       expect(recall).toBeLessThan(1);
     }
     expect(recalls.slice(5)).toEqual([null, null, null]);
+    expect(session!.items.map((i) => i.graduated)).toEqual([
+      ...Array<boolean>(5).fill(true),
+      ...Array<boolean>(3).fill(false),
+    ]);
 
     // A session stored before W11-1 has none, and still loads.
     await owner.query(

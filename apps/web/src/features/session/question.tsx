@@ -1,6 +1,7 @@
 import type { AnswerResponse } from '@kizuna/drills/grading';
-import { Button, Card, CardContent, Input, Label } from '@kizuna/ui';
+import { Button, Card, CardContent, Input, Label, type InputProps } from '@kizuna/ui';
 import { useEffect, useState, type FormEvent } from 'react';
+import { KanaField } from './kana-field';
 import type { FirstTry, SessionExercise } from './session-machine';
 import { useFocusOnMount } from './use-focus-on-mount';
 
@@ -25,11 +26,14 @@ export const SecondTry = ({ firstTry: { graded } }: { firstTry: FirstTry }) => (
 export function Question({
   spec,
   firstTry,
+  paused = false,
   onAnswer,
 }: {
   spec: Spec;
   /** Given for the second try after another real reading (W11-1). */
   firstTry?: FirstTry | undefined;
+  /** Something lies over the question: no key answers it. */
+  paused?: boolean;
   onAnswer: Answer;
 }) {
   const heading = useFocusOnMount<HTMLHeadingElement>(spec.input === 'choice');
@@ -61,7 +65,7 @@ export function Question({
           </p>
         ) : null}
         {spec.input === 'choice' ? (
-          <Choices options={spec.options} onAnswer={onAnswer} />
+          <Choices options={spec.options} paused={paused} onAnswer={onAnswer} />
         ) : (
           <TypedAnswer
             isReading={spec.type === 'E4'}
@@ -79,8 +83,17 @@ export function Question({
 
 type Options = Extract<Spec, { input: 'choice' }>['options'];
 
-function Choices({ options, onAnswer }: { options: Options; onAnswer: Answer }) {
+function Choices({
+  options,
+  paused,
+  onAnswer,
+}: {
+  options: Options;
+  paused: boolean;
+  onAnswer: Answer;
+}) {
   useEffect(() => {
+    if (paused) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
       const option = /^[1-9]$/.test(event.key) ? options[Number(event.key) - 1] : undefined;
@@ -88,7 +101,7 @@ function Choices({ options, onAnswer }: { options: Options; onAnswer: Answer }) 
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [options, onAnswer]);
+  }, [options, paused, onAnswer]);
 
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
@@ -125,7 +138,12 @@ function TypedAnswer({
 }) {
   const [text, setText] = useState('');
   const [isEmpty, setIsEmpty] = useState(false);
-  const field = useFocusOnMount<HTMLInputElement>();
+  const ref = useFocusOnMount<HTMLInputElement>();
+
+  function onText(next: string) {
+    setText(next);
+    setIsEmpty(false);
+  }
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -133,33 +151,32 @@ function TypedAnswer({
     else onAnswer({ kind: 'text', text });
   }
 
+  const field: InputProps = {
+    ref,
+    id: 'answer',
+    onKeyDown: (e) => {
+      // The Enter that ends a Japanese input conversion must not send the answer.
+      if (e.key === 'Enter' && (e.nativeEvent.isComposing || e.keyCode === 229)) e.preventDefault();
+    },
+    maxLength: 200,
+    autoComplete: 'off',
+    autoCapitalize: 'none',
+    autoCorrect: 'off',
+    spellCheck: false,
+    enterKeyHint: 'done',
+    'aria-describedby': `question ${isSecondTry ? 'second-try ' : ''}answer-hint`,
+    className: 'h-12 text-lg',
+  };
+
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       <div>
         <Label htmlFor="answer">{isReading ? 'Reading, in kana or romaji' : 'Meaning'}</Label>
-        <Input
-          ref={field}
-          id="answer"
-          {...(isReading ? { lang: 'ja' } : {})}
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setIsEmpty(false);
-          }}
-          onKeyDown={(e) => {
-            // The Enter that ends a Japanese input conversion must not send the answer.
-            if (e.key === 'Enter' && (e.nativeEvent.isComposing || e.keyCode === 229))
-              e.preventDefault();
-          }}
-          maxLength={200}
-          autoComplete="off"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="done"
-          aria-describedby={`question ${isSecondTry ? 'second-try ' : ''}answer-hint`}
-          className="h-12 text-lg"
-        />
+        {isReading ? (
+          <KanaField {...field} value={text} onText={onText} />
+        ) : (
+          <Input {...field} value={text} onChange={(e) => onText(e.target.value)} />
+        )}
         <p id="answer-hint" role="status" className="mt-1 min-h-5 text-sm text-muted-foreground">
           {isEmpty ? 'Type an answer, or choose “I don’t know”.' : null}
         </p>

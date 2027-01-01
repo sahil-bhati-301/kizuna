@@ -405,6 +405,7 @@ export interface components {
             exercises: components["schemas"]["SessionExercise"][];
             /** @enum {string} */
             facet: "meaning" | "context" | "word_meaning";
+            graduated?: boolean;
             itemId: string;
             /** @enum {string} */
             itemType: "kanji" | "word";
