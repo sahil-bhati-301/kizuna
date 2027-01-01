@@ -346,7 +346,7 @@ describe('exercises (AC4)', () => {
       ['海', 'DUE', true],
       ['日', 'NEW', false],
     ]);
-    expect(PLANNER_VERSION).toBe('planner-8');
+    expect(PLANNER_VERSION).toBe('planner-9');
   });
 
   it('leaves out what the release or the catalogue does not have', () => {

@@ -71,9 +71,9 @@ Next interval for desired retention r:   t = (S / f) · (r^(−1/d) − 1)
 - With `recognition` enabled, its MC answers are scored with the guess rate and use `k ≥ 5`. → arch §4.3
 - "I don't know" is a first-class button. → arch §4.3
 - Shared pure grading package (client and server re-grade) handles: → arch §4.3
-  - kana normalisation and romaji-to-kana conversion (WanaKana);
+  - kana normalisation and romaji-to-kana conversion (WanaKana, with our own rule for `n`, `nn` and `tch`; づ is typed `du`) (W11-5);
   - okurigana;
-  - meaning fuzzy match (Damerau–Levenshtein, tolerance scaled by length);
+  - meaning fuzzy match (Damerau–Levenshtein, tolerance scaled by length), after British and American spellings and simple plurals, which count as right; another item's meaning is never forgiven (W11-5);
   - accept-lists and user synonyms.
 - Alternative valid readings. A valid reading of the wrong kind (なま when the on'yomi was asked) gets "valid reading, but we want the on'yomi", a retry, and is logged as `R_ALT_VALID`. For scheduling it counts as **Again**. In v1, where readings are asked only inside words, the equivalent signal is `R_ON_KUN_SWAP_IN_WORD` (§5.2). Any core reading of the requested kind counts as correct. → arch §4.3
 

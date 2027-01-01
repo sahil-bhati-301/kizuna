@@ -1,4 +1,5 @@
 import { findExact, MAX_COMPARED_LENGTH, nfkc } from './normalise.js';
+import { inAmerican, inBritish } from './spelling.js';
 
 const CLOSING: Readonly<Record<string, string>> = { '(': ')', '[': ']', '{': '}' };
 
@@ -80,12 +81,8 @@ function distance(a: readonly string[], b: readonly string[]): number {
   return at(a.length, b.length);
 }
 
-/**
- * The number of typing mistakes in `typed` when `accepted` forgives them, else null. Both are
- * normalised and differ from each other. The answer keys also use it, to find the meanings that
- * must be in `rejects`.
- */
-export function forgivenMistakes(accepted: string, typed: string): number | null {
+/** The mistakes in `typed` if `accepted` forgives them, both as they are written, else null. */
+function mistakesIn(accepted: string, typed: string): number | null {
   const limit = typoLimit(accepted);
   const chars = [...accepted];
   const typedChars = [...typed];
@@ -94,6 +91,62 @@ export function forgivenMistakes(accepted: string, typed: string): number | null
   if (digitsOf(accepted) !== digitsOf(typed)) return null;
   const mistakes = distance(chars, typedChars);
   return mistakes <= limit ? mistakes : null;
+}
+
+/** A normalised meaning in British spelling, and in American if that differs. */
+export function spellingsOf(normalised: string): string[] {
+  const british = inBritish(normalised);
+  const american = inAmerican(normalised);
+  return british === american ? [british] : [british, american];
+}
+
+/**
+ * The number of typing mistakes in `typed` when `accepted` forgives them, else null. Both are
+ * normalised and differ from each other. They are compared in British and in American spelling, and
+ * the better result counts, so the spelling of either side never matters. The answer keys also use
+ * it, to find the meanings that must be in `rejects`.
+ */
+export function forgivenMistakes(accepted: string, typed: string): number | null {
+  const british = inBritish(accepted);
+  const typedBritish = inBritish(typed);
+  const mistakes = mistakesIn(british, typedBritish);
+  const american = inAmerican(accepted);
+  const typedAmerican = inAmerican(typed);
+  if (american === british && typedAmerican === typedBritish) return mistakes;
+  const others = mistakesIn(american, typedAmerican);
+  return mistakes === null || others === null ? (mistakes ?? others) : Math.min(mistakes, others);
+}
+
+const MIN_SINGULAR_LENGTH = 3;
+
+/**
+ * The simple plurals (-s, -es, -ies) and singulars of a meaning of one word; none for a meaning with
+ * a space or a digit. "ga" is too short to have the plural "gas", and "glas" ends in s, so "glass"
+ * is not its plural. -es follows only a sound that needs it: "cares" is not more than one "car".
+ */
+export function numberFormsOf(word: string): string[] {
+  if (!/^[\p{L}\p{M}]+$/u.test(word)) return [];
+  const forms: string[] = [];
+  if (word.length >= MIN_SINGULAR_LENGTH) forms.push(...pluralsOf(word));
+  for (const [ending, singularEnding] of [
+    ['s', ''],
+    ['es', ''],
+    ['ies', 'y'],
+  ] as const) {
+    if (!word.endsWith(ending)) continue;
+    const singular = word.slice(0, -ending.length) + singularEnding;
+    if (singular.length >= MIN_SINGULAR_LENGTH && pluralsOf(singular).includes(word))
+      forms.push(singular);
+  }
+  return forms;
+}
+
+function pluralsOf(singular: string): string[] {
+  const plurals: string[] = [];
+  if (!singular.endsWith('s')) plurals.push(`${singular}s`);
+  if (/(?:s|x|z|ch|sh|o)$/.test(singular)) plurals.push(`${singular}es`);
+  if (/[^aeiou]y$/.test(singular)) plurals.push(`${singular.slice(0, -1)}ies`);
+  return plurals;
 }
 
 /** The accepted meaning closest to `typed` within its own limit; on a tie the first in the list. */
@@ -110,16 +163,32 @@ function findClosest(accept: readonly string[], typed: string): string | null {
   return closest;
 }
 
-/** Exact match first, then `rejects`, then typing mistakes: a real mix-up is never forgiven. */
+const inOneSpelling = (text: string): string => inBritish(normaliseMeaning(text));
+
+/**
+ * The order: exact, the other spelling, `rejects`, plural or singular, typing mistakes. So a real
+ * mix-up is never forgiven, and another spelling of an accepted meaning is never a mix-up.
+ */
 export function matchMeaning(
   text: string,
   accept: readonly string[],
   rejects: readonly string[],
 ): { normalised: string; matched: string | null; typoTolerated: boolean } {
   const normalised = normaliseMeaning(text);
-  const exact = findExact(accept, normalised, normaliseMeaning);
-  if (exact !== null) return { normalised, matched: exact, typoTolerated: false };
-  const rejected = findExact(rejects, normalised, normaliseMeaning) !== null;
-  const closest = rejected ? null : findClosest(accept, normalised);
-  return { normalised, matched: closest, typoTolerated: closest !== null };
+  const typed = inBritish(normalised);
+  const found = (matched: string | null, typoTolerated = false) => ({
+    normalised,
+    matched,
+    typoTolerated,
+  });
+
+  const same =
+    findExact(accept, normalised, normaliseMeaning) ?? findExact(accept, typed, inOneSpelling);
+  if (same !== null) return found(same);
+  if (findExact(rejects, typed, inOneSpelling) !== null) return found(null);
+  const otherNumber = numberFormsOf(typed);
+  const plural = accept.find((entry) => otherNumber.includes(inOneSpelling(entry)));
+  if (plural !== undefined) return found(plural);
+  const closest = findClosest(accept, normalised);
+  return found(closest, closest !== null);
 }

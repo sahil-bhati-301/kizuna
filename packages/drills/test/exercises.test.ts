@@ -19,7 +19,7 @@ import {
   type ExerciseRequest,
 } from '../src/index.js';
 import { canonicalJson } from '../src/domain/exercises/canonical-json.js';
-import { forgivenMistakes, normaliseMeaning } from '../src/grading/meaning.js';
+import { normaliseMeaning } from '../src/grading/meaning.js';
 import { fixtureRows, indexOf } from './fixture.js';
 
 const rows = fixtureRows();
@@ -130,15 +130,18 @@ describe('AC3: answer keys', () => {
   const expectAllRejects = (specs: readonly Spec<'E1' | 'E5', 'typed'>[], every: number) => {
     const others = new Set(specs.flatMap((s) => s.key.accept.map(normaliseMeaning)));
     let found = 0;
-    for (const { key } of specs.filter((_, i) => i % every === 0)) {
+    for (const spec of specs.filter((_, i) => i % every === 0)) {
+      const { key } = spec;
       const accept = new Set(key.accept.map(normaliseMeaning));
-      const near = [...others].filter(
-        (o) => !accept.has(o) && [...accept].some((a) => forgivenMistakes(a, o) !== null),
+      // Forgiven without `rejects` as a typing mistake or a plural; another spelling is no mix-up.
+      const isRight = (text: string, rejects: string[]) =>
+        grade({ ...key, rejects }, { kind: 'text', text }).result === 'correct';
+      const near = new Set(
+        [...others].filter((o) => !accept.has(o) && isRight(o, []) && !isRight(o, [o])),
       );
-      expect(new Set((key.rejects ?? []).map(normaliseMeaning)), key.accept[0]).toEqual(
-        new Set(near),
-      );
-      found += near.length;
+      for (const o of near) expect(answer(spec, o).result, o).toBe('wrong');
+      for (const o of key.rejects ?? []) expect(near, o).toContain(normaliseMeaning(o));
+      found += near.size;
     }
     expect(found).toBeGreaterThan(5);
   };
@@ -148,14 +151,14 @@ describe('AC3: answer keys', () => {
       kanji.map((k) => typed('E1', k)),
       80,
     );
-  });
+  }, 20_000);
 
   it('rejects hold every near meaning of another common word, and nothing else', () => {
     expectAllRejects(
       commonWords.map((w) => typed('E5', w)),
       400,
     );
-  });
+  }, 20_000);
 
   it('every accepted text is right and every rejected one wrong', () => {
     const specs = [
