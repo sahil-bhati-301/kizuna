@@ -51,7 +51,7 @@ Implemented as an explicit state machine (XState or a typed reducer). → arch �
 
 - In the reading field romaji becomes kana while typing, with our own `kanaWhileTyping` and not by binding WanaKana to the field (W11-2, 2027-01-01). Native IME input also works: while a keyboard composes, the text is left alone. → arch §7.1
 - The field keeps its own undo and redo. The meaning field never changes what is typed.
-- The iOS and Android keyboards are part of the test matrix. → arch §7.1
+- The iOS and Android keyboards are part of the test matrix. → arch §7.1 CI runs a session in Chromium and WebKit at phone size; real keyboards are tried by hand with docs/runbooks/devices.md (W11-4, 2027-01-01).
 
 ### Layout
 

@@ -3,7 +3,7 @@ import { parseWebConfig, WebConfigError } from './env';
 
 describe('parseWebConfig', () => {
   it('defaults to the local API', () => {
-    expect(parseWebConfig({})).toEqual({ apiOrigin: 'http://localhost:3001' });
+    expect(parseWebConfig({})).toEqual({ apiOrigin: 'http://localhost:3001', devHosts: [] });
   });
   it('accepts an origin', () => {
     expect(parseWebConfig({ API_ORIGIN: 'https://api.example.com' }).apiOrigin).toBe(
@@ -19,4 +19,10 @@ describe('parseWebConfig', () => {
       );
     },
   );
+  it('takes the address for a phone in development only', () => {
+    const env = { DEV_PHONE_HOST: '192.168.1.20' };
+    expect(parseWebConfig({ ...env, NODE_ENV: 'development' }).devHosts).toEqual(['192.168.1.20']);
+    expect(parseWebConfig({ ...env, NODE_ENV: 'production' })).toEqual(parseWebConfig({}));
+    expect(() => parseWebConfig({ DEV_PHONE_HOST: '*' })).toThrow(/DEV_PHONE_HOST$/);
+  });
 });

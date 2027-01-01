@@ -1,5 +1,5 @@
 import type { AnswerResponse } from '@kizuna/drills/grading';
-import { Button, Card, CardContent, Input, Label, type InputProps } from '@kizuna/ui';
+import { Button, Card, CardContent, cn, Input, Label, type InputProps } from '@kizuna/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { KanaField } from './kana-field';
 import type { FirstTry, SessionExercise } from './session-machine';
@@ -37,9 +37,11 @@ export function Question({
   onAnswer: Answer;
 }) {
   const heading = useFocusOnMount<HTMLHeadingElement>(spec.input === 'choice');
+  // On a phone the question, the field and "Check" fit above an open keyboard (W11-4).
+  const compact = spec.input === 'typed';
   return (
     <Card>
-      <CardContent className="flex flex-col gap-6 p-6">
+      <CardContent className={cn('flex flex-col gap-6 p-6', compact && 'max-sm:gap-4 max-sm:p-4')}>
         <h1
           id="question"
           ref={heading}
@@ -47,7 +49,7 @@ export function Question({
           className="flex flex-col gap-2 text-center outline-none"
         >
           <span className="text-base text-muted-foreground">{QUESTIONS[spec.type]}</span>
-          <span lang="ja" className="text-7xl leading-tight">
+          <span lang="ja" className={cn('text-7xl leading-tight', compact && 'max-sm:text-5xl')}>
             {spec.prompt.text}
           </span>
           {'reading' in spec.prompt && spec.prompt.reading ? (

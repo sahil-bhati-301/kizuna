@@ -1,22 +1,22 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { toRomaji } from 'wanakana';
-import { seriousIssues, signUp } from './helpers';
+import { newLearner, seriousIssues } from './helpers';
+import {
+  choose,
+  fact,
+  finish,
+  options,
+  passStep,
+  resume,
+  shown,
+  start,
+  type,
+  verdict,
+  type Shown,
+} from './session-steps';
 
 // W08-5: the whole path of a learner, in a real browser against the real server and database.
-
-const { tables } = JSON.parse(
-  readFileSync(resolve(import.meta.dirname, 'fixture/release.json'), 'utf8'),
-) as {
-  tables: {
-    item_keyword: { itemId: string; keyword: string }[];
-    word: { headword: string; kana: string; senses: { glosses: { text: string }[] }[] }[];
-  };
-};
-const keywordOf = new Map(tables.item_keyword.map((k) => [k.itemId, k.keyword]));
-const wordOf = new Map(tables.word.map((w) => [w.headword, w]));
 
 /** The default limit of new kanji a day; all fit in 5 minutes. */
 const NEW_PER_DAY = 5;
@@ -49,65 +49,6 @@ async function atNoon(id: string): Promise<void> {
   ]);
 }
 
-const heading = (page: Page) => page.getByRole('heading', { level: 1 });
-const resume = (page: Page) => page.getByRole('button', { name: 'Continue' }).click();
-type Shown = {
-  kind: 'card' | 'choice' | 'typed' | 'done';
-  about: 'kanji' | 'word';
-  /** The kanji or word itself. */
-  kanji: string;
-  /** The right answer. */
-  keyword: string;
-  isReading: boolean;
-};
-
-/** What the session shows now, apart from feedback. */
-async function shown(page: Page): Promise<Shown> {
-  await expect(
-    page.getByText(
-      /^(New (kanji|word)|What does this (kanji|word) mean\?|How do you read this word\?|Done for today)$/,
-    ),
-  ).toBeVisible();
-  if (await page.getByText('Done for today').isVisible())
-    return { kind: 'done', about: 'kanji', kanji: '', keyword: '', isReading: false };
-  const kanji = await heading(page).locator('[lang="ja"]').first().innerText();
-  const isCard = await page.getByText(/^New (kanji|word)$/).isVisible();
-  const isWord = await page.getByText(/^(New word|.* this word.*\?)$/).isVisible();
-  const isReading = await page.getByText('How do you read this word?').isVisible();
-  const isTyped = await page.getByRole('textbox').isVisible();
-  const word = wordOf.get(kanji);
-  return {
-    kind: isCard ? 'card' : isTyped ? 'typed' : 'choice',
-    about: isWord ? 'word' : 'kanji',
-    kanji,
-    isReading,
-    keyword: isWord
-      ? isReading
-        ? word!.kana
-        : word!.senses[0]!.glosses[0]!.text
-      : keywordOf.get(kanji)!,
-  };
-}
-
-const options = (page: Page) => page.getByRole('listitem').getByRole('button');
-const choose = (page: Page, text: string) =>
-  options(page)
-    .filter({ hasText: new RegExp(`^\\d?\\s*${text.replace(/[^\w\s]/g, '\\$&')}$`) })
-    .click();
-async function type(page: Page, text: string) {
-  await page.getByLabel(/^(Meaning|Reading, in kana or romaji)$/).fill(text);
-  await page.getByRole('button', { name: 'Check' }).click();
-}
-const verdict = (page: Page, text: 'Right' | 'Not quite') =>
-  expect(page.getByText(text, { exact: true })).toBeVisible();
-
-/** Answers what is shown right, or goes past a card, and stands before the next step. */
-async function passStep(page: Page, step: Shown): Promise<void> {
-  if (step.kind === 'choice') await choose(page, step.keyword);
-  if (step.kind === 'typed') await type(page, step.keyword);
-  if (step.kind !== 'card') await verdict(page, 'Right');
-  await resume(page);
-}
 /** As `passStep`, without the mouse. Readings are typed as romaji, key by key. */
 async function passByKeyboard(page: Page, step: Shown): Promise<void> {
   if (step.kind === 'choice') {
@@ -141,22 +82,9 @@ async function askWhy(page: Page, sentence: RegExp): Promise<void> {
   await expect(page.getByText(sentence)).toBeVisible();
   expect(await seriousIssues(page)).toEqual([]);
 }
-async function finish(page: Page): Promise<Shown[]> {
-  const steps: Shown[] = [];
-  for (;;) {
-    const step = await shown(page);
-    if (step.kind === 'done') return steps;
-    steps.push(step);
-    await passStep(page, step);
-  }
-}
-const start = (page: Page) => page.getByRole('button', { name: 'Start studying' }).click();
-const fact = (page: Page, label: string) =>
-  page.locator('dl > div').filter({ hasText: label }).locator('dd');
-
 test('sign in, learn new kanji, and get them back when they are due', async ({ page }) => {
   const email = 'path@example.test';
-  await signUp(page, email);
+  await newLearner(page, email);
   const id = await userId(email);
   await atNoon(id);
   await start(page);
@@ -242,7 +170,7 @@ test('sign in, learn new kanji, and get them back when they are due', async ({ p
 
 test('a wrong choice and a wrong typed answer come back later', async ({ page }) => {
   const email = 'miss@example.test';
-  await signUp(page, email);
+  await newLearner(page, email);
   await start(page);
   await passStep(page, await shown(page));
   const missed = await shown(page);
@@ -296,7 +224,7 @@ test('answers given while the network is down are saved exactly once, also if th
   context,
 }) => {
   const email = 'offline@example.test';
-  await signUp(page, email);
+  await newLearner(page, email);
   await start(page);
   await passStep(page, await shown(page));
 
@@ -355,7 +283,7 @@ test('a known kanji is skipped, also after a reload; then a word joins in turn w
   page,
 }) => {
   const email = 'word@example.test';
-  await signUp(page, email);
+  await newLearner(page, email);
   const id = await userId(email);
   await atNoon(id);
   await start(page);

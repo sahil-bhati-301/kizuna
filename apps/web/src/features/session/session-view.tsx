@@ -5,6 +5,7 @@ import { Alert, Button } from '@kizuna/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { ApiStatusError, useMarkKnown, useStudySession, type StudySession } from '../../shared/api';
+import { newId } from '../../shared/ids';
 import type { KeptAnswer } from './answer-store';
 import { useAnswers, useOutboxStatus } from './answers-provider';
 import { FeedbackPanel, ResultSentence } from './feedback';
@@ -121,7 +122,7 @@ function RunningSession({ session, kept }: { session: StudySession; kept: readon
   const onAnswer = useCallback(
     (response: AnswerResponse) => {
       if (!step) return;
-      const idempotencyKey = crypto.randomUUID();
+      const idempotencyKey = newId();
       dispatch({ type: 'answered', answerKey: idempotencyKey, response });
       outbox.add(session, {
         idempotencyKey,

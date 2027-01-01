@@ -5,10 +5,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { API_PORT, NETWORK_HOST, WEB_PORT } from './addresses';
 
 const root = resolve(import.meta.dirname, '../../..');
-const WEB_PORT = 3100;
-const API_PORT = 3101;
 
 function run(cmd: string, args: string[], env: Record<string, string>) {
   const res = spawnSync(cmd, args, {
@@ -66,6 +65,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   run('pnpm', ['--filter', '@kizuna/pipeline', 'release:publish', releaseDir, '--web-only'], {});
   // The tests look into the database, and move time there.
   process.env.E2E_DATABASE_URL = owner;
+  process.env.E2E_SHARED_SIGN_IN = join(dir, 'shared-sign-in.json');
   const asRole = (role: string, password: string) => {
     const url = new URL(owner);
     url.username = role;
@@ -84,7 +84,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       LOG_LEVEL: 'warn',
       LOG_HASH_KEY: 'e2e-log-hash-key-0123456789',
       AUTH_SECRET: 'e2e-auth-secret-0123456789-0123456789',
-      WEB_ORIGINS: origin,
+      // The phone tests open the app as a phone does with `pnpm dev:phone` (W11-4).
+      WEB_ORIGINS: `${origin},http://${NETWORK_HOST}:${WEB_PORT}`,
       CONTENT_FILES_DIR: dir,
       DATABASE_URL: asRole('kizuna_app', appPw),
       AUTH_DATABASE_URL: asRole('kizuna_auth', authPw),
@@ -96,7 +97,11 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     ['--filter', '@kizuna/web', 'exec', 'next', 'dev', '--port', String(WEB_PORT)],
     {
       cwd: root,
-      env: { ...process.env, API_ORIGIN: `http://127.0.0.1:${API_PORT}` },
+      env: {
+        ...process.env,
+        API_ORIGIN: `http://127.0.0.1:${API_PORT}`,
+        DEV_PHONE_HOST: NETWORK_HOST,
+      },
       stdio: 'inherit',
     },
   );

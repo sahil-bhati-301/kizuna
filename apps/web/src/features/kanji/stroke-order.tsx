@@ -111,7 +111,12 @@ export function StrokeOrder({ strokes }: { strokes: readonly string[] }) {
 const StrokeButton = ({ className, ...props }: React.ComponentProps<typeof Button>) => (
   <Button
     variant="ghost"
-    className={cn('absolute top-12 h-16 flex-col gap-1 whitespace-nowrap px-1 text-xs', className)}
+    className={cn(
+      'absolute top-12 h-16 flex-col gap-1 whitespace-nowrap px-1 text-xs',
+      // The smallest phones have no room for two words side by side (W11-4).
+      'max-[359px]:w-14 max-[359px]:whitespace-normal',
+      className,
+    )}
     {...props}
   />
 );

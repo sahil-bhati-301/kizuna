@@ -81,8 +81,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install the browser
-        run: pnpm --filter @kizuna/web exec playwright install --with-deps --only-shell chromium
+      # WebKit is the engine of every browser on an iPhone (W11-4).
+      - name: Install the browsers
+        run: pnpm --filter @kizuna/web exec playwright install --with-deps --only-shell chromium webkit
 
       - name: Build the server
         run: pnpm exec turbo run build --filter=@kizuna/server --output-logs=errors-only
