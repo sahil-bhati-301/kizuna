@@ -13,6 +13,7 @@ import type { SessionRecord } from '@kizuna/drills';
 import {
   completeSession,
   getSession,
+  markKnown,
   sessionRepo,
   startSession,
   submitAnswers,
@@ -245,6 +246,8 @@ const learnerOf = async (tx: UserTx) => ({
 });
 const start = async (tx: UserTx, item: LessonItem) =>
   (await startTraces(tx, memoryDeps, await learnerOf(tx), [item])).created;
+const startKnown = async (tx: UserTx, item: LessonItem) =>
+  startTraces(tx, memoryDeps, await learnerOf(tx), [item], { source: 'self_report' });
 const record = async (tx: UserTx, answers: readonly ReviewAnswer[]) =>
   recordReviews(tx, memoryDeps, await learnerOf(tx), {
     sessionId: randomUUID(),
@@ -385,6 +388,16 @@ const memoryEntries: readonly IsolationEntry[] = [
     method: async (tx, s) => (await start(tx, s.item)).length,
   }),
   entry({
+    name: 'memory.startTraces (self_report)',
+    setup: async (tx) => {
+      const item: LessonItem = { itemType: 'kanji', itemId: `a-${randomUUID()}`, facet: 'meaning' };
+      await startKnown(tx, item);
+      return item;
+    },
+    // A skipped it: B has not.
+    method: async (tx, item) => (await startKnown(tx, item)).created.length,
+  }),
+  entry({
     name: 'memory.recordReviews',
     setup: seedRecorded,
     // A's trace under a new key, then B's own trace under A's key.
@@ -433,6 +446,8 @@ const seedSession: Setup<NewSession> = async (tx) => {
     throw new Error('not readable by A');
   return s;
 };
+/** One school kanji, for `markKnown`; without a meaning, so no session offers it. */
+const KANJI = '日';
 const drillsDeps: StartSessionDeps = {
   clock: createFixedClock(at),
   newId: () => randomUUID(),
@@ -441,7 +456,12 @@ const drillsDeps: StartSessionDeps = {
     { semver: '0.0.0', contentSha256: '' },
     {
       radical: [],
-      kanji: [],
+      kanji: [
+        {
+          ...{ literal: KANJI, codepoint: KANJI.codePointAt(0)!, strokes: 4, radicalNumber: 72 },
+          ...{ grade: 1, jlptApprox: null, freqRank: 1, isJoyo: true, meanings: [] },
+        },
+      ],
       component: [],
       kanjiComponent: [],
       reading: [],
@@ -454,6 +474,11 @@ const drillsDeps: StartSessionDeps = {
     },
   ),
 };
+const markKnownBy = async (tx: UserTx) =>
+  markKnown(tx, drillsDeps, await learnerOf(tx), KANJI).then(
+    () => 'saved',
+    (e: Error) => e.name,
+  );
 const drillsEntries: readonly IsolationEntry[] = [
   entry({
     name: 'drills.session.insertNew',
@@ -510,6 +535,7 @@ const drillsEntries: readonly IsolationEntry[] = [
           exercisesAnswered: 0,
           firstTryCorrect: 0,
           kanjiStarted: 0,
+          kanjiSkipped: 0,
           wordsStarted: 0,
           kanjiGraduated: 0,
           items: [],
@@ -527,6 +553,16 @@ const drillsEntries: readonly IsolationEntry[] = [
     setup: seedSession,
     method: async (tx, s) =>
       completeSession(tx, drillsDeps, await learnerOf(tx), s.id).catch((e: Error) => e.name),
+  }),
+  entry({
+    name: 'drills.markKnown',
+    // A has started the kanji in a lesson, which refuses A; B must get a trace of their own.
+    setup: async (tx) => {
+      await start(tx, { itemType: 'kanji', itemId: KANJI, facet: 'meaning' });
+      if ((await markKnownBy(tx)) !== 'ConflictError') throw new Error('not seen by A');
+      return undefined;
+    },
+    method: (tx) => markKnownBy(tx),
   }),
 ];
 

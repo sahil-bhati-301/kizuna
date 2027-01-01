@@ -71,7 +71,10 @@ export const sessionSchema = z
     status: z.enum(['active', 'completed', 'expired']),
     startedAt: z.iso.datetime(),
     completedAt: z.iso.datetime().nullable(),
-    /** Empty once the session has expired. */
+    /**
+     * Empty once the session has expired. A new kanji that the learner said they knew is left out,
+     * with its exercises in `order` (W10-6).
+     */
     items: z.array(sessionItemSchema),
     /**
      * The IDs of all exercises in the order to show them; empty once the session has expired. A
@@ -191,8 +194,10 @@ export const sessionSummarySchema = z
     /** Exercises with at least one answer: what `firstTryCorrect` is out of. */
     exercisesAnswered: z.number().int(),
     firstTryCorrect: z.number().int(),
-    /** New kanji with at least one answer. */
+    /** New kanji with at least one answer, without those in `kanjiSkipped`. */
     kanjiStarted: z.number().int(),
+    /** New kanji of this session that the learner said they knew already (W10-6). */
+    kanjiSkipped: z.number().int(),
     /** New words with at least one answer. */
     wordsStarted: z.number().int(),
     /** Kanji whose learning phase ended in this session: a typed answer was right. */

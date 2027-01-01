@@ -31,6 +31,7 @@ const SUMMARY = {
   exercisesAnswered: 2,
   firstTryCorrect: 1,
   kanjiStarted: 1,
+  kanjiSkipped: 0,
   wordsStarted: 3,
   kanjiGraduated: 1,
   items: [
@@ -46,6 +47,8 @@ function api(session: StudySession) {
   const state = {
     sent,
     calls,
+    action: async (): Promise<Response> => Response.json({ status: 'known' }),
+    summary: SUMMARY,
     answers: (batch: SubmittedAnswer[]): Response =>
       Response.json({
         answers: batch.map(({ idempotencyKey, exerciseId, response }) => ({
@@ -64,13 +67,14 @@ function api(session: StudySession) {
     fetch: async (request: Request): Promise<Response> => {
       const path = new URL(request.url).pathname.replace('/api/v1/sessions', '');
       calls.push(`${request.method} ${path.replace(session.id, ':id')}`);
+      if (path.endsWith('/actions')) return state.action();
       if (path.endsWith('/answers')) {
         const { answers } = (await request.json()) as { answers: SubmittedAnswer[] };
         sent.push(...answers);
         return state.answers(answers);
       }
       if (path.endsWith('/complete'))
-        return Response.json({ completedAt: '2026-12-31T08:10:00.000Z', summary: SUMMARY });
+        return Response.json({ completedAt: '2026-12-31T08:10:00.000Z', summary: state.summary });
       return Response.json(session);
     },
   };
@@ -191,6 +195,87 @@ describe('SessionView', () => {
     expect(screen.getByText(again)).toBeTruthy();
     expect(screen.queryByText('New word')).toBeNull();
     expect(screen.getByText('living thing, organism')).toBeTruthy();
+  });
+
+  describe('"I already know this" (W10-6)', () => {
+    const KNOWN = { name: 'I already know this' };
+    const two = () => sessionWith(() => [newKanji('日'), newKanji('一')]);
+
+    it('skips the kanji, goes on with the next one, and the summary names it apart', async () => {
+      const user = userEvent.setup();
+      const server = open(two());
+      server.summary = { ...SUMMARY, kanjiSkipped: 2 };
+      expect((await heading()).textContent).toContain('sun');
+      await user.click(screen.getByRole('button', KNOWN));
+      expect(await screen.findByRole('heading', { name: /one/ })).toBeTruthy();
+      expect(screen.getByText('2 left')).toBeTruthy();
+      expect(document.activeElement).toBe(await heading());
+      await user.click(screen.getByRole('button', KNOWN));
+      expect(await screen.findByRole('heading', { name: 'Done for today' })).toBeTruthy();
+      expect(screen.getByText('Kanji you already knew').nextSibling?.textContent).toBe('2');
+      expect(server.sent).toEqual([]);
+      expect(server.calls.filter((c) => c.includes('/items/')).map(decodeURI)).toEqual([
+        'POST /api/v1/items/kanji/日/actions',
+        'POST /api/v1/items/kanji/一/actions',
+      ]);
+    });
+
+    it('while it is saving, neither the space bar nor a second press does anything', async () => {
+      const user = userEvent.setup();
+      const server = open(two());
+      let reply: (r: Response) => void = () => {};
+      server.action = () => new Promise((resolve) => (reply = resolve));
+      await heading();
+      await user.click(screen.getByRole('button', KNOWN));
+      const saving = await screen.findByRole('button', { name: 'Saving…' });
+      expect(document.activeElement).toBe(saving);
+      await user.click(saving);
+      await user.click(screen.getByRole('button', { name: 'Continue' }));
+      (await heading()).focus();
+      await user.keyboard(' ');
+      expect((await heading()).textContent).toContain('sun');
+      expect(server.calls.filter((c) => c.includes('/items/'))).toHaveLength(1);
+      reply(Response.json({ status: 'known' }));
+      expect(await screen.findByRole('heading', { name: /one/ })).toBeTruthy();
+    });
+
+    it('if saving fails it says so; the learner tries again or does the lesson', async () => {
+      const user = userEvent.setup();
+      const server = open(two());
+      const works = server.action;
+      server.action = async () => problem(503);
+      await heading();
+      await user.click(screen.getByRole('button', KNOWN));
+      expect((await screen.findByRole('alert')).textContent).toMatch(/could not save that/);
+      server.action = works;
+      await user.click(screen.getByRole('button', KNOWN));
+      expect(await screen.findByRole('heading', { name: /one/ })).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      server.action = () => Promise.reject(new TypeError('offline'));
+      await user.click(screen.getByRole('button', KNOWN));
+      await screen.findByRole('alert');
+      await user.click(screen.getByRole('button', { name: 'Continue' }));
+      expect(screen.getByText('What does this kanji mean?')).toBeTruthy();
+    });
+
+    it('a kanji started elsewhere cannot be skipped any more', async () => {
+      const user = userEvent.setup();
+      open(two()).action = async () => problem(409);
+      await heading();
+      await user.click(screen.getByRole('button', KNOWN));
+      expect((await screen.findByRole('alert')).textContent).toMatch(/already started/);
+      expect(screen.queryByRole('button', KNOWN)).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Continue' }));
+      await user.keyboard(' ');
+      expect(screen.getByText('What does this kanji mean?')).toBeTruthy();
+    });
+
+    it('is not offered for a kanji taught again', async () => {
+      open(sessionWith(() => [againKanji('日')]));
+      await heading();
+      expect(screen.queryByRole('button', KNOWN)).toBeNull();
+    });
   });
 
   it('a new kanji is still called new (W10-5)', async () => {

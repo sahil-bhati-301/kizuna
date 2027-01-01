@@ -42,6 +42,7 @@ const trace = (over: Partial<SnapshotTrace> & Pick<SnapshotTrace, 'itemId'>): Sn
   id: `t${String(++nextId).padStart(5, '0')}`,
   itemType: 'kanji',
   facet: 'meaning',
+  source: 'lesson',
   stage: 'young',
   state: 'graduated',
   step: 'typed',
@@ -227,6 +228,25 @@ describe('budget and limits (AC3)', () => {
     expect(plan(today, { newPerDayMax: 2 })).toEqual([]);
   });
 
+  it('a skipped kanji leaves the daily limit alone, and the next ones come (W10-6 AC4)', () => {
+    const skipped = (itemId: string) =>
+      trace({
+        ...{ itemId, startedAt: NOW, source: 'self_report', stage: 'mature', stability: 14 },
+        ...{ dueAt: ago(-14), reviewAt: ago(-14) },
+      });
+    const newKanji = (traces: readonly SnapshotTrace[], over: Partial<PlannerConfig> = CLEAR_ALL) =>
+      ids(plan(traces, over).filter((i) => i.reason === 'NEW'));
+    const offered = newKanji([]);
+    const two = offered.slice(0, 2).map(skipped);
+    expect(newKanji(two).slice(0, 3)).toEqual(offered.slice(2));
+    expect(newKanji(two)).toHaveLength(5);
+    // The same two learnt in a lesson today would leave three.
+    expect(newKanji(two.map((t) => ({ ...t, source: 'lesson' as const })))).toHaveLength(3);
+    // They count as known for the words written with them (W10-2).
+    expect(plan([], CLEAR_ALL).some((i) => i.reason === 'CONTEXT_UNLOCK')).toBe(false);
+    expect(plan(two, CLEAR_ALL).some((i) => i.reason === 'CONTEXT_UNLOCK')).toBe(true);
+  });
+
   it('no new kanji while due work exceeds twice the daily goal', () => {
     const due = (n: number) => kanji.slice(1000, 1000 + n).map((itemId) => trace({ itemId }));
     // 8.05 s each: 17 make 136.85 s, 18 make 144.9 s, against 2 × 70 s.
@@ -326,7 +346,7 @@ describe('exercises (AC4)', () => {
       ['海', 'DUE', true],
       ['日', 'NEW', false],
     ]);
-    expect(PLANNER_VERSION).toBe('planner-7');
+    expect(PLANNER_VERSION).toBe('planner-8');
   });
 
   it('leaves out what the release or the catalogue does not have', () => {

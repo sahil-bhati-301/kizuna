@@ -21,6 +21,9 @@ Next.js App Router client for Kizuna (arch §7.1). May import only contracts, dr
 - `stroke-player.ts`: a pure reducer (`playing`, `stepping`, `finished`) with the times and the places of the numbers. `StrokeOrder` has the timer and the drawing. With reduced motion it opens finished with numbers, and "Play again" shows strokes one by one without drawing them.
 - `directParts`: `depth` 1 in `ord` order, without the kanji itself. A slug such as `kvg:04eca-g2` is a shape without a character: its strokes are drawn in the whole kanji, from `detail.strokeGroups`. If that is not possible, no parts show. Names come from `useKanjiNames` (school kanji only, Q1 a).
 
+- "I already know this" (W10-6) is only on a `NEW` kanji. `RunningSession` sends it (`useMarkKnown`) and dispatches `skipped` once the server has saved it; until then nothing else on the card works, the space bar included. The buttons are `aria-disabled`, not `disabled`, to keep the focus. After a reload the server leaves the kanji out.
+- `parseStrokes` joins a part that KanjiVG draws in pieces (`kvg:part`) under the ID of its first piece, as the pipeline does (W10-6; 武).
+
 ## Kanji details (`shared/content`, W10-4)
 - `useKanjiDetail(kanji)` gives `{ detail, loading, credits }`. `detail` is null on any failure and for a kanji that is no school kanji: show the screen without it. `detail.strokes` (SVG path data in writing order, in `STROKE_VIEW_BOX`) can be null on its own. Show `credits` wherever the data is shown.
 - `library.ts` reads the index and the files; `store.ts` keeps their text in IndexedDB (`kizuna-content`) under the file's name, the index under its release. A new index removes files it does not name. Everything read, also from storage, passes `schemas.ts`; a wrong file also drops the kept index.

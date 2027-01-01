@@ -15,8 +15,10 @@ export interface SessionSummary {
   /** Exercises with at least one answer: what `firstTryCorrect` is out of. */
   readonly exercisesAnswered: number;
   readonly firstTryCorrect: number;
-  /** New kanji with at least one answer. */
+  /** New kanji with at least one answer, without those in `kanjiSkipped`. */
   readonly kanjiStarted: number;
+  /** New kanji of the plan that the learner said they knew already (W10-6). */
+  readonly kanjiSkipped: number;
   /** New words with at least one answer. */
   readonly wordsStarted: number;
   /** Kanji that left Learning in this session. */
@@ -30,6 +32,7 @@ export function summarise(
   { items }: SessionPlan,
   progress: SessionProgress,
   reviewAtOf: (item: PlannedItem) => Date | null,
+  isSkipped: (item: PlannedItem) => boolean,
 ): SessionSummary {
   const done = Object.values(progress);
   const entriesOf = (item: PlannedItem) => item.exercises.flatMap((e) => progress[e.id] ?? []);
@@ -47,7 +50,10 @@ export function summarise(
     answers: done.reduce((sum, e) => sum + e.answers, 0),
     exercisesAnswered: done.length,
     firstTryCorrect: done.filter((e) => e.firstTryCorrect).length,
-    kanjiStarted: kanjiWhere((item) => item.reason === 'NEW' && entriesOf(item).length > 0),
+    kanjiStarted: kanjiWhere(
+      (item) => item.reason === 'NEW' && !isSkipped(item) && entriesOf(item).length > 0,
+    ),
+    kanjiSkipped: kanjiWhere(isSkipped),
     wordsStarted: wordsStarted.size,
     kanjiGraduated: kanjiWhere((item) => entriesOf(item).some((e) => e.graduated)),
     items: items.map((item) => ({

@@ -72,6 +72,9 @@ function Done({ session, summary }: { session: StudySession; summary: SessionSum
     ['Right first time', `${summary.firstTryCorrect} of ${summary.exercisesAnswered}`],
     ['New kanji started', String(summary.kanjiStarted)],
     ['New words started', String(summary.wordsStarted)],
+    ...(summary.kanjiSkipped > 0
+      ? [['Kanji you already knew', String(summary.kanjiSkipped)] as const]
+      : []),
   ] as const;
   const back = summary.items.flatMap((item) =>
     item.reviewAt === null ? [] : [{ ...item, reviewAt: item.reviewAt }],

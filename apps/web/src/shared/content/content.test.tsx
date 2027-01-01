@@ -175,6 +175,28 @@ describe('parseStrokes', () => {
     );
   });
 
+  it('gives a part drawn in pieces all its strokes, under the first piece (W10-6)', () => {
+    const g = (id: string, piece: string, inside: string) =>
+      `<g id="${id}" kvg:element="弋" ${piece}>${inside}</g>`;
+    const path = '<path d="M1,1"/>';
+    // As in 武: another part is drawn in between. The second 弋 has a number of its own.
+    const svg = `<svg><g id="k">${g('a1', 'kvg:part="1"', path + path)}
+      <g id="b" kvg:element="止">${path}</g>
+      ${g('c1', 'kvg:number="2" kvg:part="1"', path)}
+      ${g('a2', 'kvg:part="2"', path)}${g('c2', 'kvg:number="2" kvg:part="2"', path)}
+      ${g('a3', 'kvg:part="3"', `<g id="d">${path}</g>`)}</g></svg>`;
+    expect(Object.fromEntries(parseStrokes(svg)!.groups)).toEqual({
+      k: [0, 1, 2, 3, 4, 5, 6],
+      a1: [0, 1, 4, 6],
+      b: [2],
+      c1: [3, 5],
+      a2: [4],
+      c2: [5],
+      a3: [6],
+      d: [6],
+    });
+  });
+
   it('takes only path data from a whole file', () => {
     expect(parseStrokes(SVG)).toEqual({ strokes: ['M1,2c3-4', 'M5,6'], groups: new Map() });
     for (const bad of ['', '<svg></svg>', SVG.slice(0, -8), '<svg><path d="url(x)"/></svg>'])

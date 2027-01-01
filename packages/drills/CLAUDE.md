@@ -1,6 +1,6 @@
 # drills: rules for Claude
 
-Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5), the order of a session (W09-2), rules checked with random learners (W09-3), the card of a new word (W10-7), teaching an item again (W10-5), the order of new kanji (W10-1), words in turn with kanji (W10-2).
+Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/specs/drills.md; grading also docs/specs/memory.md §4.3. So far: grading (W08-1), the exercises E1, E4 and E5 (W08-2), planning and starting a session (W08-3), saving answers and completing (W08-6), choosing by time, speed and workload (W09-1), repeats as practice (W09-5), the order of a session (W09-2), rules checked with random learners (W09-3), the card of a new word (W10-7), teaching an item again (W10-5), the order of new kanji (W10-1), words in turn with kanji (W10-2), skipping a known kanji (W10-6).
 
 ## Public API
 
@@ -18,6 +18,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `sequence(items, seed)` returns the exercise IDs in the order to show them. Pure; it knows nothing of the release or the traces.
 - `startSession(tx, deps, learner, { idempotencyKey, mode, budgetMinutes? })` returns `{ session, nextReviewAt }`; `getSession(tx, now, id)`. Server only, on the caller's `UserTx`. `learner` comes from `account.getStudySettings`: `apps/server` passes it in.
 - `submitAnswers(tx, deps, learner, sessionId, answers)` returns `{ outcomes, events }`; `completeSession(tx, deps, learner, sessionId)` returns `{ completedAt, summary, event }` (`event` null on a repeat). The caller emits the events in the same transaction. `judge` is the pure verdict on one answer.
+- `markKnown(tx, { clock, newId, content }, learner, kanji)`: "I already know this" (W10-6). `NotFoundError` for what is no school kanji of the release, `ConflictError` once it was started in a lesson.
 - `sessionRepo` (every method in `isolationRegistry`).
 
 ## Layout
@@ -26,6 +27,12 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 - `src/grading/` imports only its own folder and `wanakana` (rule `drills-grading-wanakana-only`; tests are exempt).
 - `src/domain/exercises/`: `content.ts` (what is read from the release index), `keys.ts` (answer keys), `options.ts` (choices), `generate.ts`, `lesson-card.ts`, `word-card.ts`, `canonical-json.ts`.
 - `src/infra/exercise-spec-repo.ts` (raw SQL), `src/schema/tables.ts` (drizzle-kit only). The store's test is `packages/persistence/test/exercise-spec.test.ts`.
+
+## Decisions (W10-6)
+
+- `planner-8`: a kanji whose trace has the source `self_report` uses up no daily limit and takes no turn against the words. Plans without such a kanji are the same as before.
+- Nothing about skipping is stored with a session. `skippedBy(traces)` works it out: `NEW` in the plan, and a `self_report` trace now. So `getSession` leaves the kanji out in every open session, on every device; the stored plan stays as it is, and late answers to it are still saved.
+- `kanjiSkipped` in the summary counts these; `kanjiStarted` leaves them out, also with an answer from another tab. Older summaries get 0. The event `SessionCompleted` has no such number.
 
 ## Decisions (W10-2)
 

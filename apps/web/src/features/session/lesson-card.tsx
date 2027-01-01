@@ -1,10 +1,19 @@
-import { Button, Card, CardContent, cn } from '@kizuna/ui';
+import { useEffect, useRef } from 'react';
+import { Alert, Button, Card, CardContent, cn } from '@kizuna/ui';
 import { useKanjiDetail } from '../../shared/content';
 import { Credits, KanjiParts, StrokeOrder } from '../kanji';
 import type { SessionItem } from './session-machine';
 import { useFocusOnMount } from './use-focus-on-mount';
 
 type LessonCardData = NonNullable<SessionItem['lessonCard']>;
+
+/** "I already know this" (W10-6). */
+interface KnownChoice {
+  readonly onKnown: () => void;
+  readonly saving: boolean;
+  /** `started`: too late, the kanji has answers already. */
+  readonly problem: 'failed' | 'started' | null;
+}
 
 /**
  * A kanji that is new or taught again, before its first question. Strokes and parts come from files
@@ -16,6 +25,7 @@ export function LessonCard({
   place,
   again,
   onContinue,
+  known,
 }: {
   card: LessonCardData;
   /** Absent for a kanji taught again and in older sessions. */
@@ -23,8 +33,16 @@ export function LessonCard({
   /** The learner has met it before and keeps missing it. */
   again: boolean;
   onContinue: () => void;
+  /** Only for a new kanji. */
+  known?: KnownChoice | undefined;
 }) {
   const heading = useFocusOnMount<HTMLHeadingElement>();
+  const problem = known?.problem;
+  const continueButton = useRef<HTMLButtonElement>(null);
+  // Its own button goes away then, and would take the focus with it.
+  useEffect(() => {
+    if (problem === 'started') continueButton.current?.focus();
+  }, [problem]);
   const { detail, credits } = useKanjiDetail(card.kanji);
   const strokes = detail?.strokes;
   return (
@@ -105,10 +123,34 @@ export function LessonCard({
             <Credits credits={credits} />
           </>
         ) : null}
-        <div className="sticky bottom-0 -mx-6 mt-auto flex flex-col bg-card px-6 pb-6 pt-3">
-          <Button size="lg" onClick={onContinue}>
+        <div className="sticky bottom-0 -mx-6 mt-auto flex flex-col gap-2 bg-card px-6 pb-6 pt-3">
+          {problem ? (
+            <Alert tone="error">
+              {problem === 'started'
+                ? 'You have already started this kanji, so you cannot skip it. Please go on with the lesson.'
+                : 'We could not save that. Try again, or go on with the lesson.'}
+            </Alert>
+          ) : null}
+          {/* Not `disabled` while saving: that would take the focus away. */}
+          <Button
+            ref={continueButton}
+            size="lg"
+            onClick={onContinue}
+            aria-disabled={known?.saving}
+            className="aria-disabled:opacity-50"
+          >
             Continue
           </Button>
+          {known && problem !== 'started' ? (
+            <Button
+              variant="ghost"
+              onClick={known.onKnown}
+              aria-disabled={known.saving}
+              className="aria-disabled:opacity-50"
+            >
+              {known.saving ? 'Saving…' : 'I already know this'}
+            </Button>
+          ) : null}
         </div>
       </CardContent>
     </Card>

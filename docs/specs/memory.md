@@ -101,6 +101,7 @@ Belief about current recall:                 R_now ~ Beta(α = R·κ, β = (1 �
   - lower it if a visually similar known kanji is fragile (interference risk).
 - Uses: placement, ordering new items ("easy wins" in the first week), expected values for first reviews in residuals. → arch §4.5
 - v1 start (no placement test): every learner starts at lesson 1; each lesson item has an "I already know this" button. A skipped item gets a conservative trace (S ≈ 14 days, `source=self_report`, `n_eff = 0`) and is verified on its first review. → arch §4.5
+  - Built in W10-6: graduated from the start, D as after a right first answer. It does not use up the daily limit of new kanji. An answer from before the start is saved with `counts_for_scheduling = false`.
 - Placement test (Phase 3), about 3 minutes: → arch §4.5
   - Adaptive over frequency bands; learner self-reports "know it?"; a sample is verified.
   - Inferred-known kanji get conservative traces (S ≈ 14–21 days, `source=placement`, `n_eff = 0`).

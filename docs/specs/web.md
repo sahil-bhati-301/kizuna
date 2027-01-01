@@ -165,7 +165,7 @@ No fake urgency; no streak-loss upsells; a clear "done for today" state; opt-in 
 | `GET /v1/progress/map?scope=jlpt:N4` | Per-kanji stages for the kanji map |
 | `GET /v1/progress/stats` | Retention, forecast, activity calendar, skill profile |
 | `GET /v1/items/{type}/{id}` | Personal overlay: traces, history, confusions |
-| `POST /v1/items/{type}/{id}/actions` | Suspend, resume, reset, add synonym, report an issue |
+| `POST /v1/items/{type}/{id}/actions` | `known`: skip the lesson of a kanji (W10-6). Later: suspend, resume, reset, add synonym, report an issue |
 | `GET /v1/insights` · `GET /v1/insights/{id}` | Knots with evidence and experiment results |
 | `POST /v1/insights/{id}/feedback` | "Not right" or "helpful" |
 | `GET /v1/achievements` | Unlocked achievements and progress towards the rest |

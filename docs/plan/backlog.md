@@ -85,7 +85,7 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W07-2 review) memory: an answer, or a duplicate, on a `new` or `suspended` trace throws and fails its whole batch. Unreachable today; decide the outcome before any command can suspend a trace.
 - (W07-2 review) memory: event payloads take `userId` from the `learner` argument while rows take it from `app.user_id`. Check that they match, or read both from one place.
 - (W07 planning) memory: the 28-day acceptance window and 7-day session expiry belong to `drills` (W08-3); `recordReviews` trusts its caller for them.
-- (W07-3) memory: a self-report, placement or import trace starts with a `lastReviewAt`; an answer clamped to before it would make ts-fsrs throw on negative days. Decide (leave out or clamp) in the first WP that creates such a trace (W10). Planned: W10-6.
+- (W07-3) memory: a self-report, placement or import trace starts with a `lastReviewAt`; an answer clamped to before it would make ts-fsrs throw on negative days. Decide (leave out or clamp) in the first WP that creates such a trace (W10). Done: W10-6 (left out, and saved as not counting).
 - (W07-4 review) content: `@kizuna/memory` now loads `drizzle-orm/pg-core` at run time through the index of `@kizuna/content` (about 0.25 s at import, also in `sim`). Give `content` a light entry point for the release index and its queries.
 - (W07-4 review) memory: one `new` or `suspended` trace makes `getSnapshot` throw for that user. Unreachable today; decide with the W07-2 line on suspended traces.
 - (W07-4 review) memory: `kanjiMastery` scans all of the learner's traces on every call. Index them once for group mastery (W13).
@@ -120,3 +120,4 @@ Out-of-scope finds go here, not into code. One line each, with the WP that found
 - (W10-2 review) drills and web: two entries with the same spelling (音 as おと and ね) count as unrelated, so a question about one can stand next to the other. The meaning question of such a word shows its reading. Decide whether equal spelling counts as related in `sequence` and `putBack`.
 - (W10-3) web: 22 rare parts, such as 龶 and 戋 (42 kanji), are not in the web font, so the device's own font shows them, or an empty box where it has none. Draw them from the strokes, as parts without a character already are.
 - (W10-3) web: the credits name each source with its licence; the full notices are only in the link's tooltip. Show them in full on the `/credits` page (§7.1).
+- (W10-6 review) memory: kanji skipped on one day with "I already know this" all come due together 14 days later. Somebody who skips many could land in catch-up, without new kanji for some days. Decide whether to spread the dates, as §4.5 does for placement.

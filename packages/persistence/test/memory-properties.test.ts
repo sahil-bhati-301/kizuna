@@ -19,6 +19,7 @@ import {
   FACET_FAMILIES,
   recordReviews,
   SCHEDULER_VERSION,
+  startKnownTrace,
   startTrace,
   startTraces,
   type Facet,
@@ -83,6 +84,8 @@ interface Learning {
   /** One trace per facet. */
   readonly facets: readonly Facet[];
   readonly retention: number | undefined;
+  /** The traces start with "I already know this" instead of a lesson (W10-6). */
+  readonly known: boolean;
 }
 
 /** Often 0: equal times are where the order of the answers is easiest to get wrong. */
@@ -116,6 +119,7 @@ const learning = (traces: number): fc.Arbitrary<Learning> =>
   fc.record({
     facets: fc.array(fc.constantFrom(...FACET_FAMILIES), { minLength: 2, maxLength: traces }),
     retention: fc.constantFrom(undefined, 0.8, 0.95),
+    known: fc.boolean(),
   });
 
 /** AC3: 2 to 8 answers on 2 or 3 traces, each delivered once or more, in batches one by one. */
@@ -266,7 +270,7 @@ describe.skipIf(reason !== undefined)('memory properties (W07-5)', () => {
     readonly traces: readonly string[];
   }
   /** A new user whose lesson at T0 starts one trace per facet. */
-  const newUser = async ({ facets, retention }: Learning): Promise<User> => {
+  const newUser = async ({ facets, retention, known }: Learning): Promise<User> => {
     const learner = { userId: randomUUID(), retention, learningDay };
     const items = facets.map((facet, i) => ({
       itemType: 'kanji' as const,
@@ -274,7 +278,7 @@ describe.skipIf(reason !== undefined)('memory properties (W07-5)', () => {
       facet,
     }));
     const { created } = await as(learner.userId, (tx) =>
-      startTraces(tx, depsAt(T0), learner, items),
+      startTraces(tx, depsAt(T0), learner, items, known ? { source: 'self_report' } : {}),
     );
     return { learner, traces: created.map((c) => c.id) };
   };
@@ -389,7 +393,7 @@ describe.skipIf(reason !== undefined)('memory properties (W07-5)', () => {
       expect(e).toMatchObject({
         occurred_at: at,
         mode: from.mode,
-        counts_for_scheduling: from.mode === 'typed' && !from.practice,
+        counts_for_scheduling: from.mode === 'typed' && !from.practice && !(who.known && at < T0),
         correct: from.result === 'correct',
         grade: gradeOf(from),
       });
@@ -403,15 +407,18 @@ describe.skipIf(reason !== undefined)('memory properties (W07-5)', () => {
     for (const [i, family] of who.facets.entries()) {
       const mine = saved.filter((a) => a.trace === i);
       const context = { family, retention: who.retention, learningDay };
-      const pure = mine.reduce(
-        (t, a) =>
-          applyAnswer(
-            t,
-            { mode: a.mode, practice: a.practice, grade: gradeOf(a), at: a.at },
-            context,
-          ).trace,
-        startTrace(T0, { learningDay }),
-      );
+      // An answer from before "I already know this" is saved, but moves nothing (W10-6 AC5).
+      const pure = mine
+        .filter((a) => !(who.known && a.at < T0))
+        .reduce(
+          (t, a) =>
+            applyAnswer(
+              t,
+              { mode: a.mode, practice: a.practice, grade: gradeOf(a), at: a.at },
+              context,
+            ).trace,
+          who.known ? startKnownTrace(T0, context) : startTrace(T0, { learningDay }),
+        );
       expect(traces[i]!.columns).toMatchObject({
         state: pure.state === 'graduated' ? 'review' : 'learning',
         learning_step: pure.step,

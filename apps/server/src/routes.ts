@@ -5,6 +5,7 @@ import {
   getMeRoute,
   getSessionRoute,
   healthRoute,
+  itemActionRoute,
   readyRoute,
   startSessionRoute,
   type startSessionBodySchema,
@@ -16,6 +17,7 @@ import {
 import {
   completeSession,
   getSession,
+  markKnown,
   startSession,
   submitAnswers,
   type SessionView,
@@ -185,6 +187,17 @@ export function createHandlers(deps: HandlerDeps): Record<string, RouteHandler> 
         return r;
       });
       return { completedAt: completedAt.toISOString(), summary };
+    },
+    [itemActionRoute.operationId]: async (request) => {
+      const ctx = requireUser(request.ctx);
+      const content = loadedContent();
+      const { id } = request.params as { id: string };
+      // The Idempotency-Key needs no storing: a second request finds the trace of the first.
+      await runCommand(command, ctx, async (tx) => {
+        const learner = { userId: ctx.userId, ...(await getStudySettings(tx)) };
+        await markKnown(tx, { ...deps, content }, learner, id);
+      });
+      return { status: 'known' };
     },
     [getContentReleaseRoute.operationId]: async (request) => {
       requireUser(request.ctx);

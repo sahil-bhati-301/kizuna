@@ -14,6 +14,7 @@ export type { FacetFamily, FamilyParams } from './domain/params.js';
 export { scheduleTyped, retrievability, nextInterval } from './domain/schedule.js';
 export type { FsrsMemory, ScheduleOptions } from './domain/schedule.js';
 export { startTrace, applyAnswer } from './domain/learning.js';
+export { startKnownTrace, KNOWN_STABILITY_DAYS } from './domain/known-trace.js';
 export type {
   Trace,
   TraceState,

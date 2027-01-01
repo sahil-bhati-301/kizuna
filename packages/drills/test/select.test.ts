@@ -433,6 +433,8 @@ describe('selectItems: the workload (AC3, AC5, AC6)', () => {
       known({ ...later, startedAt: before(day(0)) }),
       known({ ...later, startedAt: day(0), itemType: 'word', facet: 'word_meaning' }),
       known({ ...later, startedAt: day(0), facet: 'reading_on' }),
+      // Skipped with "I already know this" (W10-6 Q1a).
+      known({ ...later, startedAt: day(0), source: 'self_report' }),
     ];
     expect(newIn(select(traces, kanji(9), { newPerDayMax: 3 }))).toBe(2);
     expect(newIn(select(traces, kanji(9), { newPerDayMax: 0 }))).toBe(0);
@@ -468,6 +470,7 @@ describe('selectItems: new kanji and new words take turns (W10-2 AC2)', () => {
     known({ startedAt, reviewAt: day(60), ...over });
   const startedWord = (startedAt: Date, itemId: string, facet: Known['facet'] = 'context') =>
     started(startedAt, { itemType: 'word', itemId, facet });
+  const SKIPPED = { source: 'self_report' } as const;
   /** The last thing to start was a kanji, so the first turn is a word's. */
   const WORD_FIRST = () => [started(day(-1))];
 
@@ -503,6 +506,12 @@ describe('selectItems: new kanji and new words take turns (W10-2 AC2)', () => {
     ['nothing has started yet', () => [], 'K'],
     ['only a kanji, long ago', () => [started(day(-90))], 'W'],
     ['only a word', () => [startedWord(day(-1), 'a')], 'K'],
+    ['only a skipped kanji, which had no lesson', () => [started(day(0), SKIPPED)], 'K'],
+    [
+      'skipped kanji take no turn, and do not hide the day before (W10-6)',
+      () => [started(day(-1)), started(day(0), SKIPPED), started(day(0), SKIPPED)],
+      'W',
+    ],
     ['one of each', () => [started(day(-1)), startedWord(day(-1), 'a')], 'K'],
     [
       'two kanji and a word',
@@ -873,6 +882,7 @@ describe('time to plan (AC6)', () => {
       itemType,
       itemId,
       facet,
+      source: 'lesson',
       stage: 'mature',
       state: i % 600 === 0 ? 'learning' : 'graduated',
       step: 'typed',

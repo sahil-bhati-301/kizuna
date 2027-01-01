@@ -18,10 +18,10 @@ Memory traces, FSRS scheduling and trace stages (arch §2.2, §4.1–§4.3, §4.
 
 ## Commands (W07-2, server only; on the caller's `UserTx`)
 
-- `startTraces(tx, deps, learner, items, { sessionId? })` returns `{ created, existing }`, each in `items` order: one Learning trace per item and facet, one `lesson` exposure per `(itemType, itemId)` with a new trace. Existing traces are untouched. Inserts run in sorted order (no deadlock).
+- `startTraces(tx, deps, learner, items, { sessionId?, source? })` returns `{ created, existing }`, each in `items` order and with the trace's `source`: one Learning trace per item and facet, one `lesson` exposure per `(itemType, itemId)` with a new trace. Existing traces are untouched. Inserts run in sorted order (no deadlock).
 - `recordReviews(tx, deps, learner, batch)` returns `{ outcomes, events }`: outcomes in batch order (`recorded`, `duplicate`, `unknown_trace`), events (`ReviewRecorded`, `TraceStageChanged`) in apply order. The caller emits the events in the same transaction. `deps.engineVersions` names the other components; memory adds `scheduler`.
 - Each saved outcome of `recordReviews` also has `graduated` (this answer moved the trace out of Learning; false for a duplicate) and `reviewAt` (W08-6).
-- `getSnapshot(tx, now, { learningDay, retention? })` returns `{ traces }`: every trace with stage, `state`, Learning `step`, `startedAt`, `dueAt`, `reviewAt`, `stability` and belief, in one query (three when something is due). `missedDays` (W10-5) is worked out only for due traces, else 0. Plan by and show `reviewAt` (W08-3 Q1a): in Learning the rule-based date, after graduation the moment recall falls to the target, and never before the learning day after the last typed answer that counts (W09-1). The stored `dueAt` can differ by days. The rule itself, `reviewAt(trace, family, retention, learningDay)`, is exported for tests and the simulation (W09-3).
+- `getSnapshot(tx, now, { learningDay, retention? })` returns `{ traces }`: every trace with `source`, stage, `state`, Learning `step`, `startedAt`, `dueAt`, `reviewAt`, `stability` and belief, in one query (three when something is due). `missedDays` (W10-5) is worked out only for due traces, else 0. Plan by and show `reviewAt` (W08-3 Q1a): in Learning the rule-based date, after graduation the moment recall falls to the target, and never before the learning day after the last typed answer that counts (W09-1). The stored `dueAt` can differ by days. The rule itself, `reviewAt(trace, family, retention, learningDay)`, is exported for tests and the simulation (W09-3).
 - `getAnswerSpeeds(tx)` returns `AnswerSpeed[]` (`{ exerciseType, mode, seconds }`): the learner's median answer time per exercise type and input, only for kinds with 20 or more usable answers. One query. `medianSeconds(latenciesMs)` is the pure part, null below 20 (W09-1).
 - `recordReviews` adds evidence (`n_eff`, `n_eff_at`) for each new answer, late ones included; a rebuild never recomputes it. `startTraces` sets `prior_p`.
 - Lock order, never to be changed in one place only: engine version set, traces by ID, keys ascending, then apply (clamped time, then batch order). Read further traces with `getByIds`, which takes no lock.
@@ -51,6 +51,11 @@ Every method takes a `UserTx`, scopes by `app.user_id` and is in `isolationRegis
 - `src/schema/tables.ts`: Drizzle source of the `memory` schema, read only by drizzle-kit.
 - `src/domain/__golden__/`: byte-exact `toMatchFileSnapshot` goldens, excluded from Prettier. Regenerate only on an intentional ts-fsrs or parameter change.
 - `src/index.ts` is the only entry; `src/exports.test.ts` pins its runtime export list.
+
+## Decisions (W10-6)
+
+- `startTraces` with `source: 'self_report'` ("I already know this") uses `startKnownTrace`: graduated, S of 14 days (`KNOWN_STABILITY_DAYS`), D as after a right first answer, no answers and no evidence, due when recall reaches the target. It writes the same `lesson` exposure, at the trace's `created_at`, so it starts no count of missed days.
+- `isBeforeStart(creationState, at)`: an answer from before the time of a creation state that has a memory. It is saved with `counts_for_scheduling = false` and null `pre_*`/`post_*`, adds evidence, and never moves the schedule; a replay leaves it out too. It looks at the creation state only, so the order of arrival plays no part. Placement and import (Phase 3) get the same rule. A lesson trace has no such moment: its first answer may be older than the trace.
 
 ## Decisions (W10-5)
 

@@ -8,12 +8,16 @@ import {
 import type { UserTx } from '@kizuna/kernel/db';
 import { getSnapshot, type Learner } from '@kizuna/memory';
 import { itemKey } from '../domain/select.js';
+import { skippedBy } from '../domain/skipped.js';
 import { summarise, type SessionSummary } from '../domain/summary.js';
 import { canResume } from '../domain/windows.js';
 import { sessionRepo } from '../infra/session-repo.js';
 
 /** Payload of `SessionCompleted` (schema in @kizuna/contracts, schemaVersion 1). Times are ISO. */
-export interface SessionCompletedPayload extends Omit<SessionSummary, 'items' | 'wordsStarted'> {
+export interface SessionCompletedPayload extends Omit<
+  SessionSummary,
+  'items' | 'wordsStarted' | 'kanjiSkipped'
+> {
   readonly userId: string;
   readonly sessionId: string;
   readonly mode: 'daily';
@@ -44,8 +48,12 @@ export async function completeSession(
   if (session.completedAt && session.summary)
     return {
       completedAt: session.completedAt,
-      // A summary stored before W10-2 has no `wordsStarted`.
-      summary: { ...session.summary, wordsStarted: session.summary.wordsStarted ?? 0 },
+      // Older summaries have no `wordsStarted` (before W10-2) or `kanjiSkipped` (before W10-6).
+      summary: {
+        ...session.summary,
+        wordsStarted: session.summary.wordsStarted ?? 0,
+        kanjiSkipped: session.summary.kanjiSkipped ?? 0,
+      },
       event: null,
     };
   const now = deps.clock.now();
@@ -58,6 +66,7 @@ export async function completeSession(
     session.plan,
     session.progress,
     (item) => reviewAt.get(itemKey(item)) ?? null,
+    skippedBy(traces),
   );
   await sessionRepo.complete(tx, session.id, now, summary);
 

@@ -1,10 +1,9 @@
 # STATUS
 
-Phase 1 · Week W10 (Curriculum and lessons): W10-7, W10-5, W10-1, W10-2, W10-4 and W10-3 done, one WP to go · Updated: W10-3 (2027-01-01)
+Phase 1 · Week W10 (Curriculum and lessons): all 7 WPs done · Updated: W10-6 (2027-01-01)
 
 ## Next step
-- Next: W10-6 (docs/plan/wp/W10-6.md), the last one of W10, in its own session.
-- The owner asked for all W10 jobs, merged one by one as they finish, with every recommended option taken (2026-12-31). Merge without asking once the checks pass.
+- Next: the W10 review (/retro W10) and the W11 plan (/plan-week W11). The owner has not asked for either yet: wait for it.
 - The workload gate passes on all three parts since W10-2 (95% within time, recall 88%, 387 kanji) and **blocks CI**. The brake went from 45% to 35% for it, which costs about 13% of the new kanji. Without the assumption of ADR-0003 recall is 75%. Figures: docs/plan/adr/ADR-0002-launch-facet-set.md, last update.
 - Staging goes live in W15 (docs/runbooks/staging.md); until then the owner tests locally (docs/runbooks/local.md).
 
@@ -18,12 +17,13 @@ Phase 1 · Week W10 (Curriculum and lessons): W10-7, W10-5, W10-1, W10-2, W10-4 
 - `memory`: `startTraces`, `recordReviews`, `getSnapshot`, `getAnswerSpeeds`. Lock order in `recordReviews`: engine version set, traces by ID, keys ascending. Check IDs and dates before calling; a trace ID that is not a UUID fails the whole batch.
 - `drills`: `selectItems` (pure, `domain/select.ts`), `planSession` (pure, `domain/planner.ts`), `sequence` (pure, `domain/sequence.ts`), `startSession`, `getSession`, `submitAnswers`, `completeSession`; `grade` in `drills/grading`. Session screen: apps/web `features/session`; the reducer puts a miss back. Browser test: apps/web/e2e/session.spec.ts.
 - `drills` may import `memory`, `content` and `kernel`, not `account`; `apps/server` passes in retention, goal, daily limit and learning days.
-- Planner: `PLANNER_VERSION` is `planner-7`; golden plans change only with a new version. A failed property test prints how to repeat it (packages/drills/CLAUDE.md). The simulated learners' values are fixed; a change needs an ADR.
+- Planner: `PLANNER_VERSION` is `planner-8`; golden plans change only with a new version. A failed property test prints how to repeat it (packages/drills/CLAUDE.md). The simulated learners' values are fixed; a change needs an ADR.
 - Word card (W10-7): `buildWordCard`, `PlannedItem.wordCard` on one item of a new word, `WORD_CARD_SECONDS`; words are offered since W10-2.
 - New kanji (W10-1): `defaultTrack`, `offerNew`; `lesson` on each new item of a session, for the lesson screen. After a change of the track run `pnpm sim:snapshot`.
 - Words (W10-2): `curriculumWords`, `waitingWords`, `offerWords`, `isCurriculumWord` (for `kanjiMastery`); turns in `selectItems`; `wordsStarted` in the summary.
 - Kanji details (W10-4): `useKanjiDetail(kanji)` in apps/web `shared/content`, from the files of `pnpm content:load`; `GET /v1/content/release`. Null details are normal; show `credits` with the data.
 - Lesson screen (W10-3): `features/kanji` in apps/web; late files must move nothing on the card (apps/web/CLAUDE.md, "Lesson card").
+- Skipping a kanji (W10-6): `markKnown`, `startTraces` with `source: 'self_report'`, `SnapshotTrace.source`, `skippedBy`, `itemActionRoute`. Further item actions (W13-3) go on the same route.
 - Teaching again (W10-5): `SnapshotTrace.missedDays`, reason `RETEACH`, `RETEACH_AFTER_DAYS`; the card is a `lesson` exposure. Report the gate with and without `--reteach 0`.
 - Auth: `requireUser(ctx)` gives `ctx.userId` and `ctx.tz`.
 
