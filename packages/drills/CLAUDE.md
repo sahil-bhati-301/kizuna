@@ -5,7 +5,7 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 ## Public API
 
 - `@kizuna/drills/grading` (`src/grading/index.ts`) and `@kizuna/drills/session` (`src/session/index.ts`): the only entries `apps/web` may import. `@kizuna/drills` (`src/index.ts`) re-exports both.
-- `drills/session` (W11-1), for the session screen and `sim`: `SessionStep`, `REPEAT_AFTER`, `returns(step, correct)`, `putBack(missed, rest, isRelated?)`, `paceNext({ waiting, recent, last, lastWasEasier, isRelated })`. All pure. The caller says what is related.
+- `drills/session` (W11-1), for the session screen and `sim`: `SessionStep`, `REPEAT_AFTER`, `returns(step, correct)`, `putBack(missed, rest, isRelated?)`, `paceNext({ waiting, recent, shown, lastWasEasier, isRelated })`. All pure. The caller says what is related.
 - `grade(key, response)` returns `{ result, normalised, matched, typoTolerated }`. Pure, deterministic and total: any string gives a result, nothing throws. The browser uses it for instant feedback; the server's decision counts.
 - `kanaWhileTyping(text)`: what a reading field shows after a key was typed. Romaji becomes hiragana as in `grade`; what waits for a vowel at the end (`k`, `n`, `nn`, `tch`) stays. The field (W11-2) must use it, never WanaKana's `IMEMode`.
 - Types `AnswerKey` (`meaning`, `reading`, `choice`), `AnswerResponse`, `GradeResult`, `GradedAnswer`. Key texts are raw; `matched` is the raw entry.
@@ -35,8 +35,8 @@ Session planning, exercises and grading (arch §2.2, §6). Spec digest: docs/spe
 
 - A second try on the spot (`attempt` 2 or more) is practice in every state (`isPractice`): the first answer, `alt_valid`, has already counted as missed. Only `n_eff` takes note of it.
 - After a second try the question comes back like any missed one, also if the second try was right (Q1a): a new word leaves Learning only with a right first answer.
-- Pacing (Q2a): with fewer than 70% of the last 8 first showings right, `paceNext` brings the easiest ready review to the front, at most every second question. The two easiest stay for the end. It never separates a card from its question; call it only after feedback.
-- `planner-10`: `PlannedItem.recall` is what `sequence` gets; nothing else in a plan changed. It is part of `textsSha256` in the golden plans, unrounded.
+- Pacing (Q2a): with fewer than 70% of the last 8 first showings right, `paceNext` brings the easiest ready review to the front, at most every second question. The two easiest stay for the end. It never separates a card from its question, and never brings a question closer than five others to a related one, shown or waiting; taking one out can still shorten a gap behind it by one. Call it only after feedback.
+- `planner-10`: `PlannedItem.recall` is what `sequence` gets; nothing else in a plan changed. It is part of `textsSha256` in the golden plans, rounded to four decimals, so that it is the same with every version of Node.
 
 ## Decisions (W11-5)
 

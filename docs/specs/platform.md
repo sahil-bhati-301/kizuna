@@ -153,7 +153,7 @@ packages/<module>/src/
 
 - `domain/` imports nothing from `infra/`.
 - Modules import each other only through `index.ts`.
-- `apps/web` may import only `contracts`, `drills/grading`, `content` types and `ui`.
+- `apps/web` may import only `contracts`, `drills/grading`, `drills/session`, `content` types and `ui`.
 - Migrations live with the module that owns the schema.
 
 → arch §8.2

@@ -25,7 +25,7 @@ Synthetic learners for simulation and benchmarks (arch §8.2, §8.6). **Dev and 
 ## Decisions (W11-1)
 - Putting a missed question back comes from `drills/session`; the gate gave exactly the same output before and after the move.
 - Cards are steps (`input: 'card'`) right before their question, as on the session screen, because `paceNext` looks at them. That alone changed no figure either.
-- Pacing is on, as in the app. Seed 20260302, 200 learners, without and with it: within the goal 95.0% and 96.0%, due reviews right 88.4% and 88.4%, middle learner 386.5 and 388 kanji. The other two seeds pass too (95.5%, 94.0%). The differences are within chance: another order gives the same random numbers to other questions, which is also why the golden changed.
+- Pacing is on, as in the app. Seed 20260302, 200 learners, without and with it: within the goal 95.0% and 94.5%, due reviews right 88.4% and 88.4%, middle learner 386.5 and 386.5 kanji. The other two seeds pass too (95.5%, 93.5%). The differences are within chance: another order gives the same random numbers to other questions, which is also why the golden changed.
 - The second try after another real reading is not simulated: simulated answers are only right, wrong or "I don't know".
 
 ## Ground-truth model (W04-2 Q1a, Q5; W09-6 Q1a; deliberately not FSRS)

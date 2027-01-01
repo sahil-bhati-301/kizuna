@@ -122,7 +122,7 @@ export function planSession(
   const learnt = new Set(traces.filter((t) => t.facet === 'meaning').map((t) => t.itemId));
   const graduatedIds = new Set(traces.filter((t) => t.state === 'graduated').map((t) => t.id));
   const recallOf = new Map(
-    traces.map((t) => [t.id, t.state === 'learning' ? LEARNING_RECALL : t.belief.recall]),
+    traces.map((t) => [t.id, t.state === 'learning' ? LEARNING_RECALL : rounded(t.belief.recall)]),
   );
   let known = traces
     .filter((t) => canAsk(content, EXERCISE_TYPE[t.facet], t.itemId))
@@ -234,6 +234,9 @@ function withWordCards(
     first.has(item) ? { ...item, wordCard: buildWordCard(content, item.itemId) } : item,
   );
 }
+
+/** Four decimals: enough to compare, and the same with every version of Node. */
+const rounded = (recall: number) => Math.round(recall * 10_000) / 10_000;
 
 /** What `sequence` has to know about an item. */
 function sequenceItemOf(

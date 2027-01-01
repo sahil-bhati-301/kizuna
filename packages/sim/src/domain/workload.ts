@@ -387,6 +387,7 @@ export function simulateLearner(
     });
     /** For `paceNext`, as on the session screen (W11-1). */
     const recent: boolean[] = [];
+    const shown: (typeof steps)[number][] = [];
     let isEasier = false;
     const items: DayItem[] = [];
     const newKanji = new Set<string>();
@@ -466,10 +467,11 @@ export function simulateLearner(
       });
       elapsed += latencyMs;
       if (!repeat) recent.push(correct);
+      shown.push(question!);
       ({ waiting: steps, easier: isEasier } = paceNext({
         waiting: returns(question!, correct) ? putBack(question!, rest, isRelated) : rest,
         recent,
-        last: question!,
+        shown,
         lastWasEasier: isEasier,
         isRelated,
       }));

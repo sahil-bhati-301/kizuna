@@ -800,7 +800,7 @@ Adaptive kanji-learning SaaS. TypeScript modular monolith: pnpm + Turborepo, Fas
 - domain/ is pure: no I/O, no Date.now(), no Math.random(); clock and RNG are injected.
 - No cross-schema joins in application code. Every user-scoped query takes ctx and runs under RLS.
 - State-changing commands: one transaction, events written to the outbox in it; handlers are idempotent by event ID.
-- apps/web may import only contracts, drills/grading, content types and ui.
+- apps/web may import only contracts, drills/grading, drills/session, content types and ui.
 
 ## Working rules
 - One WP per session. Stay inside the WP's declared packages; anything else is a listed deviation.

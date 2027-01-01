@@ -56,14 +56,18 @@ export function Question({
           ) : null}
         </h1>
         {firstTry ? (
-          <p className="rounded-md bg-muted p-3 text-center">
+          <p id="second-try" className="rounded-md bg-muted p-3 text-center">
             <SecondTry firstTry={firstTry} />
           </p>
         ) : null}
         {spec.input === 'choice' ? (
           <Choices options={spec.options} onAnswer={onAnswer} />
         ) : (
-          <TypedAnswer isReading={spec.type === 'E4'} onAnswer={onAnswer} />
+          <TypedAnswer
+            isReading={spec.type === 'E4'}
+            isSecondTry={!!firstTry}
+            onAnswer={onAnswer}
+          />
         )}
         <Button variant="ghost" onClick={() => onAnswer({ kind: 'dont_know' })}>
           I don’t know
@@ -110,7 +114,15 @@ function Choices({ options, onAnswer }: { options: Options; onAnswer: Answer }) 
   );
 }
 
-function TypedAnswer({ isReading, onAnswer }: { isReading: boolean; onAnswer: Answer }) {
+function TypedAnswer({
+  isReading,
+  isSecondTry,
+  onAnswer,
+}: {
+  isReading: boolean;
+  isSecondTry: boolean;
+  onAnswer: Answer;
+}) {
   const [text, setText] = useState('');
   const [isEmpty, setIsEmpty] = useState(false);
   const field = useFocusOnMount<HTMLInputElement>();
@@ -145,7 +157,7 @@ function TypedAnswer({ isReading, onAnswer }: { isReading: boolean; onAnswer: An
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="done"
-          aria-describedby="question answer-hint"
+          aria-describedby={`question ${isSecondTry ? 'second-try ' : ''}answer-hint`}
           className="h-12 text-lg"
         />
         <p id="answer-hint" role="status" className="mt-1 min-h-5 text-sm text-muted-foreground">

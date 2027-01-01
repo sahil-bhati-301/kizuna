@@ -155,7 +155,7 @@
         },
         "catchUp": false
       },
-      "textsSha256": "456d185fc8b934529f55bbc6dd2d93686ff02c6591493f88480258f9142c2fe3"
+      "textsSha256": "6d63feced24d24678075ccc961ef6275d786db08e5a4e38bc50a0cb75ba581c9"
     },
     "after a week away": {
       "items": [
@@ -281,7 +281,7 @@
         },
         "catchUp": false
       },
-      "textsSha256": "88ba5dd1bcdf0a34cba3e20b9e17747282751b3ad11288acf5f26b1ddaade260"
+      "textsSha256": "ca79463c045e14e70b3836af8d3f7dd817c1ad4c69c48909662ee62cf3f7ca97"
     },
     "catch-up": {
       "items": [
@@ -369,7 +369,7 @@
         },
         "catchUp": true
       },
-      "textsSha256": "e9152bacb1430675c4b2254e579a89a6613cd22f60639dedfae6215ecd1da170"
+      "textsSha256": "ca68478a35eece0e0a0fe44411b36cc60414375ff029a7a724c46c1c4a0dbf1d"
     },
     "clear all due": {
       "items": [
@@ -881,7 +881,7 @@
         },
         "catchUp": false
       },
-      "textsSha256": "a22ae882b1c27390b462d0973763302a9b0022dc1e08ea972bcee9a71625ade0"
+      "textsSha256": "bfd4914c4fd8f647755291850e2db4a0262dde029e969e2be47e72434e7bae03"
     },
     "words and kanji mixed": {
       "items": [
@@ -947,7 +947,7 @@
         },
         "catchUp": false
       },
-      "textsSha256": "415f9b01f6ca8058900d930fddb5143d15197a56ebed1693d7f37029449ac84e"
+      "textsSha256": "c623fa8b698fb4bc8371baf2d5406ec413d989eac5e1f5c82e683443fd83c8f7"
     }
   }
 }

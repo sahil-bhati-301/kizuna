@@ -41,7 +41,7 @@ const ENOUGH = answers('wrrwrrrr');
 const pace = (
   waiting: readonly Named[],
   over: Partial<Parameters<typeof paceNext<Named>>[0]> = {},
-) => paceNext({ waiting, recent: LOW, last: null, lastWasEasier: false, isRelated, ...over });
+) => paceNext({ waiting, recent: LOW, shown: [], lastWasEasier: false, isRelated, ...over });
 const expectUnchanged = (result: ReturnType<typeof pace>, waiting: readonly Named[]) => {
   expect(names(result.waiting)).toEqual(names(waiting));
   expect(result.easier).toBe(false);
@@ -164,8 +164,28 @@ describe('paceNext: what is ready', () => {
       ...[review('c', 0.5), review('y', 0.9), review('z', 0.95)],
     ];
     const last = review('last', 0.5, 'ab');
-    expect(names(pace(waiting, { last }).waiting)).toEqual(['c', 'a', 'b', 'y', 'z']);
-    expect(names(pace(waiting, { last: review('last', 0.5) }).waiting)[0]).toBe('b');
+    expect(names(pace(waiting, { shown: [last] }).waiting)).toEqual(['c', 'a', 'b', 'y', 'z']);
+    expect(names(pace(waiting, { shown: [review('last', 0.5)] }).waiting)[0]).toBe('b');
+  });
+
+  it('not with fewer than five others after a related one, unless it is next anyway', () => {
+    const waiting = [
+      ...[review('a', 0.3), review('b', 0.8, 'a'), review('c', 0.5)],
+      ...[review('y', 0.9), review('z', 0.95)],
+    ];
+    const others = [1, 2, 3, 4].map((n) => review(`s${n}`, 0.5));
+    const word = review('w', 0.5, 'ab');
+    expect(names(pace(waiting, { shown: [word, ...others] }).waiting)[0]).toBe('c');
+    const shown = [word, ...others, review('s5', 0.5)];
+    expect(names(pace(waiting, { shown }).waiting)[0]).toBe('b');
+  });
+
+  it('not closer before a related one that waits', () => {
+    const waiting = [
+      ...[review('o', 0.1), review('w', 0.2, 'ab'), review('p', 0.1), review('q', 0.1)],
+      ...[review('b', 0.8, 'a'), review('c', 0.5), review('y', 0.9), review('z', 0.95)],
+    ];
+    expect(names(pace(waiting).waiting)[0]).toBe('c');
   });
 
   it('not right before a related one, looking past a card', () => {
@@ -194,7 +214,7 @@ describe('paceNext: what is ready', () => {
   it('a pair that is there already is not new', () => {
     // `b` is next already, right after a related one: nothing moves, so nothing gets worse.
     const waiting = [review('b', 0.8, 'a'), review('c', 0.5), ...end()];
-    const result = pace(waiting, { last: review('last', 0.5, 'a') });
+    const result = pace(waiting, { shown: [review('last', 0.5, 'a')] });
     expect(names(result.waiting)).toEqual(['b', 'c', 'y', 'z']);
     expect(result.easier).toBe(true);
   });
@@ -204,7 +224,7 @@ describe('paceNext: what is ready', () => {
       ...[review('o', null), review('b', 0.8, 'a'), review('c', 0.5, 'ab')],
       ...end(),
     ];
-    expectUnchanged(pace(waiting, { last: review('last', 0.5, 'ab') }), waiting);
+    expectUnchanged(pace(waiting, { shown: [review('last', 0.5, 'ab')] }), waiting);
   });
 });
 
@@ -259,14 +279,17 @@ describe('paceNext, for random sessions', () => {
       fc.integer({ min: 0, max: 9 }).map((n) => n < 5),
       { minLength: 4, maxLength: 16, size: 'max' },
     ),
-    last: fc.option(about.map((a) => review('last', 0.5, a))),
+    shown: fc.array(
+      about.map((a) => review('shown', 0.5, a)),
+      { maxLength: 8 },
+    ),
     lastWasEasier: fc.integer({ min: 0, max: 3 }).map((n) => n === 0),
   });
   const runs = { numRuns: 1000 };
 
   /** The related neighbours among the questions, the one just answered included. */
-  const closePairs = (last: Named | null, waiting: readonly Named[]) => {
-    const questions = [...(last ? [last] : []), ...waiting.filter((s) => s.input !== 'card')];
+  const closePairs = (shown: readonly Named[], waiting: readonly Named[]) => {
+    const questions = [...shown, ...waiting.filter((s) => s.input !== 'card')];
     return questions.flatMap((step, i): [Named, Named][] => {
       const next = questions[i + 1];
       return next && isRelated(step, next) ? [[step, next]] : [];
@@ -274,9 +297,30 @@ describe('paceNext, for random sessions', () => {
   };
   const hasPair = (pairs: readonly (readonly [Named, Named])[], [x, y]: readonly [Named, Named]) =>
     pairs.some(([p, q]) => (p === x && q === y) || (p === y && q === x));
-  const makesNewPair = (last: Named | null, before: readonly Named[], after: readonly Named[]) => {
-    const known = closePairs(last, before);
-    return closePairs(last, after).some((pair) => !hasPair(known, pair));
+  const makesNewPair = (
+    shown: readonly Named[],
+    before: readonly Named[],
+    after: readonly Named[],
+  ) => {
+    const known = closePairs(shown, before);
+    return closePairs(shown, after).some((pair) => !hasPair(known, pair));
+  };
+  /** Whether the step gets closer to a related question, with fewer than 5 others in between. */
+  const comesTooClose = (shown: readonly Named[], waiting: readonly Named[], step: Named) => {
+    const list = (steps: readonly Named[]) => [
+      ...shown,
+      ...steps.filter((s) => s.input !== 'card'),
+    ];
+    const [before, after] = [list(waiting), list(toFront(waiting, step))];
+    const between = (all: readonly Named[], s: Named) =>
+      Math.abs(all.indexOf(s) - all.indexOf(step)) - 1;
+    return before.some(
+      (s) =>
+        s !== step &&
+        isRelated(s, step) &&
+        between(after, s) < 5 &&
+        between(after, s) < between(before, s),
+    );
   };
   const isReview = (s: Named) =>
     s.input !== 'card' && !s.repeat && s.recall !== undefined && s.recall !== null;
@@ -322,7 +366,8 @@ describe('paceNext, for random sessions', () => {
               false,
             );
         });
-        expect(makesNewPair(given.last, given.waiting, waiting)).toBe(false);
+        expect(makesNewPair(given.shown, given.waiting, waiting)).toBe(false);
+        if (easier) expect(comesTooClose(given.shown, given.waiting, waiting[0]!)).toBe(false);
         if (easier) expect(keptOf(given.waiting)).not.toContain(waiting[0]);
       }),
       runs,
@@ -333,7 +378,7 @@ describe('paceNext, for random sessions', () => {
     let helped = 0;
     fc.assert(
       fc.property(input, (given) => {
-        const { waiting, recent, last, lastWasEasier } = given;
+        const { waiting, recent, shown, lastWasEasier } = given;
         const result = paceNext({ ...given, isRelated });
         const rightOfLast = recent.slice(-8).filter(Boolean).length;
         // 70% of 8 is 5.6.
@@ -344,7 +389,10 @@ describe('paceNext, for random sessions', () => {
           const earlier = waiting.slice(0, i);
           if (earlier.some((s) => s.item === step.item)) return false;
           if (earlier.some((s) => s.input === 'card' && isRelated(s, step))) return false;
-          return !makesNewPair(last, waiting, toFront(waiting, step));
+          return (
+            !makesNewPair(shown, waiting, toFront(waiting, step)) &&
+            !comesTooClose(shown, waiting, step)
+          );
         });
         const best = Math.max(...ready.map((s) => s.recall!));
         const chosen = needsHelp ? ready.find((s) => s.recall === best) : undefined;

@@ -55,6 +55,8 @@ export interface FirstTry {
 interface Pace {
   /** Right or wrong for the first answers to questions shown for the first time. */
   readonly recent: readonly boolean[];
+  /** The questions shown so far, in order. */
+  readonly shown: readonly ExerciseStep[];
   /** The question on the screen was brought forward. */
   readonly easier: boolean;
 }
@@ -221,14 +223,15 @@ function confirm(state: SessionState, answerKey: string, correct: boolean): Sess
 function goOn(state: Extract<SessionState, { phase: 'feedback' }>): SessionState {
   const { step, rest, pace, feedback } = state;
   const recent = step.repeat ? pace.recent : [...pace.recent, feedback.first.correct];
+  const shown = [...pace.shown, step];
   const { waiting, easier } = paceNext<Step>({
     waiting: rest,
     recent,
-    last: step,
+    shown,
     lastWasEasier: pace.easier,
     isRelated,
   });
-  return advance(waiting, { recent, easier });
+  return advance(waiting, { recent, shown, easier });
 }
 
 export function sessionReducer(state: SessionState, action: SessionAction): SessionState {
@@ -236,7 +239,7 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
     case 'loaded':
       if (state.phase !== 'loading') return state;
       return action.session.status === 'active'
-        ? advance(stepsOf(action.session), { recent: [], easier: false })
+        ? advance(stepsOf(action.session), { recent: [], shown: [], easier: false })
         : { phase: 'summary' };
     case 'answered': {
       if (state.phase !== 'answering' && state.phase !== 'retrying') return state;
